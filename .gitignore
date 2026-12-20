@@ -1,0 +1,21 @@
+node_modules/
+.env
+.env.*
+!.env.example
+.next/
+dist/
+.worktrees/
+state/*.tmp
+state/*.lock
+*.pid
+*.log
+.DS_Store
+# NOTE: runs/ and reports/ are intentionally NOT ignored — redacted logs and morning reports are submission evidence.
+# Local-only working notes (not part of the submission repo):
+notes/SETUP_STATUS.md
+# Raw scraped hackathon pages + extraction script (kept locally, never shipped):
+docs/raw/
+notes/extract_text.py
+# Per-machine config overrides and local target checkouts:
+graveshift.config.local.json
+target/

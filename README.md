@@ -1,0 +1,92 @@
+# Grave Shift
+
+> **Green gates that lie.**
+
+An overnight, crash-safe **Omega** agent crew — built with and powered by **Tirion** — that re-opens quality silencers (`NOSONAR`, `eslint-disable`, `@ts-ignore`, `as any`, skipped/hollow tests), proves each one in isolation, fixes real bugs honestly, blocks secrets and anti-cheat edits, gates draft PRs on tests + **SonarQube**, and leaves a brutally honest morning report.
+
+| | |
+|---|---|
+| Event | [WeMakeDevs Night Shift](https://www.wemakedevs.org/hackathons/nightshift) (Dec 17–23, 2026 · Online) |
+| Deadline | **Wed, Dec 23, 11:59 PM IST** |
+| Sponsors | **Sonar** (Tirion + SonarQube) · **Future AGI** (Omega) |
+| Full design | [ARCHITECTURE.md](ARCHITECTURE.md) |
+| Submission tracker | [SUBMISSION_CHECKLIST.md](SUBMISSION_CHECKLIST.md) |
+| License | [MIT](LICENSE) |
+
+## Why this exists
+
+People — and AI coding agents — routinely slap `// NOSONAR`, `// eslint-disable-next-line`, `// @ts-ignore`, `as any`, or `it.skip()` onto failing checks just to turn CI green and move on. The badge looks clean; the bug stays hidden.
+
+**Grave Shift** runs overnight on a real repository:
+
+1. **Scout** scans source files directly for silencers + pulls active issues and gate status from SonarQube Cloud (filtering out documented/justified suppressions as `KEPT_JUSTIFIED`).
+2. **Autopsy Crew** (Omega parallel fan-out, Lanes A/B/C) creates isolated worktrees via `tirion worktree`, strips **one** silencer, and runs the real check at **$0 LLM cost** (including 3× runs to classify skipped tests as passing, broken, flaky, or env-dependent).
+3. **Surgeon** (headless **Tirion** via Omega `CommandSubagentRunner`) is the sole code writer — deleting obsolete comments or fixing real root causes, rate-limited to 1–2 concurrent writers with `--prompt-permission-mode fail-on-ask` and `--timeout 300`.
+4. **Gate + Sentinel** (deterministic, zero LLM self-grading) runs `tirion secrets scan`, enforces a protected-path deny list and `process.env.*` allowlist, blocks anti-cheat diffs (new silencers, `as any`, deleted assertions, weakened configs), re-verifies (5/5 green for flakes) + runs relevant tests + checks the SonarQube PR gate, emits a hashed proof receipt, and parks risky/secret-dependent items in a durable approval inbox without hanging overnight.
+5. **Reporter** builds **`reports/morning-report.html`** (offline forensic dashboard) and **`reports/MORNING_REPORT.md`** strictly from verified logs, receipts, audit records, and `tirion savings`.
+
+## The crew
+
+| Role | What it does | Real tools |
+|---|---|---|
+| **Orchestrator** | Durable queue, atomic checkpoints, file/git mutexes, retries, dead-letter, budget cap, quota pause/resume | Omega durable workflow + fair work queue |
+| **Scout** | Read-only source scan, SonarQube issues/gate, justification filter, risk score | SonarQube Cloud API |
+| **Autopsy Crew** | Parallel lanes A (static), B (types), C (tests/flakes); strip one silencer; prove at $0 | `tirion worktree` |
+| **Surgeon** | Sole writer; fixes proven failures with headless Tirion; free model lanes | `tirion --prompt` + Omega subagent runner |
+| **Gate + Sentinel** | Secrets, protected paths, anti-cheat, re-checks, proof receipts, approval inbox, draft PRs | `tirion secrets scan`, Omega guardrails |
+| **Reporter** | Honest morning report from the verified ledger only | Deterministic report builder |
+
+## What the morning looks like
+
+- **Needs your morning call:** items parked because they need a secret, an undeclared env var, an auth/crypto decision, or they tripped the anti-cheat guard.
+- **Proven fixes:** before → after diffs, the original failing check, the 5× flake proof, a SHA-256 receipt, and a draft PR.
+- **What went wrong:** timeouts, rejected cheat attempts, dead letters, quota pauses, retries — all timestamped.
+- **Security ledger:** protected paths blocked, secret-shaped hits by `file:line` only, redaction counts, and the honest Windows confinement note.
+
+## Quick start
+
+```powershell
+npm install
+Copy-Item .env.example .env    # fill in the names listed there
+npm test
+npm run demo:resume            # zero-token pull-the-plug harness (offline)
+npm start -- --config graveshift.config.json
+npm run status
+npm run report
+```
+
+Point `target.dir` in `graveshift.config.json` at the repository you want autopsied. Model lanes are free-tier only; no paid profile can be selected.
+
+## Folder layout
+
+```text
+graveshift/
+├── AGENTS.md                 ← auto-loaded by Tirion
+├── ARCHITECTURE.md           ← binding spec: contracts, state machine, security model
+├── LICENSE                   ← MIT (Team-Chappal, 2026)
+├── SUBMISSION_CHECKLIST.md   ← rules, scorecard, demo plan
+├── RESOURCES.md              ← verified Tirion / Omega / SonarQube links
+├── src/                      ← orchestrator, scout, autopsy, surgeon, guard, reporter
+├── demo-target/              ← zero-token fixture for judge pull-the-plug repro
+├── test/                     ← node:test unit + crash-resume tests
+├── runs/                     ← timestamped redacted JSONL (committed evidence)
+└── reports/                  ← generated morning report (committed evidence)
+```
+
+## Honest Windows security note
+
+On Windows (`win32`), Omega's `LocalSandbox` cannot enforce OS-level network or filesystem confinement (`omega doctor sandbox`). Overnight safety relies on `inheritEnv: false`, `tirion --prompt-permission-mode fail-on-ask`, `tirion secrets scan`, explicit path deny-lists, secret redaction, anti-cheat `git diff -U0` checks, and draft PRs only (no auto-merge). For OS-level isolation, run the shift in **WSL2 (Linux) or Docker**.
+
+## Pull-the-plug test
+
+Every item transition flushes atomically (`write temp → rename`) to disk. Killing the process mid-step and restarting resumes from the last saved step without repeating finished work. `npm run demo:resume` ships a zero-external-token fixture so finalist judges can verify crash recovery offline in about two minutes.
+
+## AI tools used (per hackathon FAQ)
+
+- **Primary builder:** **Tirion** (Sonar) — all application code, tests, and code changes are authored in real Tirion sessions (interactive and headless), with session ids exported as evidence.
+- **Auxiliary tools:** **T3 Code / OpenCode** — hackathon research, idea critique, architecture/specification writing, test execution, code review, and documentation. It does not author `src/` code.
+- **Agent runtime:** **Omega** (Future AGI) — durable workflow, queue, fan-out, subagent supervision, guardrails, and recovery.
+
+## License
+
+[MIT](LICENSE) © 2026 Team-Chappal
