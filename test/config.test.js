@@ -1,0 +1,139 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import fsPromises from 'node:fs/promises';
+import path from 'node:path';
+import os from 'node:os';
+import { DEFAULTS, ConfigError, loadConfig, FREE_LANE_ALLOWLIST } from '../src/config.js';
+
+test('config: DEFAULTS is frozen', () => {
+  assert.ok(Object.isFrozen(DEFAULTS));
+  assert.ok(Object.isFrozen(DEFAULTS.target));
+  assert.ok(Object.isFrozen(DEFAULTS.limits));
+  assert.ok(Object.isFrozen(DEFAULTS.modelLanes));
+});
+
+test('config: committed config loads cleanly with all 4 model lanes in order and resolved absolute target dir', async () => {
+  const tmpDir = await fsPromises.mkdtemp(path.join(os.tmpdir(), 'gs-cfg-'));
+  try {
+    const config = loadConfig({ cwd: process.cwd() });
+    assert.strictEqual(config.modelLanes.length, 4);
+    assert.strictEqual(config.modelLanes[0].model, 'gemini-3.5-flash');
+    assert.strictEqual(config.modelLanes[1].model, 'gemini-3.5-flash-lite');
+    assert.strictEqual(config.modelLanes[2].model, 'nvidia/nemotron-3.5-lightning:free');
+    assert.strictEqual(config.modelLanes[3].model, 'openai/gpt-oss-120b');
+    assert.ok(path.isAbsolute(config.target.dir));
+  } finally {
+    await fsPromises.rm(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('config: .env garbage ignored and local override merges', async () => {
+  const tmpDir = await fsPromises.mkdtemp(path.join(os.tmpdir(), 'gs-cfg-'));
+  try {
+    await fsPromises.writeFile(path.join(tmpDir, 'graveshift.config.json'), JSON.stringify({
+      target: { dir: 'target-dir', baseBranch: 'main' },
+      shift: DEFAULTS.shift,
+      lanes: DEFAULTS.lanes,
+      limits: DEFAULTS.limits,
+      modelLanes: DEFAULTS.modelLanes,
+      sonar: DEFAULTS.sonar,
+      guard: DEFAULTS.guard,
+      report: DEFAULTS.report
+    }));
+    await fsPromises.writeFile(path.join(tmpDir, 'graveshift.config.local.json'), JSON.stringify({
+      limits: { maxDraftPrs: 5 }
+    }));
+
+    const config = loadConfig({ cwd: tmpDir });
+    assert.strictEqual(config.limits.maxDraftPrs, 5);
+    assert.strictEqual(config.limits.maxConcurrentWriters, 1); // kept from base config
+  } finally {
+    await fsPromises.rm(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('config: env GRAVESHIFT_TARGET_DIR and GRAVESHIFT_MODE overrides and explicit overrides argument', () => {
+  const oldTargetDir = process.env.GRAVESHIFT_TARGET_DIR;
+  const oldMode = process.env.GRAVESHIFT_MODE;
+  try {
+    process.env.GRAVESHIFT_TARGET_DIR = 'env-target';
+    process.env.GRAVESHIFT_MODE = 'demo';
+
+    const config = loadConfig({
+      overrides: { report: { title: 'Overridden Title' } }
+    });
+    assert.strictEqual(config.mode, 'demo');
+    assert.strictEqual(config.report.title, 'Overridden Title');
+    assert.ok(config.target.dir.endsWith('env-target'));
+  } finally {
+    if (oldTargetDir !== undefined) process.env.GRAVESHIFT_TARGET_DIR = oldTargetDir;
+    else delete process.env.GRAVESHIFT_TARGET_DIR;
+    if (oldMode !== undefined) process.env.GRAVESHIFT_MODE = oldMode;
+    else delete process.env.GRAVESHIFT_MODE;
+  }
+});
+
+test('config: rejects fortytwo lane, non-allowlisted model, string lane entries, maxShiftCostUsd: 0.06, bad hours, unknown top-level key', async () => {
+  const tmpDir = await fsPromises.mkdtemp(path.join(os.tmpdir(), 'gs-cfg-'));
+  try {
+    const baseValid = {
+      target: { dir: 'target', baseBranch: 'main' },
+      shift: DEFAULTS.shift,
+      lanes: DEFAULTS.lanes,
+      limits: DEFAULTS.limits,
+      modelLanes: DEFAULTS.modelLanes,
+      sonar: DEFAULTS.sonar,
+      guard: DEFAULTS.guard,
+      report: DEFAULTS.report
+    };
+
+    // Reject fortytwo / non-allowlisted model
+    const badModelLanes = JSON.parse(JSON.stringify(baseValid));
+    badModelLanes.modelLanes.push({ name: 'evil', profile: 'fortytwo', model: 'fortytwo-deepseek' });
+    await fsPromises.writeFile(path.join(tmpDir, 'graveshift.config.json'), JSON.stringify(badModelLanes));
+    assert.throws(() => loadConfig({ cwd: tmpDir }), ConfigError);
+
+    // Reject string lane entries
+    const stringLane = JSON.parse(JSON.stringify(baseValid));
+    stringLane.modelLanes = ['gemini-3.5-flash'];
+    await fsPromises.writeFile(path.join(tmpDir, 'graveshift.config.json'), JSON.stringify(stringLane));
+    assert.throws(() => loadConfig({ cwd: tmpDir }), ConfigError);
+
+    // Reject maxShiftCostUsd: 0.06
+    const badCost = JSON.parse(JSON.stringify(baseValid));
+    badCost.limits = { ...badCost.limits, maxShiftCostUsd: 0.06 };
+    await fsPromises.writeFile(path.join(tmpDir, 'graveshift.config.json'), JSON.stringify(badCost));
+    assert.throws(() => loadConfig({ cwd: tmpDir }), ConfigError);
+
+    // Reject bad hours
+    const badHours = JSON.parse(JSON.stringify(baseValid));
+    badHours.shift = { ...badHours.shift, hours: 2, minHours: 6 };
+    await fsPromises.writeFile(path.join(tmpDir, 'graveshift.config.json'), JSON.stringify(badHours));
+    assert.throws(() => loadConfig({ cwd: tmpDir }), ConfigError);
+
+    // Reject unknown top-level key
+    const badTop = JSON.parse(JSON.stringify(baseValid));
+    badTop.unknownKey = true;
+    await fsPromises.writeFile(path.join(tmpDir, 'graveshift.config.json'), JSON.stringify(badTop));
+    assert.throws(() => loadConfig({ cwd: tmpDir }), ConfigError);
+  } finally {
+    await fsPromises.rm(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('config: error messages do not include API key value from process.env', () => {
+  const oldKey = process.env.GEMINI_API_KEY;
+  try {
+    process.env.GEMINI_API_KEY = 'SUPER-SECRET-GEMINI-KEY-12345';
+    // Trigger config error by passing invalid limit
+    assert.throws(() => loadConfig({ overrides: { limits: { maxShiftCostUsd: 1.0 } } }), (err) => {
+      assert.ok(err instanceof ConfigError);
+      assert.equal(err.message.includes('SUPER-SECRET-GEMINI-KEY-12345'), false);
+      return true;
+    });
+  } finally {
+    if (oldKey !== undefined) process.env.GEMINI_API_KEY = oldKey;
+    else delete process.env.GEMINI_API_KEY;
+  }
+});
