@@ -282,7 +282,12 @@ export async function runCli(argv = process.argv.slice(2), io = {}) {
 
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
 if (isMain) {
-  runCli().then((code) => {
-    process.exitCode = code;
-  });
+  runCli()
+    .then((code) => {
+      process.exitCode = code;
+    })
+    .catch((err) => {
+      process.stderr.write(`Error: ${redact(err?.message || String(err))}\n`);
+      process.exitCode = 1;
+    });
 }

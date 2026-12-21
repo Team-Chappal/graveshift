@@ -149,7 +149,7 @@ export function canonicalJson(value) {
   if (Array.isArray(value)) {
     return '[' + value.map(canonicalJson).join(',') + ']';
   }
-  const keys = Object.keys(value).sort();
+  const keys = Object.keys(value).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
   const pairs = keys.map((k) => `${JSON.stringify(k)}:${canonicalJson(value[k])}`);
   return '{' + pairs.join(',') + '}';
 }
@@ -208,7 +208,7 @@ export function redactWithCount(value, options = {}) {
       }
     }
 
-    res = res.replace(/([a-zA-Z][a-zA-Z0-9+.-]*:\/\/)([^:\s@]+:[^@\s]+@)/g, (match, p1) => {
+    res = res.replace(/([a-zA-Z][a-zA-Z0-9+.-]*:\/\/)([^\s:@/]+:[^\s@/]+@)/g, (match, p1) => {
       redactionCount++;
       return `${p1}[REDACTED]@`;
     });
@@ -363,7 +363,6 @@ export class ShiftStore {
       raw: item.raw || null,
       justification: null,
       risk: item.risk || 'MEDIUM',
-      status: 'QUEUED',
       attempts: 0,
       worktree: null,
       branch: null,
@@ -697,11 +696,8 @@ export class ShiftStore {
 
     const snippetRedacted = entry.snippetRedacted ? redact(entry.snippetRedacted) : null;
     const inboxEntry = {
-      id: entry.id || `inbox-${entry.itemId}-${itemEntryCount + 1}`,
       itemId: entry.itemId,
       reason: entry.reason,
-      snippetRedacted,
-      status: 'OPEN',
       createdAt: this.now(),
       resolvedAt: null,
       ...entry,

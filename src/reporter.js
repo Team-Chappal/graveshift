@@ -88,7 +88,7 @@ export function collectReportData({
     receiptsByItem.set(r.itemId, { ...r, _verified: verification.ok });
   }
 
-  const startedMs = safeState.startedAt ? Date.parse(safeState.startedAt) : NaN;
+  const startedMs = safeState.startedAt ? Date.parse(safeState.startedAt) : Number.NaN;
   const endedMs = safeState.endedAt ? Date.parse(safeState.endedAt) : Date.parse(generatedAt);
   const durationMs = Number.isFinite(startedMs) && Number.isFinite(endedMs) ? Math.max(0, endedMs - startedMs) : null;
 

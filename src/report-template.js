@@ -718,7 +718,7 @@ export function renderReportHtml(data) {
             <button type="button" data-lane-filter="B">Lane B</button>
             <button type="button" data-lane-filter="C">Lane C</button>
           </div>
-          <input type="search" id="fix-search" class="search-box" placeholder="Search file, silencer, model..." />
+          <input type="search" id="fix-search" class="search-box" aria-label="Search fixes" placeholder="Search file, silencer, model..." />
         </div>
         <div class="split">
           <div class="master-list" id="fix-master">${fixesMasterHtml}</div>

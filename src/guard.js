@@ -115,7 +115,7 @@ const ANTI_CHEAT_RULES = Object.freeze([
 
 const ASSERTION_REGEX = /\bexpect\s*\(|\bassert(?:\.\w+)?\s*\(|\.should\b|\bt\.(?:is|deepEqual|equal|true|false|throws|notThrows|regex|plan|snapshot)\b/g;
 
-const CONFIG_WEAKEN_REGEX = /^\s*(?:sonar\.exclusions|sonar\.issue\.ignore|sonar\.qualitygate\.wait\s*=\s*false|"strict"\s*:\s*false|['"]?no-.*['"]?\s*:\s*(?:['"]off['"]|0))\b/i;
+const CONFIG_WEAKEN_REGEX = /^\s*(?:sonar\.exclusions|sonar\.issue\.ignore|sonar\.qualitygate\.wait\s*=\s*false|"strict"\s*:\s*false|['"]?no-[\w-]*['"]?\s*:\s*(?:['"]off['"]|0))\b/i;
 
 function isConfigFile(filePath) {
   const norm = normalizePath(filePath).toLowerCase();
@@ -550,7 +550,7 @@ export async function gateItem({
       changedSet.add(normalizePath(arrowIdx !== -1 ? f.slice(arrowIdx + 4) : f));
     }
   }
-  const changedFiles = Array.from(changedSet).sort();
+  const changedFiles = Array.from(changedSet).sort((a, b) => a.localeCompare(b));
   const pathCheck = assertProtectedPaths({ changedFiles, protectedPaths });
   if (!pathCheck.ok) {
     const detail = pathCheck.violations.map((v) => v.detail).join('; ');

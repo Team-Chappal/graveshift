@@ -318,7 +318,11 @@ export function loadConfig({ cwd = process.cwd(), overrides = {} } = {}) {
       throw new Error();
     }
     // strip trailing slash
-    sonar.hostUrl = sonar.hostUrl.replace(/\/+$/, '');
+    let normalizedUrl = sonar.hostUrl;
+    while (normalizedUrl.endsWith('/')) {
+      normalizedUrl = normalizedUrl.slice(0, -1);
+    }
+    sonar.hostUrl = normalizedUrl;
   } catch {
     throw new ConfigError('sonar.hostUrl must be a valid http(s) URL');
   }

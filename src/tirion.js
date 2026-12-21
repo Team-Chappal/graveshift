@@ -160,7 +160,8 @@ async function runProcess(commandParts, { cwd = process.cwd(), timeoutMs = 30000
       if (child && !child.killed) {
         if (process.platform === 'win32' && child.pid) {
           try {
-            const killer = spawn('taskkill', ['/PID', String(child.pid), '/T', '/F'], {
+            const taskkillExe = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'taskkill.exe');
+            const killer = spawn(taskkillExe, ['/PID', String(child.pid), '/T', '/F'], {
               windowsHide: true,
               stdio: 'ignore'
             });

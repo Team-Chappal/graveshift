@@ -75,11 +75,7 @@ async function main() {
       }
     };
 
-    if (jsonOutput) {
-      console.log(JSON.stringify(result));
-    } else {
-      console.log(JSON.stringify(result));
-    }
+    console.log(JSON.stringify(result));
     process.exit(0);
   } else if (cmd === 'worktree' && subcmd === 'list') {
     const result = { schema: 1, command: 'worktree.list', data: { worktrees: [] } };

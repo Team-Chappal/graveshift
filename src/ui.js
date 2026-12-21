@@ -34,11 +34,12 @@ function readJsonlSafe(filePath) {
 export function openBrowserUrl(url) {
   try {
     if (process.platform === 'win32') {
-      execFile('cmd.exe', ['/c', 'start', '', url], { windowsHide: true }, () => null);
+      const cmdExe = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'cmd.exe');
+      execFile(cmdExe, ['/c', 'start', '', url], { windowsHide: true }, () => null);
     } else if (process.platform === 'darwin') {
-      execFile('open', [url], () => null);
+      execFile('/usr/bin/open', [url], () => null);
     } else {
-      execFile('xdg-open', [url], () => null);
+      execFile('/usr/bin/xdg-open', [url], () => null);
     }
     return true;
   } catch {

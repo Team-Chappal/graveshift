@@ -572,12 +572,17 @@ export function scanSource(source, { file = '<source>', language } = {}) {
 }
 
 async function walkDir(dir, targetDir, maxFileBytes, results) {
+  const safeRoot = path.resolve(targetDir);
+  const safeDir = path.resolve(dir);
+  if (safeDir !== safeRoot && !safeDir.startsWith(safeRoot + path.sep)) {
+    return;
+  }
   let entries;
   try {
-    entries = await fs.promises.readdir(dir, { withFileTypes: true });
+    entries = await fs.promises.readdir(safeDir, { withFileTypes: true });
   } catch (err) {
-    const rel = path.relative(targetDir, dir).replace(/\\/g, '/');
-    results.unreadableFiles.push(rel || path.basename(dir));
+    const rel = path.relative(safeRoot, safeDir).replace(/\\/g, '/');
+    results.unreadableFiles.push(rel || path.basename(safeDir));
     return;
   }
 
@@ -676,7 +681,7 @@ export async function scout({
   maxFileBytes = 1024 * 1024,
   cwd = process.cwd()
 } = {}) {
-  if (!targetDir || typeof targetDir !== 'string') {
+  if (!targetDir || typeof targetDir !== 'string' || targetDir.includes('\0')) {
     throw new ScoutError('targetDir is required and must be a string');
   }
 
@@ -771,7 +776,7 @@ export async function scout({
     return a.name.localeCompare(b.name);
   });
 
-  const envNames = Array.from(envNamesSet).sort();
+  const envNames = Array.from(envNamesSet).sort((a, b) => a.localeCompare(b));
 
   const keptJustified = [];
   const queuedRaw = [];

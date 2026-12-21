@@ -125,10 +125,10 @@ export function stripSilencer(source, { line, kind } = {}) {
       updated = updated.replace(/(?<![.\w$])fdescribe\b/, 'describe');
       removedToken = 'fdescribe';
     } else if (/\.skip\b/.test(codeLine)) {
-      updated = updated.replace(/\s*\.\s*skip\b/, '');
+      updated = updated.replace(/\.skip\b/, '');
       removedToken = '.skip';
     } else if (/\.only\b/.test(codeLine)) {
-      updated = updated.replace(/\s*\.\s*only\b/, '');
+      updated = updated.replace(/\.only\b/, '');
       removedToken = '.only';
     }
 
@@ -431,7 +431,8 @@ export async function runCommand({ cmd, args = [], cwd = process.cwd(), timeoutM
       if (child && !child.killed) {
         if (isWin && child.pid) {
           try {
-            const killer = spawn('taskkill', ['/PID', String(child.pid), '/T', '/F'], {
+            const taskkillExe = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'taskkill.exe');
+            const killer = spawn(taskkillExe, ['/PID', String(child.pid), '/T', '/F'], {
               windowsHide: true,
               stdio: 'ignore'
             });
@@ -890,7 +891,7 @@ function hashCode(str) {
   for (let i = 0; i < str.length; i++) {
     const char = str.charCodeAt(i);
     hash = (hash << 5) - hash + char;
-    hash |= 0;
+    hash = Math.trunc(hash);
   }
   return hash;
 }
