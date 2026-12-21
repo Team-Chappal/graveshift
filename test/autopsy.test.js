@@ -303,3 +303,71 @@ test('runLane runs items with concurrency and returns counts', async () => {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
 });
+
+test('stripSilencer does not confuse exit() or profit() with xit/fit', () => {
+  assert.throws(() => stripSilencer('process.exit(1);', { line: 1, kind: 'TEST_SKIP' }), AutopsyError);
+  assert.throws(() => stripSilencer('const profit = 10;', { line: 1, kind: 'TEST_ONLY' }), AutopsyError);
+});
+
+test('autopsyItem lane A real failure, lane C hollow/needs-env, and ShiftStore integration', async () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'gs-autopsy-store-'));
+  const wtRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'gs-wt-store-'));
+  const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gs-state-store-'));
+  const runsDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gs-runs-store-'));
+  const prevWtRoot = process.env.FAKE_TIRION_WORKTREE_ROOT;
+  const prevSource = process.env.FAKE_TIRION_SOURCE;
+  process.env.FAKE_TIRION_WORKTREE_ROOT = wtRoot;
+  process.env.FAKE_TIRION_SOURCE = tmp;
+  try {
+    fs.writeFileSync(path.join(tmp, 'package.json'), JSON.stringify({
+      name: 'store-proj',
+      type: 'module',
+      scripts: { lint: 'node check-lint.js', test: 'node --test' }
+    }));
+    fs.writeFileSync(path.join(tmp, 'check-lint.js'), `
+      import fs from 'node:fs';
+      const file = process.argv[process.argv.length - 1];
+      const content = fs.readFileSync(file, 'utf8');
+      if (content.includes('var ')) {
+        console.error('no-var violation');
+        process.exit(1);
+      }
+      process.exit(0);
+    `);
+    fs.mkdirSync(path.join(tmp, 'src'), { recursive: true });
+    fs.writeFileSync(path.join(tmp, 'src', 'bad.js'), '// eslint-disable-next-line no-var\nvar x = 1;\n');
+    fs.mkdirSync(path.join(tmp, 'test'), { recursive: true });
+    fs.writeFileSync(path.join(tmp, 'test', 'hollow.test.js'), "import test from 'node:test';\ntest('empty', () => {});\n");
+    fs.writeFileSync(path.join(tmp, 'test', 'env.test.js'), "import test from 'node:test';\ntest.skip('db', () => { throw new Error('ECONNREFUSED 127.0.0.1:5432'); });\n");
+
+    const store = await ShiftStore.open({ stateDir, runsDir, shiftId: 'gs-test', fresh: true });
+    const badItem = await store.addItem({ id: 'gs-a-1', lane: 'A', file: 'src/bad.js', line: 1, kind: 'ESLINT_DISABLE', raw: '// eslint-disable-next-line no-var' });
+    const hollowItem = await store.addItem({ id: 'gs-c-1', lane: 'C', file: 'test/hollow.test.js', line: 2, kind: 'HOLLOW_TEST', raw: "test('empty', () => {});", hasAssertions: false });
+    const envItem = await store.addItem({ id: 'gs-c-2', lane: 'C', file: 'test/env.test.js', line: 2, kind: 'TEST_SKIP', raw: "test.skip('db', () => {" });
+
+    const rBad = await autopsyItem({ item: badItem, targetDir: tmp, shiftId: 'gs-test', store, bin: [process.execPath, fakeTirionPath] });
+    assert.equal(rBad.status, 'PROVEN_FAILING');
+    assert.equal(store.getItem('gs-a-1').status, 'PROVEN_FAILING');
+    assert.ok(store.getItem('gs-a-1').worktree);
+
+    const rHollow = await autopsyItem({ item: hollowItem, targetDir: tmp, shiftId: 'gs-test', store, bin: [process.execPath, fakeTirionPath] });
+    assert.equal(rHollow.status, 'PROVEN_FAILING');
+    assert.equal(rHollow.classify.classification, 'PASSING');
+    assert.equal(rHollow.check.classification, 'BROKEN');
+    assert.equal(store.getItem('gs-c-1').status, 'PROVEN_FAILING');
+
+    const rEnv = await autopsyItem({ item: envItem, targetDir: tmp, shiftId: 'gs-test', store, bin: [process.execPath, fakeTirionPath] });
+    assert.equal(rEnv.status, 'PARKED_NEEDS_USER');
+    assert.equal(rEnv.reason, 'test_needs_env');
+    assert.equal(store.getItem('gs-c-2').status, 'PARKED_NEEDS_USER');
+  } finally {
+    if (prevWtRoot === undefined) delete process.env.FAKE_TIRION_WORKTREE_ROOT;
+    else process.env.FAKE_TIRION_WORKTREE_ROOT = prevWtRoot;
+    if (prevSource === undefined) delete process.env.FAKE_TIRION_SOURCE;
+    else process.env.FAKE_TIRION_SOURCE = prevSource;
+    fs.rmSync(wtRoot, { recursive: true, force: true });
+    fs.rmSync(tmp, { recursive: true, force: true });
+    fs.rmSync(stateDir, { recursive: true, force: true });
+    fs.rmSync(runsDir, { recursive: true, force: true });
+  }
+});

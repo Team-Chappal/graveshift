@@ -190,8 +190,7 @@ export function redactWithCount(value, options = {}) {
     /AKIA[0-9A-Z]{16}/g,
     /eyJ[0-9A-Za-z_-]+\.eyJ[0-9A-Za-z_-]+\.[0-9A-Za-z_-]+/g,
     /Bearer\s+[0-9A-Za-z_\-\.=]{10,}/gi,
-    /Authorization:\s*Bearer\s+[0-9A-Za-z_\-\.=]{10,}/gi,
-    /([a-zA-Z][a-zA-Z0-9+.-]*:\/\/)([^:\s@]+:[^@\s]+@)/g
+    /Authorization:\s*Bearer\s+[0-9A-Za-z_\-\.=]{10,}/gi
   ];
 
   function redactString(str) {
@@ -215,7 +214,6 @@ export function redactWithCount(value, options = {}) {
     });
 
     for (const pat of patterns) {
-      if (pat.source.includes('userinfo')) continue;
       pat.lastIndex = 0;
       const matches = res.match(pat);
       if (matches) {
@@ -400,7 +398,7 @@ export class ShiftStore {
     return fullItem;
   }
 
-  async transition(itemId, to, { step = null, attempt = null, data = {} } = {}) {
+  async transition(itemId, to, { step = null, attempt = null, data = {}, patch = null } = {}) {
     const item = this.state.items[itemId];
     if (!item) {
       throw new StateError(`Item ${itemId} not found`);
@@ -416,6 +414,14 @@ export class ShiftStore {
     const from = nextItem.status;
     nextItem.status = to;
     nextItem.updatedAt = this.now();
+    if (patch && typeof patch === 'object') {
+      const allowedPatchFields = ['attempts', 'worktree', 'branch', 'check', 'classify', 'tirion', 'receipt', 'pr', 'reason', 'justification', 'risk'];
+      for (const field of allowedPatchFields) {
+        if (Object.prototype.hasOwnProperty.call(patch, field) && patch[field] !== undefined) {
+          nextItem[field] = JSON.parse(JSON.stringify(redact(patch[field])));
+        }
+      }
+    }
 
     const counters = nextState.counters;
     if (to === 'PROVEN_CLEAN') {

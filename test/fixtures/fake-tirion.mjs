@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { spawn } from 'node:child_process';
 
 const mode = process.env.FAKE_TIRION_MODE || 'default';
 const args = process.argv.slice(2);
@@ -48,8 +49,7 @@ if (mode === 'tree') {
 }
 
 function spawnChild() {
-  const cp = require('node:child_process');
-  return cp.spawn(process.execPath, ['-e', 'setInterval(()=>{}, 1000)'], {
+  return spawn(process.execPath, ['-e', 'setInterval(()=>{}, 1000)'], {
     detached: true,
     stdio: 'ignore'
   });

@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
-import { redact } from './state.js';
+import { redact, redactWithCount } from './state.js';
 import { maskSource } from './scout.js';
 import { worktreeAdd } from './tirion.js';
 
@@ -103,31 +103,31 @@ export function stripSilencer(source, { line, kind } = {}) {
 
   if (kind === 'TEST_SKIP' || kind === 'TEST_ONLY') {
     const skipRegex = /(?:(?<![.\w$])(?:it|test|describe|context|suite)\s*\.\s*(?:skip|only)\b|(?<![.\w$])(?:xit|xtest|xdescribe|fit|fdescribe)\b)/;
-    if (!skipRegex.test(codeLine) && !skipRegex.test(originalLine)) {
+    if (!skipRegex.test(codeLine)) {
       throw new AutopsyError(`Silencer ${kind} not found on line ${line}`);
     }
 
     let updated = originalLine;
     let removedToken = '';
-    if (/xit\b/.test(updated)) {
-      updated = updated.replace(/\bxit\b/, 'it');
+    if (/(?<![.\w$])xit\b/.test(codeLine)) {
+      updated = updated.replace(/(?<![.\w$])xit\b/, 'it');
       removedToken = 'xit';
-    } else if (/xtest\b/.test(updated)) {
-      updated = updated.replace(/\bxtest\b/, 'test');
+    } else if (/(?<![.\w$])xtest\b/.test(codeLine)) {
+      updated = updated.replace(/(?<![.\w$])xtest\b/, 'test');
       removedToken = 'xtest';
-    } else if (/xdescribe\b/.test(updated)) {
-      updated = updated.replace(/\bxdescribe\b/, 'describe');
+    } else if (/(?<![.\w$])xdescribe\b/.test(codeLine)) {
+      updated = updated.replace(/(?<![.\w$])xdescribe\b/, 'describe');
       removedToken = 'xdescribe';
-    } else if (/fit\b/.test(updated)) {
-      updated = updated.replace(/\bfit\b/, 'it');
+    } else if (/(?<![.\w$])fit\b/.test(codeLine)) {
+      updated = updated.replace(/(?<![.\w$])fit\b/, 'it');
       removedToken = 'fit';
-    } else if (/fdescribe\b/.test(updated)) {
-      updated = updated.replace(/\bfdescribe\b/, 'describe');
+    } else if (/(?<![.\w$])fdescribe\b/.test(codeLine)) {
+      updated = updated.replace(/(?<![.\w$])fdescribe\b/, 'describe');
       removedToken = 'fdescribe';
-    } else if (/\.skip\b/.test(updated)) {
+    } else if (/\.skip\b/.test(codeLine)) {
       updated = updated.replace(/\s*\.\s*skip\b/, '');
       removedToken = '.skip';
-    } else if (/\.only\b/.test(updated)) {
+    } else if (/\.only\b/.test(codeLine)) {
       updated = updated.replace(/\s*\.\s*only\b/, '');
       removedToken = '.only';
     }
@@ -372,10 +372,12 @@ export async function runCommand({ cmd, args = [], cwd = process.cwd(), timeoutM
     }
 
     let child;
+    const childEnv = { ...process.env };
+    delete childEnv.NODE_TEST_CONTEXT;
     try {
       child = spawn(actualCmd, actualArgs, {
         cwd: path.resolve(cwd),
-        env: process.env,
+        env: childEnv,
         shell: false,
         windowsHide: true,
         stdio: ['ignore', 'pipe', 'pipe']
@@ -444,10 +446,12 @@ export async function runCommand({ cmd, args = [], cwd = process.cwd(), timeoutM
       graceTimer = setTimeout(() => {
         const rawStdout = Buffer.concat(stdoutChunks).toString('utf8');
         const rawStderr = Buffer.concat(stderrChunks).toString('utf8');
-        const stdout = redact(rawStdout);
-        const stderr = redact(rawStderr);
+        const outR = redactWithCount(rawStdout);
+        const errR = redactWithCount(rawStderr);
+        const stdout = outR.value;
+        const stderr = errR.value;
         const output = [stdout, stderr].filter(Boolean).join('\n');
-        const redactions = (rawStdout.length - stdout.length > 0 ? 1 : 0) + (rawStderr.length - stderr.length > 0 ? 1 : 0);
+        const redactions = outR.redactions + errR.redactions;
         doResolve({
           ok: false,
           exitCode: null,
@@ -494,10 +498,12 @@ export async function runCommand({ cmd, args = [], cwd = process.cwd(), timeoutM
 
       const rawStdout = Buffer.concat(stdoutChunks).toString('utf8');
       const rawStderr = Buffer.concat(stderrChunks).toString('utf8');
-      const stdout = redact(rawStdout);
-      const stderr = redact(rawStderr);
+      const outR = redactWithCount(rawStdout);
+      const errR = redactWithCount(rawStderr);
+      const stdout = outR.value;
+      const stderr = errR.value;
       const output = [stdout, stderr].filter(Boolean).join('\n');
-      const redactions = 0;
+      const redactions = outR.redactions + errR.redactions;
 
       const exitCode = code !== null ? code : 127;
       const ok = exitCode === 0 && !timedOut;
@@ -564,7 +570,7 @@ export function classifyTestRuns(runs) {
   };
 }
 
-export async function autopsyItem({ item, targetDir, baseBranch = 'main', shiftId = null, store = null, bin = null, checkTimeoutSec = 180, maxOutputBytes = 8192, runCommandImpl = runCommand } = {}) {
+export async function autopsyItem({ item, targetDir, baseBranch = 'main', shiftId = null, store = null, bin = null, checkTimeoutSec = 180, maxOutputBytes = 8192, runCommandImpl = runCommand, existingWorktree = null, skipStrip = false } = {}) {
   if (!item || !item.id || !item.file || !Number.isInteger(item.line) || !item.kind) {
     throw new AutopsyError('Invalid item descriptor');
   }
@@ -589,7 +595,7 @@ export async function autopsyItem({ item, targetDir, baseBranch = 'main', shiftI
 
   if (lane === 'A2') {
     if (store && item.status === 'QUEUED') {
-      await store.transition(item.id, 'PARKED_NEEDS_USER', { step: 'autopsy.sonar', data: { reason: 'sonar_proof_unavailable' } });
+      await store.transition(item.id, 'PARKED_NEEDS_USER', { step: 'autopsy.sonar', data: { reason: 'sonar_proof_unavailable' }, patch: { reason: 'sonar_proof_unavailable' } });
       await store.addInboxEntry({
         itemId: item.id,
         reason: 'sonar_proof_unavailable',
@@ -618,19 +624,28 @@ export async function autopsyItem({ item, targetDir, baseBranch = 'main', shiftI
   const branchSanitized = String(shiftId || 'shift').replace(/[^A-Za-z0-9._\/-]/g, '_');
   const branch = `graveshift/${branchSanitized}/${item.id}`;
 
-  const wt = await worktreeAdd({ slug, branch, from: baseBranch, cwd: resolvedTarget, bin });
-  if (!wt.ok || !wt.path) {
-    return {
-      ok: false,
-      itemId: item.id,
-      lane,
-      stage: 'worktree',
-      error: redact(wt.error || 'worktree add failed')
-    };
+  let wtPath;
+  let wtBranch;
+  if (existingWorktree && typeof existingWorktree === 'string' && fs.existsSync(existingWorktree)) {
+    wtPath = existingWorktree;
+    wtBranch = item.branch || branch;
+  } else if (existingWorktree && typeof existingWorktree === 'object' && existingWorktree.path && fs.existsSync(existingWorktree.path)) {
+    wtPath = existingWorktree.path;
+    wtBranch = existingWorktree.branch || item.branch || branch;
+  } else {
+    const wt = await worktreeAdd({ slug, branch, from: baseBranch, cwd: resolvedTarget, bin });
+    if (!wt.ok || !wt.path) {
+      return {
+        ok: false,
+        itemId: item.id,
+        lane,
+        stage: 'worktree',
+        error: redact(wt.error || 'worktree add failed')
+      };
+    }
+    wtPath = wt.path;
+    wtBranch = wt.branch || branch;
   }
-
-  const wtPath = wt.path;
-  const wtBranch = wt.branch || branch;
 
   const targetNm = path.join(resolvedTarget, 'node_modules');
   const wtNm = path.join(wtPath, 'node_modules');
@@ -654,25 +669,28 @@ export async function autopsyItem({ item, targetDir, baseBranch = 'main', shiftI
     return { ok: false, itemId: item.id, lane, stage: 'strip', error: 'Path traversal denied' };
   }
 
-  let fileContent = '';
-  try {
-    fileContent = fs.readFileSync(fileFullPath, 'utf8');
-  } catch (err) {
-    return { ok: false, itemId: item.id, lane, stage: 'strip', error: redact(err.message) };
-  }
+  let stripped = { changed: false, removed: null };
+  if (!skipStrip) {
+    let fileContent = '';
+    try {
+      fileContent = fs.readFileSync(fileFullPath, 'utf8');
+    } catch (err) {
+      return { ok: false, itemId: item.id, lane, stage: 'strip', error: redact(err.message) };
+    }
 
-  let stripped;
-  try {
-    stripped = stripSilencer(fileContent, { line: item.line, kind: item.kind });
-    fs.writeFileSync(fileFullPath, stripped.text, 'utf8');
-  } catch (err) {
-    return { ok: false, itemId: item.id, lane, stage: 'strip', error: redact(err.message) };
+    try {
+      stripped = stripSilencer(fileContent, { line: item.line, kind: item.kind });
+      fs.writeFileSync(fileFullPath, stripped.text, 'utf8');
+    } catch (err) {
+      return { ok: false, itemId: item.id, lane, stage: 'strip', error: redact(err.message) };
+    }
   }
 
   if (store && item.status === 'QUEUED') {
     await store.transition(item.id, 'STRIPPED', {
       step: 'autopsy.strip',
-      data: { worktree: wtPath, branch: wtBranch, removed: stripped.removed }
+      data: { worktree: wtPath, branch: wtBranch, removed: stripped.removed },
+      patch: { worktree: wtPath, branch: wtBranch }
     });
   }
 
@@ -751,15 +769,18 @@ export async function autopsyItem({ item, targetDir, baseBranch = 'main', shiftI
   if (store) {
     const currentItem = store.getItem(item.id);
     if (currentItem && currentItem.status === 'STRIPPED') {
+      const checkSummary = { cmd: cmdLine, exitCode: check.exitCode, summary: check.summary, stderr: check.stderr };
       if (status === 'PROVEN_CLEAN' || status === 'PROVEN_FAILING') {
         await store.transition(item.id, status, {
           step: 'autopsy.check',
-          data: { classify, check: { cmd: checkConfig.cmd, exitCode: check.exitCode, summary: check.summary }, worktree: wtPath, branch: wtBranch }
+          data: { classify, check: { cmd: checkConfig.cmd, exitCode: check.exitCode, summary: check.summary }, worktree: wtPath, branch: wtBranch },
+          patch: { classify, check: checkSummary, worktree: wtPath, branch: wtBranch }
         });
       } else if (status === 'PARKED_NEEDS_USER') {
         await store.transition(item.id, status, {
           step: 'autopsy.check',
-          data: { classify, check: { cmd: checkConfig.cmd, exitCode: check.exitCode, summary: check.summary }, worktree: wtPath, branch: wtBranch }
+          data: { classify, check: { cmd: checkConfig.cmd, exitCode: check.exitCode, summary: check.summary }, worktree: wtPath, branch: wtBranch },
+          patch: { classify, check: checkSummary, worktree: wtPath, branch: wtBranch, reason: reason || 'test_needs_env' }
         });
         await store.addInboxEntry({
           itemId: item.id,
