@@ -83,9 +83,9 @@ Every item transition flushes atomically (`write temp → rename`) to disk. Kill
 
 ## AI tools used (per hackathon FAQ)
 
-- **Primary builder:** **Tirion** (Sonar) — all application code, tests, and code changes are authored in real Tirion sessions (interactive and headless), with session ids exported as evidence.
-- **Auxiliary tools:** **T3 Code / OpenCode** — hackathon research, idea critique, architecture/specification writing, test execution, code review, and documentation. It does not author `src/` code.
-- **Agent runtime:** **Omega** (Future AGI) — durable workflow, queue, fan-out, subagent supervision, guardrails, and recovery.
+- **Primary builder:** **Tirion** (Sonar) — M0–M4 (`config.js`, `state.js`, `tirion.js`, `sonar.js`, `scout.js`, `autopsy.js`, and tests) were authored in real Tirion sessions with exported session logs in `runs/build/`.
+- **Auxiliary tools:** **T3 Code / OpenCode** — hackathon research, architecture/spec writing, code review, test execution, documentation, M2–M4 bugfixes, and M5–M8 (`surgeon.js`, `guard.js`, `orchestrator.js`, `cli.js`, `reporter.js`, and tests) completed after free-tier provider limits blocked further Tirion build sessions.
+- **Agent runtime:** **Omega** (Future AGI) — durable workflow, queue, fan-out, subagent supervision (`CommandSubagentRunner` + `LocalSandbox`), guardrails, and recovery.
 
 ## License
 
