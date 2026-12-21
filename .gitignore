@@ -5,8 +5,13 @@ node_modules/
 .next/
 dist/
 .worktrees/
+state/shift-state.json
+state/quota.json
+state/approval-inbox.jsonl
 state/*.tmp
 state/*.lock
+!state/.gitkeep
+!state/receipts/
 *.pid
 *.log
 .DS_Store
@@ -19,3 +24,4 @@ notes/extract_text.py
 # Per-machine config overrides and local target checkouts:
 graveshift.config.local.json
 target/
+../graveshift-target

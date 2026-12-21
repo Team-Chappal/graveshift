@@ -1,0 +1,51 @@
+{
+  "target": {
+    "dir": "../graveshift-target",
+    "baseBranch": "main"
+  },
+  "shift": {
+    "hours": 6.5,
+    "minHours": 6,
+    "heartbeatMinutes": 5,
+    "idPrefix": "gs"
+  },
+  "lanes": {
+    "A": true,
+    "B": true,
+    "C": true
+  },
+  "limits": {
+    "maxConcurrentWriters": 1,
+    "maxAttemptsPerItem": 2,
+    "maxDraftPrs": 10,
+    "tirionTimeoutSec": 300,
+    "checkTimeoutSec": 180,
+    "maxShiftCostUsd": 0.05
+  },
+  "modelLanes": [
+    "google/gemini-3.5-flash",
+    "google/gemini-3.5-flash-lite",
+    "openrouter/nvidia/nemotron-3.5-lightning:free",
+    "groq/openai/gpt-oss-120b"
+  ],
+  "sonar": {
+    "hostUrl": "https://sonarcloud.io",
+    "organization": "team-chappal",
+    "projectKey": "Team-Chappal_graveshift"
+  },
+  "guard": {
+    "protectedPaths": [
+      ".env",
+      ".env.*",
+      "package.json",
+      "package-lock.json",
+      ".git/**",
+      ".tirion/**",
+      "graveshift.config.json",
+      "sonar-project.properties"
+    ]
+  },
+  "report": {
+    "title": "Grave Shift — Morning Report"
+  }
+}
