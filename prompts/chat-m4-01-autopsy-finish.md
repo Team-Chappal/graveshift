@@ -1,14 +1,15 @@
 M3 is done: `src/scout.js` is verified (scout tests 15/15) and committed — do not touch `src/scout.js` or `test/scout.test.js` again.
 
-Continue **M4** in this chat. Earlier turns already wrote `src/autopsy.js` (855 lines) and `test/autopsy.test.js` (233 lines); `test/fixtures/fake-tirion-autopsy.mjs` does **not** exist yet. Now **read `prompts/session-12-m4-autopsy.md`** (the binding M4 spec) and finish M4 completely according to it.
+Continue **M4** in this chat. `src/autopsy.js`, `test/autopsy.test.js`, and `test/fixtures/fake-tirion-autopsy.mjs` now all exist (written in this chat's earlier turns). Read `prompts/session-12-m4-autopsy.md` (the binding M4 spec) if you need it, and finish M4 completely according to it.
 
 Allowed files: **only** `src/autopsy.js`, `test/autopsy.test.js`, `test/fixtures/fake-tirion-autopsy.mjs`. Do not modify any other file. Do not install anything, do not use the network, **do not commit**. Ignore untracked files under `runs/build/` and `prompts/`.
 
-Current state of `node --test test/autopsy.test.js` — 4 assertions fail:
-- line 33: `stripSilencer('const x = /* NOSONAR */ 1;', { line: 1, kind: 'NOSONAR' })` returns text `'const x ='` but must return `'const x = 1;'` — the inline block-comment removal is eating the code after the comment; remove only the comment token and collapse the doubled spaces to one (code before and after the comment must stay intact).
-- line 181: `autopsyItem` lane A `res.ok` is `false` (likely missing fixture / worktree setup).
-- line 240: `autopsyItem` lane C `res.ok` is `false`.
-- line 271: `runLane` `res.counts.clean` is `0`, expected `1`.
+Current state of `node --test test/autopsy.test.js` — 3 failing tests / 2 root causes:
+- test line 64: `stripSilencer('// eslint-disable\r\nconst x = 1;', { line: 1, kind: 'ESLINT_DISABLE' })` — result must preserve CRLF (`text.includes('\r\n')` must be `true`). Whole-line directive removal must keep the line's EOL style, not normalize to `\n`.
+- `src/autopsy.js` line 617 in `autopsyItem`: `ReferenceError: os is not defined` — you call `os.tmpdir()` but never `import os from 'node:os'`. Add the import, then see what remains for `autopsyItem` lane A (test line 175) and lane C (test line 234).
+- `runLane` `counts.clean` is 0, expected 1 (test line 271).
+
+Also verify `test/fixtures/fake-tirion-autopsy.mjs` matches the spec: ESM; `worktree add <slug> [--branch B] [--from F] --json` recursively copies `process.env.FAKE_TIRION_SOURCE` (skip `node_modules`, `.git`) into `<FAKE_TIRION_WORKTREE_ROOT>/<slug>` and prints `{"schema":1,"command":"worktree.add","data":{"worktrees":[{"slug":...,"status":"ready","branch":B||'tirion/'+slug,"path":created,"start_commit":"abc123","error":null}]}}`; handle `worktree list` and `worktree remove` minimally. Tests pass `bin: [process.execPath, fixturePath]`.
 
 Key requirements to re-check against the spec as you finish:
 - `stripSilencer` removes only the first silencer occurrence on that one line and must match the spec's examples: `const x = y as any;` → `const x = y;`, `foo(x as any)` → `foo(x)`, `const s = "as any";` throws, whole-line directive removes the whole line preserving EOL style, inline `// ...` comment keeps the code, inline block `/* NOSONAR */` with code on both sides keeps both sides joined by one space, `it.skip(` → `it(`, `xit(` → `it(`, `HOLLOW_TEST` returns `{ text: source, changed: false, removed: null }`.
