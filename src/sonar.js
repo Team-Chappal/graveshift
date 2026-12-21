@@ -1,5 +1,4 @@
-import fs from 'node:fs';
-import path from 'node:path';
+import { redact } from './state.js';
 
 export class SonarError extends Error {
   constructor(message) {
@@ -24,6 +23,10 @@ export function createSonarClient({
   }
   if (!projectKey || typeof projectKey !== 'string' || projectKey.trim() === '') {
     throw new SonarError('Project key is required');
+  }
+
+  if (typeof hostUrl !== 'string' || hostUrl.trim() === '') {
+    throw new SonarError(`Invalid hostUrl: ${hostUrl}`);
   }
 
   let parsedHost;
@@ -83,7 +86,16 @@ export function createSonarClient({
 
         const status = response.status;
         if (status === 200) {
-          const json = await response.json();
+          let json;
+          try {
+            json = await response.json();
+          } catch (err) {
+            return {
+              ok: false,
+              status,
+              error: redact(err.message || String(err))
+            };
+          }
           return { ok: true, status, data: json };
         }
 
@@ -102,7 +114,7 @@ export function createSonarClient({
         return {
           ok: false,
           status,
-          error: `HTTP ${status}: ${bodyText.slice(0, 200)}`
+          error: redact(`HTTP ${status}: ${bodyText.slice(0, 200)}`)
         };
       } catch (err) {
         if (attempts < totalAttempts) {
@@ -112,7 +124,7 @@ export function createSonarClient({
         return {
           ok: false,
           status: null,
-          error: err.message || String(err)
+          error: redact(err.message || String(err))
         };
       }
     }
@@ -128,41 +140,47 @@ export function createSonarClient({
     dashboardUrl,
 
     async fetchAllIssues(params = {}) {
-      return fetchAllIssues(client, params, request);
+      return fetchAllIssues(client, params);
     },
 
     async getGateStatus(params = {}) {
-      return getGateStatus(client, params, request);
+      return getGateStatus(client, params);
     }
   };
 
+  clientRequestMap.set(client, request);
   return client;
 }
 
-export async function fetchAllIssues(client, {
-  pullRequest,
-  branch,
-  resolved = false,
-  pageSize = 100,
-  maxPages = 100
-} = {}, requestFn) {
+const clientRequestMap = new WeakMap();
+
+export async function fetchAllIssues(client, params = {}) {
   if (!client || typeof client.organization !== 'string') {
     throw new SonarError('Valid Sonar client required');
+  }
+
+  const requestFn = clientRequestMap.get(client);
+  if (!requestFn) {
+    return {
+      available: client?.available ?? false,
+      ok: false,
+      issues: [],
+      total: 0,
+      error: redact('Unsupported Sonar client')
+    };
   }
 
   if (!client.available) {
     return { available: false, ok: false, issues: [], total: 0, reason: 'missing_token' };
   }
 
-  const req = requestFn || (async (pathname, q) => {
-    // fallback if client wrapper wasn't used directly
-    const defaultClient = createSonarClient({
-      organization: client.organization,
-      projectKey: client.projectKey,
-      token: client._token || process.env.SONAR_TOKEN
-    });
-    return defaultClient.fetchAllIssues ? null : { ok: false };
-  });
+  const {
+    pullRequest,
+    branch,
+    resolved = false,
+    pageSize = 100,
+    maxPages = 100
+  } = params;
 
   const ps = Math.max(1, Math.min(500, Number(pageSize) || 100));
   let page = 1;
@@ -188,7 +206,7 @@ export async function fetchAllIssues(client, {
   while (page <= maxPages) {
     pagesFetched++;
     const query = { ...baseQuery, p: String(page) };
-    const res = await req('/api/issues/search', query);
+    const res = await requestFn('/api/issues/search', query);
 
     if (!res.ok) {
       return {
@@ -198,13 +216,13 @@ export async function fetchAllIssues(client, {
         total: totalCount,
         pagesFetched,
         truncated,
-        error: res.error || 'Failed to fetch issues'
+        error: redact(res.error || 'Failed to fetch issues')
       };
     }
 
     const data = res.data || {};
     const rawIssues = Array.isArray(data.issues) ? data.issues : [];
-    totalCount = typeof data.total === 'number' ? data.total : rawIssues.length;
+    totalCount = Number(data.paging?.total ?? data.total ?? rawIssues.length);
 
     let addedOnPage = 0;
     for (const i of rawIssues) {
@@ -253,10 +271,24 @@ export async function fetchAllIssues(client, {
   };
 }
 
-export async function getGateStatus(client, { pullRequest, branch } = {}, requestFn) {
+export async function getGateStatus(client, params = {}) {
   if (!client || typeof client.organization !== 'string') {
     throw new SonarError('Valid Sonar client required');
   }
+
+  const requestFn = clientRequestMap.get(client);
+  if (!requestFn) {
+    return {
+      available: client?.available ?? false,
+      ok: false,
+      gate: 'NOT_AVAILABLE',
+      status: 'NOT_AVAILABLE',
+      conditions: [],
+      error: redact('Unsupported Sonar client')
+    };
+  }
+
+  const { pullRequest, branch } = params;
 
   const urlObj = new URL(client.dashboardUrl);
   if (pullRequest) {
@@ -289,7 +321,7 @@ export async function getGateStatus(client, { pullRequest, branch } = {}, reques
     query.branch = String(branch);
   }
 
-  const res = await req('/api/qualitygates/project_status', query);
+  const res = await requestFn('/api/qualitygates/project_status', query);
   if (!res.ok) {
     return {
       available: true,
@@ -298,7 +330,7 @@ export async function getGateStatus(client, { pullRequest, branch } = {}, reques
       status: 'NOT_AVAILABLE',
       conditions: [],
       url: dashboardWithRef,
-      error: res.error || 'Failed to fetch quality gate status'
+      error: redact(res.error || 'Failed to fetch quality gate status')
     };
   }
 

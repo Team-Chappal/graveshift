@@ -191,3 +191,42 @@ test('runHeadless timeout and tree kill', async () => {
     await fs.promises.rm(tmpDir, { recursive: true, force: true }).catch(() => {});
   }
 });
+
+test('M2 hardening tests for tirion.js validation and options', async () => {
+  const tmpDir = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'gs-hard-'));
+  try {
+    // 1. worktreeAdd rejecting --evil, whitespace, ..
+    await assert.rejects(async () => {
+      await worktreeAdd({ slug: 'probe', branch: '--evil', bin: [process.execPath, fixturePath] });
+    }, TirionError);
+    await assert.rejects(async () => {
+      await worktreeAdd({ slug: 'probe', branch: 'a b', bin: [process.execPath, fixturePath] });
+    }, TirionError);
+    await assert.rejects(async () => {
+      await worktreeAdd({ slug: 'probe', from: 'x..y', bin: [process.execPath, fixturePath] });
+    }, TirionError);
+
+    // 2. secretsScan leading-dash target
+    const scanRes = await secretsScan({ target: '--weird', bin: [process.execPath, fixturePath] });
+    assert.equal(scanRes.ok, true);
+
+    // 3. runHeadless rejecting timeoutSec Infinity/NaN, resume: '--x', non-string extraArgs, empty prompt
+    await assert.rejects(async () => {
+      await runHeadless({ prompt: 'test', cwd: tmpDir, timeoutSec: Infinity, bin: [process.execPath, fixturePath] });
+    }, TirionError);
+    await assert.rejects(async () => {
+      await runHeadless({ prompt: 'test', cwd: tmpDir, timeoutSec: NaN, bin: [process.execPath, fixturePath] });
+    }, TirionError);
+    await assert.rejects(async () => {
+      await runHeadless({ prompt: 'test', cwd: tmpDir, resume: '--x', bin: [process.execPath, fixturePath] });
+    }, TirionError);
+    await assert.rejects(async () => {
+      await runHeadless({ prompt: 'test', cwd: tmpDir, extraArgs: [123], bin: [process.execPath, fixturePath] });
+    }, TirionError);
+    await assert.rejects(async () => {
+      await runHeadless({ prompt: '   ', cwd: tmpDir, bin: [process.execPath, fixturePath] });
+    }, TirionError);
+  } finally {
+    await fs.promises.rm(tmpDir, { recursive: true, force: true }).catch(() => {});
+  }
+});

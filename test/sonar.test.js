@@ -182,3 +182,77 @@ test('retry and failure handling works without leaking token', async () => {
   assert.ok(res403.error.includes('403'));
   assert.ok(!res403.error.includes('test-token-not-real'), 'Error message must not leak token');
 });
+
+test('hardening tests: standalone exports, paging.total, redaction with token-like string, non-string hostUrl, unsupported client', async () => {
+  // 1. Non-string hostUrl
+  assert.throws(() => {
+    createSonarClient({ hostUrl: 12345, organization: 'org', projectKey: 'proj', token: 'tok' });
+  }, SonarError);
+
+  assert.throws(() => {
+    createSonarClient({ hostUrl: '', organization: 'org', projectKey: 'proj', token: 'tok' });
+  }, SonarError);
+
+  // 2. Standalone fetchAllIssues and getGateStatus with valid client and clientRequestMap via createSonarClient
+  const client = createSonarClient({
+    organization: 'standalone-org',
+    projectKey: 'standalone-proj',
+    token: 'tok-123',
+    fetchImpl: async (url) => {
+      if (url.includes('/api/issues/search')) {
+        return {
+          status: 200,
+          json: async () => ({
+            paging: { total: 1 },
+            issues: [{ key: 'S-1', message: 'issue' }]
+          })
+        };
+      } else {
+        return {
+          status: 200,
+          json: async () => ({
+            projectStatus: { status: 'OK', conditions: [] }
+          })
+        };
+      }
+    }
+  });
+
+  const standIssues = await fetchAllIssues(client, { pageSize: 10 });
+  assert.equal(standIssues.ok, true);
+  assert.equal(standIssues.total, 1);
+  assert.equal(standIssues.issues.length, 1);
+
+  const standGate = await getGateStatus(client);
+  assert.equal(standGate.ok, true);
+  assert.equal(standGate.gate, 'OK');
+
+  // 3. Unsupported client structured failures
+  const fakeUnsupported = { organization: 'other', projectKey: 'other', available: true };
+  const unsuppIssues = await fetchAllIssues(fakeUnsupported);
+  assert.equal(unsuppIssues.ok, false);
+  assert.equal(unsuppIssues.error, 'Unsupported Sonar client');
+
+  const unsuppGate = await getGateStatus(fakeUnsupported);
+  assert.equal(unsuppGate.ok, false);
+  assert.equal(unsuppGate.error, 'Unsupported Sonar client');
+
+  // 4. Redaction test: 403 body with fake ghp_... token
+  const clientRedact = createSonarClient({
+    organization: 'org',
+    projectKey: 'proj',
+    token: 'tok-abc',
+    fetchImpl: async () => {
+      return {
+        status: 403,
+        text: async () => 'Access denied due to ghp_ABC123secrettoken999 inside payload'
+      };
+    },
+    maxRetries: 0
+  });
+
+  const resRedact = await clientRedact.fetchAllIssues();
+  assert.equal(resRedact.ok, false);
+  assert.ok(resRedact.error.includes('[REDACTED]'));
+  assert.ok(!resRedact.error.includes('ghp_ABC123secrettoken999'));
+});

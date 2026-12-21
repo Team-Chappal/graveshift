@@ -11,17 +11,29 @@ export class TirionError extends Error {
   }
 }
 
+function tryJsonParse(text) {
+  try {
+    return { ok: true, value: JSON.parse(text) };
+  } catch (err) {
+    return { ok: false, error: err };
+  }
+}
+
+function ignoreError(fn) {
+  try {
+    return fn();
+  } catch {}
+}
+
 export function tirionBin() {
   if (process.env.TIRION_BIN && process.env.TIRION_BIN.trim() !== '') {
     return process.env.TIRION_BIN.trim();
   }
   if (process.platform === 'win32') {
     const candidate = path.join(process.env.LOCALAPPDATA || '', 'Programs', 'tirion', 'tirion.exe');
-    try {
-      if (fs.existsSync(candidate)) {
-        return candidate;
-      }
-    } catch {}
+    if (fs.existsSync(candidate)) {
+      return candidate;
+    }
   }
   return 'tirion';
 }
@@ -31,9 +43,10 @@ export function parseJsonLoose(text) {
     throw new TirionError('Expected string for JSON parsing');
   }
   let clean = text.replace(/^\uFEFF/, '').trim();
-  try {
-    return JSON.parse(clean);
-  } catch {}
+  const parsedClean = tryJsonParse(clean);
+  if (parsedClean.ok) {
+    return parsedClean.value;
+  }
 
   const firstBrace = clean.indexOf('{');
   const firstBracket = clean.indexOf('[');
@@ -52,9 +65,10 @@ export function parseJsonLoose(text) {
 
   if (start !== -1 && end !== -1 && end > start) {
     const sliced = clean.slice(start, end + 1);
-    try {
-      return JSON.parse(sliced);
-    } catch {}
+    const parsedSliced = tryJsonParse(sliced);
+    if (parsedSliced.ok) {
+      return parsedSliced.value;
+    }
   }
 
   const snippet = clean.length > 100 ? clean.slice(0, 100) + '...' : clean;
@@ -79,7 +93,16 @@ async function runProcess(commandParts, { cwd = process.cwd(), timeoutMs = 30000
   const allArgs = [...fixedArgs];
   const startTime = Date.now();
 
+  const validTimeout = Number.isFinite(timeoutMs) && timeoutMs > 0 ? timeoutMs : 30000;
+
   return new Promise((resolve) => {
+    let settled = false;
+    function doResolve(result) {
+      if (settled) return;
+      settled = true;
+      resolve(result);
+    }
+
     let child;
     try {
       child = spawn(executable, allArgs, {
@@ -90,7 +113,7 @@ async function runProcess(commandParts, { cwd = process.cwd(), timeoutMs = 30000
         stdio: ['ignore', 'pipe', 'pipe']
       });
     } catch (err) {
-      return resolve({
+      return doResolve({
         exitCode: null,
         signal: null,
         timedOut: false,
@@ -128,11 +151,10 @@ async function runProcess(commandParts, { cwd = process.cwd(), timeoutMs = 30000
     });
 
     let timedOut = false;
-    let killed = false;
+    let graceTimer = null;
 
     const timer = setTimeout(() => {
       timedOut = true;
-      killed = true;
       if (child && !child.killed) {
         if (process.platform === 'win32' && child.pid) {
           try {
@@ -140,18 +162,35 @@ async function runProcess(commandParts, { cwd = process.cwd(), timeoutMs = 30000
               windowsHide: true,
               stdio: 'ignore'
             });
-            killer.on('error', () => {});
+            killer.on('error', (err) => {
+              ignoreError(() => err);
+            });
           } catch {}
         }
         try {
           child.kill('SIGKILL');
         } catch {}
       }
-    }, timeoutMs);
+
+      // ~5s grace timer that resolves with output collected so far even if close never fires
+      graceTimer = setTimeout(() => {
+        doResolve({
+          exitCode: null,
+          signal: null,
+          timedOut: true,
+          stdout: Buffer.concat(stdoutChunks).toString('utf8'),
+          stderr: Buffer.concat(stderrChunks).toString('utf8'),
+          durationMs: Date.now() - startTime,
+          truncated,
+          spawnError: null
+        });
+      }, 5000);
+    }, validTimeout);
 
     child.on('error', (err) => {
       clearTimeout(timer);
-      resolve({
+      if (graceTimer) clearTimeout(graceTimer);
+      doResolve({
         exitCode: null,
         signal: null,
         timedOut,
@@ -165,29 +204,39 @@ async function runProcess(commandParts, { cwd = process.cwd(), timeoutMs = 30000
 
     child.on('close', (code, signal) => {
       clearTimeout(timer);
-      // Grace period if killed
-      setTimeout(() => {
-        resolve({
-          exitCode: code,
-          signal,
-          timedOut,
-          stdout: Buffer.concat(stdoutChunks).toString('utf8'),
-          stderr: Buffer.concat(stderrChunks).toString('utf8'),
-          durationMs: Date.now() - startTime,
-          truncated,
-          spawnError: null
-        });
-      }, killed ? 100 : 0);
+      if (graceTimer) clearTimeout(graceTimer);
+      doResolve({
+        exitCode: code,
+        signal,
+        timedOut,
+        stdout: Buffer.concat(stdoutChunks).toString('utf8'),
+        stderr: Buffer.concat(stderrChunks).toString('utf8'),
+        durationMs: Date.now() - startTime,
+        truncated,
+        spawnError: null
+      });
     });
   });
 }
 
 const SLUG_REGEX = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
+const REF_REGEX = /^[A-Za-z0-9][A-Za-z0-9._\/-]*$/;
+
+function validateRef(val, name) {
+  if (val !== undefined && val !== null) {
+    if (typeof val !== 'string' || val.trim() === '' || val.startsWith('-') || /\s/.test(val) || val.includes('..') || !REF_REGEX.test(val)) {
+      throw new TirionError(`Invalid ${name}: ${val}`);
+    }
+  }
+}
 
 export async function worktreeAdd({ slug, branch, from, cwd = process.cwd(), bin, timeoutMs = 30000 } = {}) {
   if (!slug || !SLUG_REGEX.test(slug)) {
     throw new TirionError(`Invalid slug: ${slug}`);
   }
+  validateRef(branch, 'branch');
+  validateRef(from, 'from');
+
   const cmd = [...resolveBin(bin), 'worktree', 'add', slug];
   if (branch) cmd.push('--branch', branch);
   if (from) cmd.push('--from', from);
@@ -279,9 +328,16 @@ export async function worktreeRemove({ slug, cwd = process.cwd(), bin, timeoutMs
 }
 
 export async function secretsScan({ target = '.', cwd = process.cwd(), untracked = false, noExamples = false, bin, timeoutMs = 30000 } = {}) {
-  const cmd = [...resolveBin(bin), 'secrets', 'scan', target, '--format', 'json', '--no-progress'];
+  if (target !== undefined && target !== null) {
+    if (typeof target !== 'string' || target.trim() === '') {
+      throw new TirionError(`Invalid target: ${target}`);
+    }
+  }
+  const cleanTarget = target || '.';
+  const cmd = [...resolveBin(bin), 'secrets', 'scan', '--format', 'json', '--no-progress'];
   if (untracked) cmd.push('--untracked');
   if (noExamples) cmd.push('--no-examples');
+  cmd.push('--', cleanTarget);
 
   const res = await runProcess(cmd, { cwd, timeoutMs });
   const emptyDefaults = {
@@ -434,13 +490,31 @@ export async function runHeadless({
   if ((!prompt && !promptFile) || (prompt && promptFile)) {
     throw new TirionError('Provide exactly one of prompt or promptFile');
   }
-  if (!cwd) {
-    throw new TirionError('cwd is required');
+  if (prompt !== undefined && prompt !== null && typeof prompt === 'string' && prompt.trim() === '') {
+    throw new TirionError('Prompt cannot be empty');
+  }
+  if (promptFile !== undefined && promptFile !== null && typeof promptFile === 'string' && promptFile.trim() === '') {
+    throw new TirionError('promptFile cannot be empty');
+  }
+  if (!cwd || typeof cwd !== 'string' || cwd.trim() === '') {
+    throw new TirionError('cwd is required and must be a non-empty string');
   }
   const resolvedCwd = path.resolve(cwd);
 
-  if (typeof timeoutSec !== 'number' || timeoutSec < 0.05) {
+  if (typeof timeoutSec !== 'number' || !Number.isFinite(timeoutSec) || timeoutSec < 0.05) {
     throw new TirionError(`Invalid timeoutSec: ${timeoutSec}`);
+  }
+
+  if (resume !== undefined && resume !== null) {
+    if (typeof resume !== 'string' || resume.trim() === '' || resume.startsWith('-')) {
+      throw new TirionError(`Invalid resume: ${resume}`);
+    }
+  }
+
+  if (outputPath !== undefined && outputPath !== null) {
+    if (typeof outputPath !== 'string' || outputPath.trim() === '') {
+      throw new TirionError(`Invalid outputPath: ${outputPath}`);
+    }
   }
 
   // Free-lane guard
@@ -459,6 +533,9 @@ export async function runHeadless({
     throw new TirionError('extraArgs must be an array');
   }
   for (const arg of extraArgs) {
+    if (typeof arg !== 'string') {
+      throw new TirionError(`extraArgs entry must be a string, got ${typeof arg}`);
+    }
     if (
       arg === '--allow-network' ||
       arg.startsWith('--allow-network=') ||

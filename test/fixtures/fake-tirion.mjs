@@ -42,7 +42,8 @@ if (mode === 'exit75') {
 }
 
 if (mode === 'tree') {
-  // Just sleep
+  // Just sleep or spawn child
+  spawnChild();
   setTimeout(() => {}, 60000);
 }
 
@@ -116,11 +117,25 @@ if (cmd1 === 'worktree' && cmd2 === 'remove') {
 }
 
 if (cmd1 === 'secrets' && cmd2 === 'scan') {
+  // Find where '--' is or check args
+  let target = '.';
+  const dashDashIdx = args.indexOf('--');
+  if (dashDashIdx !== -1 && args[dashDashIdx + 1]) {
+    target = args[dashDashIdx + 1];
+  } else {
+    // legacy fallback
+    const nonFlagArgs = args.filter(a => !a.startsWith('-'));
+    if (nonFlagArgs.length > 0) {
+      target = nonFlagArgs[nonFlagArgs.length - 1];
+    }
+  }
+
   process.stdout.write(JSON.stringify({
     schema: 1,
     command: 'secrets.scan',
     data: {
       outcome: 'findings',
+      target,
       scanned_files: 3,
       processed_files: 3,
       selected_files: 3,
