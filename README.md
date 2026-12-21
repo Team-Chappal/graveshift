@@ -9,6 +9,7 @@ An overnight, crash-safe **Omega** agent crew — built with and powered by **Ti
 | Event | [WeMakeDevs Night Shift](https://www.wemakedevs.org/hackathons/nightshift) (Dec 17–23, 2026 · Online) |
 | Deadline | **Wed, Dec 23, 11:59 PM IST** |
 | Sponsors | **Sonar** (Tirion + SonarQube) · **Future AGI** (Omega) |
+| User guide | [GUIDE.md](GUIDE.md) (CLI, MCP, Dashboard, Morning Report) |
 | Full design | [ARCHITECTURE.md](ARCHITECTURE.md) |
 | Submission tracker | [SUBMISSION_CHECKLIST.md](SUBMISSION_CHECKLIST.md) |
 | License | [MIT](LICENSE) |
