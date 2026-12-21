@@ -231,7 +231,10 @@ export async function runDemoWorker({
     return { interrupted: true, shiftId, state: orch.store.state };
   }
 
-  const runRes = await orch.run({ skipDiscover: !fresh && fs.existsSync(path.join(stateDir, 'shift-state.json')) });
+  const runRes = await orch.run({
+    skipDiscover: !fresh && fs.existsSync(path.join(stateDir, 'shift-state.json')),
+    buildReport: false
+  });
   return { interrupted: false, shiftId, runRes, state: orch.store.state };
 }
 
