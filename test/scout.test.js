@@ -52,8 +52,64 @@ const y = /* inline */ as any;`;
   const masked = maskSource(source);
   assert.equal(typeof masked.code, 'string');
   assert.equal(typeof masked.comment, 'string');
+  assert.equal(typeof masked.rawCode, 'string');
   assert.equal(masked.code.split('\n').length, source.split('\n').length);
   assert.equal(masked.comment.split('\n').length, source.split('\n').length);
+  assert.equal(masked.rawCode.split('\n').length, source.split('\n').length);
+  assert.equal(masked.code.length, source.length);
+  assert.equal(masked.comment.length, source.length);
+  assert.equal(masked.rawCode.length, source.length);
+});
+
+test('string false positives and multi-line template masking in scout', () => {
+  const tsCode = `
+  const s = "x as any";
+  `;
+  const findings = scanSource(tsCode, { file: 'src/a.js' });
+  assert.equal(findings.length, 0);
+
+  const tplCode = "const s = `\\nconst x = y as any;\\n`;";
+  const tplFindings = scanSource(tplCode, { file: 'src/a.js' });
+  assert.equal(tplFindings.length, 0);
+
+  const jsFindings = scanSource('const x = y as any;', { file: 'src/a.jsx' });
+  assert.equal(jsFindings.length, 0);
+
+  const tsFindings = scanSource('const x = y as any;', { file: 'src/a.ts' });
+  assert.equal(tsFindings.length, 1);
+  assert.equal(tsFindings[0].kind, 'AS_ANY');
+});
+
+test('comment directive regexes and justification security rules', () => {
+  const code = `
+  // we removed the @ts-ignore here
+  // later remove eslint-disable-next-line
+  // eslint-disable-next-line no-console
+  console.log('test');
+  // NOSONAR security: validated by audit
+  // eslint-disable-next-line security/detect-object-injection
+  `;
+  const findings = scanSource(code, { file: 'src/a.ts' });
+  const nosonarFinding = findings.find(f => f.kind === 'NOSONAR');
+  assert.equal(nosonarFinding.justification.justified, true);
+
+  const secEslint = findings.find(f => f.raw.includes('security/detect-object-injection'));
+  assert.equal(secEslint.justification.justified, true);
+});
+
+test('extractEnvNames advanced cases', () => {
+  const code = `
+  /* block comment
+     process.env.HIDDEN_IN_BLOCK
+  */
+  const t = process.env['SONAR_TOKEN'];
+  // process.env.COMMENTED
+  const s = "process.env.STRING_VAR";
+  const dyn = process.env[dynamicKey];
+  `;
+  const envs = extractEnvNames(code);
+  const names = envs.map(e => e.name);
+  assert.deepEqual(names, ['SONAR_TOKEN']);
 });
 
 test('isTestFile identifies test paths correctly', () => {

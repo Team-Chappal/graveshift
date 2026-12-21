@@ -13,7 +13,7 @@ export const SILENCER_PATTERNS = Object.freeze([
     kind: 'ESLINT_DISABLE',
     lane: 'A',
     where: 'comment',
-    regex: /\beslint-disable(?:-next-line|-line)?\b/,
+    regex: /(?:\/\/|\/\*)\s*eslint-disable(?:-next-line|-line)?\b/,
     description: 'ESLint disable directive'
   }),
   Object.freeze({
@@ -27,21 +27,21 @@ export const SILENCER_PATTERNS = Object.freeze([
     kind: 'TS_IGNORE',
     lane: 'B',
     where: 'comment',
-    regex: /@ts-ignore\b/,
+    regex: /(?:\/\/|\/\*)\s*@ts-ignore\b/,
     description: 'TypeScript ignore directive'
   }),
   Object.freeze({
     kind: 'TS_NOCHECK',
     lane: 'B',
     where: 'comment',
-    regex: /@ts-nocheck\b/,
+    regex: /(?:\/\/|\/\*)\s*@ts-nocheck\b/,
     description: 'TypeScript nocheck directive'
   }),
   Object.freeze({
     kind: 'TS_EXPECT_ERROR',
     lane: 'B',
     where: 'comment',
-    regex: /@ts-expect-error\b/,
+    regex: /(?:\/\/|\/\*)\s*@ts-expect-error\b/,
     description: 'TypeScript expect-error directive'
   }),
   Object.freeze({
@@ -75,16 +75,23 @@ export const SILENCER_PATTERNS = Object.freeze([
 ]);
 
 export function maskSource(source) {
-  if (typeof source !== 'string') return { code: '', comment: '' };
+  if (typeof source !== 'string') return { code: '', comment: '', rawCode: '' };
   const lines = source.split(/\r?\n/);
   const codeLines = [];
   const commentLines = [];
+  const rawCodeLines = [];
 
   let inBlockComment = false;
+  let inMultiLineTemplate = false;
 
   for (const line of lines) {
     let codeLineChars = new Array(line.length).fill(' ');
     let commentLineChars = new Array(line.length).fill(' ');
+    let rawCodeLineChars = new Array(line.length).fill(' ');
+
+    for (let c = 0; c < line.length; c++) {
+      rawCodeLineChars[c] = line[c];
+    }
 
     let i = 0;
     let inString = null; // '\'' or '"' or '`'
@@ -104,8 +111,39 @@ export function maskSource(source) {
         }
         codeLines.push(codeLineChars.join(''));
         commentLines.push(commentLineChars.join(''));
+        rawCodeLines.push(rawCodeLineChars.join(''));
         continue;
       }
+    }
+
+    if (inMultiLineTemplate) {
+      // Inside multi-line template literal (backtick), keep masking until closing backtick (ignoring escaped backticks \`)
+      // Note: template literal substitution ${ ... } is treated as string content as requested.
+      let closed = false;
+      let j = 0;
+      while (j < line.length) {
+        const char = line[j];
+        codeLineChars[j] = char;
+        if (escaped) {
+          escaped = false;
+        } else if (char === '\\') {
+          escaped = true;
+        } else if (char === '`') {
+          inMultiLineTemplate = false;
+          closed = true;
+          j++;
+          break;
+        }
+        j++;
+      }
+      if (!closed) {
+        // still inside multi-line template
+        codeLines.push(codeLineChars.join(''));
+        commentLines.push(commentLineChars.join(''));
+        rawCodeLines.push(rawCodeLineChars.join(''));
+        continue;
+      }
+      i = j;
     }
 
     while (i < line.length) {
@@ -119,6 +157,9 @@ export function maskSource(source) {
         } else if (char === '\\') {
           escaped = true;
         } else if (char === inString) {
+          if (inString === '`') {
+            inMultiLineTemplate = false;
+          }
           inString = null;
         }
         i++;
@@ -156,6 +197,28 @@ export function maskSource(source) {
 
       if (char === '"' || char === "'" || char === '`') {
         inString = char;
+        if (char === '`') {
+          // Check if it closes on the same line
+          let closedSameLine = false;
+          let j = i + 1;
+          let esc = false;
+          while (j < line.length) {
+            const ch = line[j];
+            if (esc) {
+              esc = false;
+            } else if (ch === '\\') {
+              esc = true;
+            } else if (ch === '`') {
+              closedSameLine = true;
+              break;
+            }
+            j++;
+          }
+          if (!closedSameLine) {
+            inMultiLineTemplate = true;
+            inString = null; // handled by multi-line mode loop
+          }
+        }
         codeLineChars[i] = char;
         i++;
         continue;
@@ -167,12 +230,24 @@ export function maskSource(source) {
 
     codeLines.push(codeLineChars.join(''));
     commentLines.push(commentLineChars.join(''));
+    rawCodeLines.push(rawCodeLineChars.join(''));
   }
 
   return {
     code: codeLines.join('\n'),
-    comment: commentLines.join('\n')
+    comment: commentLines.join('\n'),
+    rawCode: rawCodeLines.join('\n')
   };
+}
+
+export function isTypeScriptFile(file, language) {
+  if (typeof file === 'string' && /\.(?:ts|tsx|mts|cts)$/i.test(file)) {
+    return true;
+  }
+  if (typeof file === 'string' && /\.(?:js|jsx|mjs|cjs)$/i.test(file)) {
+    return false;
+  }
+  return language !== 'js';
 }
 
 export function isTestFile(file) {
@@ -191,7 +266,7 @@ export function isTestFile(file) {
   return false;
 }
 
-export function classifyJustification(rawLine, { prevLine = '', nextLine = '', file = '' } = {}) {
+export function classifyJustification(rawLine, { prevLine = '', nextLine = '' } = {}) {
   const maskedSelf = maskSource(rawLine);
   const maskedPrev = maskSource(prevLine);
   const maskedNext = maskSource(nextLine);
@@ -210,10 +285,19 @@ export function classifyJustification(rawLine, { prevLine = '', nextLine = '', f
 
   const keywords = ['reason', 'because', 'workaround', 'upstream', 'intentional', 'generated', 'security', 'legacy'];
   for (const kw of keywords) {
-    const regex = new RegExp(`(?<![A-Za-z0-9_])${kw}\\b`, 'i');
-    const match = commentText.match(regex);
-    if (match) {
-      return { justified: true, evidence: match[0], rule: 'keyword' };
+    if (kw === 'security') {
+      // security must not be followed by '/' (e.g. security/detect-object-injection)
+      const regex = new RegExp(`(?<![A-Za-z0-9_])${kw}\\b(?!\\/)`, 'i');
+      const match = commentText.match(regex);
+      if (match) {
+        return { justified: true, evidence: match[0], rule: 'keyword' };
+      }
+    } else {
+      const regex = new RegExp(`(?<![A-Za-z0-9_])${kw}\\b`, 'i');
+      const match = commentText.match(regex);
+      if (match) {
+        return { justified: true, evidence: match[0], rule: 'keyword' };
+      }
     }
   }
 
@@ -261,36 +345,31 @@ export function scoreRisk(item, options = {}) {
 
 export function extractEnvNames(source) {
   if (typeof source !== 'string') return [];
-  const lines = source.split(/\r?\n/);
+  const masked = maskSource(source);
+  const rawLines = source.split(/\r?\n/);
+  const codeLines = masked.code.split(/\r?\n/);
   const results = [];
 
   const regex1 = /\bprocess\.env\.([A-Za-z_][A-Za-z0-9_]*)\b/g;
   const regex2 = /\bprocess\.env\s*\[\s*(['"])([A-Za-z_][A-Za-z0-9_]*)\1\s*\]/g;
 
-  for (let idx = 0; idx < lines.length; idx++) {
-    const rawLine = lines[idx];
+  for (let idx = 0; idx < rawLines.length; idx++) {
+    const rawLine = rawLines[idx];
+    const codeLine = codeLines[idx];
     const lineNum = idx + 1;
-
-    // Check if line is comment only
-    const trimmed = rawLine.trim();
-    if (trimmed.startsWith('//') || trimmed.startsWith('/*')) {
-      continue;
-    }
-
-    // Mask strings & comments on this single line to ensure code-only scanning
-    const maskedLine = maskSource(rawLine).code;
 
     let m;
     regex1.lastIndex = 0;
-    while ((m = regex1.exec(maskedLine)) !== null) {
-      // Ensure match start is not inside a string literal in rawLine
-      if (!isInsideStringLiteral(rawLine, m.index)) {
+    while ((m = regex1.exec(codeLine)) !== null) {
+      const matchIdx = m.index;
+      if (codeLine.slice(matchIdx, matchIdx + 7) === 'process' && !isInsideStringLiteral(rawLine, matchIdx)) {
         results.push({ name: m[1], line: lineNum });
       }
     }
     regex2.lastIndex = 0;
-    while ((m = regex2.exec(maskedLine)) !== null) {
-      if (!isInsideStringLiteral(rawLine, m.index)) {
+    while ((m = regex2.exec(codeLine)) !== null) {
+      const matchIdx = m.index;
+      if (codeLine.slice(matchIdx, matchIdx + 7) === 'process' && !isInsideStringLiteral(rawLine, matchIdx)) {
         results.push({ name: m[2], line: lineNum });
       }
     }
@@ -396,7 +475,7 @@ function analyzeTestBody(codeLines, callLineIdx, callColIdx) {
 export function scanSource(source, { file = '<source>', language } = {}) {
   if (typeof source !== 'string') return [];
   const normalizedFile = file.replace(/\\/g, '/');
-  const isTs = /\.([cm]?[jt]sx?|ts|tsx)$/i.test(normalizedFile) && !/\.([cm]?js)$/i.test(normalizedFile);
+  const isTs = isTypeScriptFile(normalizedFile, language);
   const isTest = isTestFile(normalizedFile) || file === '<source>';
 
   const masked = maskSource(source);
@@ -416,21 +495,15 @@ export function scanSource(source, { file = '<source>', language } = {}) {
       if (pattern.lane === 'C' && !isTest) {
         continue;
       }
-      if (pattern.kind === 'AS_ANY' && !isTs && file !== '<source>') {
+      if (pattern.kind === 'AS_ANY' && !isTs) {
         continue;
       }
 
       const targetText = pattern.where === 'comment' ? commentLine : codeLine;
-      const match = pattern.exec ? pattern.exec(targetText) : pattern.regex.exec(targetText);
+      const match = pattern.regex.exec(targetText);
 
       if (match) {
         const colNum = match.index + 1;
-
-        if (pattern.kind === 'ESLINT_DISABLE') {
-          if (/\beslintDisable\b/.test(codeLine)) {
-            continue;
-          }
-        }
 
         let hasAssertions = null;
         if (pattern.kind === 'HOLLOW_TEST' || pattern.kind === 'TEST_SKIP') {
@@ -443,7 +516,7 @@ export function scanSource(source, { file = '<source>', language } = {}) {
 
         const prevLine = lineIdx > 0 ? rawLines[lineIdx - 1] : '';
         const nextLine = lineIdx < rawLines.length - 1 ? rawLines[lineIdx + 1] : '';
-        const justification = classifyJustification(rawLine, { prevLine, nextLine, file: normalizedFile });
+        const justification = classifyJustification(rawLine, { prevLine, nextLine });
         const risk = scoreRisk({ file: normalizedFile, kind: pattern.kind, hasAssertions });
 
         findings.push({
