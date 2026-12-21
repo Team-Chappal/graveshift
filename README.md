@@ -47,15 +47,43 @@ People — and AI coding agents — routinely slap `// NOSONAR`, `// eslint-disa
 
 ```powershell
 npm install
-Copy-Item .env.example .env    # fill in the names listed there
 npm test
+npm run scan -- demo-target    # instant $0 silencer audit (no API key needed)
+npm run doctor                 # checks Node, Git, Tirion, gh, and key names
 npm run demo:resume            # zero-token pull-the-plug harness (offline)
-npm start -- --config graveshift.config.json
-npm run status
-npm run report
+npm run ui -- --open           # local live dashboard at http://127.0.0.1:4319
 ```
 
-Point `target.dir` in `graveshift.config.json` at the repository you want autopsied. Model lanes are free-tier only; no paid profile can be selected.
+To run against your own repository:
+
+```powershell
+npm run init -- --target ..\my-repo   # writes graveshift.config.local.json
+Copy-Item .env.example .env           # auto-loaded at startup (names only)
+npm start -- --target ..\my-repo
+npm run status
+npm run report -- --open
+```
+
+Optional global CLI bin: run `npm link` once, then use `graveshift scan .`, `graveshift doctor`, `graveshift start`, `graveshift ui --open`, `graveshift mcp`.
+
+### Use as an MCP server (Tirion / Claude / Cursor / OpenCode)
+
+Add Grave Shift as a zero-dependency stdio MCP server:
+
+```json
+{
+  "mcpServers": {
+    "graveshift": {
+      "command": "node",
+      "args": ["C:/Rishabh/Hackathons/nightshift/src/mcp.js"]
+    }
+  }
+}
+```
+
+Tools exposed: `graveshift_scan`, `graveshift_doctor`, `graveshift_status`, `graveshift_inbox`, `graveshift_report`.
+
+Point `target.dir` in `graveshift.config.json` (or `graveshift.config.local.json`) at the repository you want autopsied. Model lanes are free-tier only; no paid profile can be selected.
 
 ## Folder layout
 
