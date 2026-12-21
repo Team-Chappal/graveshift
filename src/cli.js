@@ -11,6 +11,14 @@ import { buildReports } from './reporter.js';
 import { runDemoResume } from './demo.js';
 import { startMcpServer } from './mcp.js';
 import { startUiServer, openBrowserUrl } from './ui.js';
+import {
+  createPalette,
+  renderHelpVisual,
+  renderScanVisual,
+  renderDoctorVisual,
+  renderStatusVisual,
+  renderDemoVisual
+} from './ui-cli.js';
 import { redact } from './state.js';
 
 export function parseArgs(argv = []) {
@@ -67,25 +75,8 @@ function readOpenInboxCount(stateDir) {
   return open;
 }
 
-function printHelp(stdout) {
-  stdout([
-    'Grave Shift — Green gates that lie.',
-    '',
-    'Simple commands:',
-    '  graveshift scan [dir] [--json]               Instant $0 silencer audit (no API key needed)',
-    '  graveshift doctor [--target <dir>] [--json]  Check Node, Git, Tirion, gh, and key names',
-    '  graveshift init [--target <dir>] [--force]   Create starter graveshift.config.local.json',
-    '  graveshift demo:resume [--json]              Offline zero-token pull-the-plug demo (M9)',
-    '  graveshift ui [--port 4319] [--open]         Launch local live dashboard (127.0.0.1)',
-    '  graveshift mcp                               Start stdio MCP server for AI coding tools',
-    '',
-    'Shift lifecycle:',
-    '  graveshift start [--target <dir>] [--hours <n>] [--mode live|demo] [--max-ticks <n>]',
-    '  graveshift resume [--shift-id <id>] [--state-dir <dir>] [--runs-dir <dir>]',
-    '  graveshift status [--json] [--state-dir <dir>]',
-    '  graveshift report [--open] [--shift-id <id>] [--state-dir <dir>] [--runs-dir <dir>] [--reports-dir <dir>]',
-    ''
-  ].join('\n'));
+function printHelp(stdout, palette) {
+  stdout(renderHelpVisual(palette));
 }
 
 export async function runCli(argv = process.argv.slice(2), io = {}) {
@@ -98,13 +89,14 @@ export async function runCli(argv = process.argv.slice(2), io = {}) {
   }
 
   const { command, flags, positionals } = parseArgs(argv);
+  const palette = createPalette(flags['no-color'] ? false : undefined);
   const stateDir = flags['state-dir'] ? path.resolve(cwd, String(flags['state-dir'])) : path.resolve(cwd, 'state');
   const runsDir = flags['runs-dir'] ? path.resolve(cwd, String(flags['runs-dir'])) : path.resolve(cwd, 'runs');
   const reportsDir = flags['reports-dir'] ? path.resolve(cwd, String(flags['reports-dir'])) : path.resolve(cwd, 'reports');
 
   try {
     if (command === 'help' || command === '--help' || command === '-h') {
-      printHelp(stdout);
+      printHelp(stdout, palette);
       return 0;
     }
 
@@ -131,12 +123,7 @@ export async function runCli(argv = process.argv.slice(2), io = {}) {
       if (flags.json) {
         stdout(JSON.stringify(res, null, 2));
       } else {
-        stdout(`Grave Shift Doctor (${res.platform})`);
-        for (const c of res.checks) {
-          const mark = c.ok ? '[OK]' : (c.required ? '[FAIL]' : '[WARN]');
-          stdout(`  ${mark} ${c.name}: ${c.detail}${c.hint ? `  (${c.hint})` : ''}`);
-        }
-        stdout(`\nReady for live shift: ${res.readyForLive ? 'YES' : 'NO'} · Ready for offline demo: ${res.readyForDemo ? 'YES' : 'NO'}`);
+        stdout(renderDoctorVisual(res, palette));
       }
       return res.ok ? 0 : 1;
     }
@@ -156,22 +143,7 @@ export async function runCli(argv = process.argv.slice(2), io = {}) {
           keptJustifiedCount: res.keptJustified.length
         }), null, 2));
       } else {
-        stdout([
-          `Grave Shift $0 Scan — ${res.targetDir}`,
-          `Scanned ${res.scannedFiles} file(s) · Found ${res.stats.totalFindings} silencer(s): ${res.stats.queued} to autopsy, ${res.stats.keptJustified} kept justified`,
-          `By lane: A=${res.stats.byLane.A} A2(NOSONAR)=${res.stats.byLane.A2} B=${res.stats.byLane.B} C=${res.stats.byLane.C}`,
-          `By risk: HIGH=${res.stats.byRisk.HIGH} MEDIUM=${res.stats.byRisk.MEDIUM} LOW=${res.stats.byRisk.LOW}`,
-          res.envNames.length > 0 ? `Env names referenced (values never read): ${res.envNames.join(', ')}` : 'Env names referenced: none'
-        ].join('\n'));
-        if (res.items.length > 0) {
-          stdout('\nTop items:');
-          for (const item of res.items.slice(0, 15)) {
-            stdout(`  [${item.risk}] (${item.lane}) ${item.kind} — ${item.file}:${item.line}`);
-          }
-          if (res.items.length > 15) {
-            stdout(`  ...and ${res.items.length - 15} more (pass --json for full list)`);
-          }
-        }
+        stdout(renderScanVisual(res, palette));
       }
       return 0;
     }
@@ -203,13 +175,7 @@ export async function runCli(argv = process.argv.slice(2), io = {}) {
       if (flags.json) {
         stdout(JSON.stringify(summary, null, 2));
       } else {
-        stdout([
-          `Shift: ${summary.shiftId} (${summary.mode}) — ${summary.phase}`,
-          `Target: ${summary.target?.repo || summary.target?.dir || 'n/a'}`,
-          `Counters: queued=${summary.counters?.queued ?? 0} autopsied=${summary.counters?.autopsied ?? 0} deadRemoved=${summary.counters?.deadRemoved ?? 0} fixed=${summary.counters?.fixed ?? 0} prs=${summary.counters?.prs ?? 0} parked=${summary.counters?.parked ?? 0} deadLetter=${summary.counters?.deadLetter ?? 0}`,
-          `Budget: $${Number(summary.budget?.spentUsd ?? 0).toFixed(4)} / $${Number(summary.budget?.maxUsd ?? 0.05).toFixed(4)}`,
-          `Open inbox: ${summary.openInbox}`
-        ].join('\n'));
+        stdout(renderStatusVisual(summary, palette));
       }
       return 0;
     }
@@ -276,14 +242,7 @@ export async function runCli(argv = process.argv.slice(2), io = {}) {
       if (flags.json) {
         stdout(JSON.stringify(res, null, 2));
       } else {
-        stdout([
-          `Grave Shift Offline Pull-the-Plug Demo — ${res.ok ? 'PASS' : 'FAIL'}`,
-          `  Shift ID: ${res.shiftId} (mode: demo, zero API tokens)`,
-          `  Items: ${res.totalItems} total (${res.terminalBeforeCount} terminal before kill, ${res.pendingBeforeCount} resumed after restart)`,
-          `  Assertions: terminalUntouched=${res.assertions.terminalUntouched} resumeEventSeen=${res.assertions.resumeEventSeen} allTerminalAfter=${res.assertions.allTerminalAfter} zeroRepeatedWork=${res.assertions.zeroRepeatedWork}`,
-          `  Event log: ${res.eventsPath}`,
-          `  Demo report: ${res.htmlReport}`
-        ].join('\n'));
+        stdout(renderDemoVisual(res, palette));
       }
       return res.ok ? 0 : 1;
     }
@@ -313,7 +272,7 @@ export async function runCli(argv = process.argv.slice(2), io = {}) {
     }
 
     stderr(`Unknown command: ${command}`);
-    printHelp(stderr);
+    printHelp(stderr, palette);
     return 2;
   } catch (err) {
     stderr(`Error: ${redact(err?.message || String(err))}`);
