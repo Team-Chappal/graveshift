@@ -82,54 +82,54 @@ export function maskSource(source) {
   const rawCodeLines = [];
 
   let inBlockComment = false;
-  let inMultiLineTemplate = false;
+  let inTemplate = false;
 
   for (const line of lines) {
-    let codeLineChars = new Array(line.length).fill(' ');
-    let commentLineChars = new Array(line.length).fill(' ');
-    let rawCodeLineChars = new Array(line.length).fill(' ');
+    const codeChars = new Array(line.length).fill(' ');
+    const commentChars = new Array(line.length).fill(' ');
+    const rawCodeChars = new Array(line.length).fill(' ');
 
     for (let c = 0; c < line.length; c++) {
-      rawCodeLineChars[c] = line[c];
+      rawCodeChars[c] = line[c];
     }
 
     let i = 0;
-    let inString = null; // '\'' or '"' or '`'
-    let escaped = false;
 
+    // 1. inBlockComment across lines
     if (inBlockComment) {
       const endIdx = line.indexOf('*/');
       if (endIdx !== -1) {
         for (let c = 0; c <= endIdx + 1; c++) {
-          commentLineChars[c] = line[c];
+          commentChars[c] = line[c];
         }
         inBlockComment = false;
         i = endIdx + 2;
       } else {
         for (let c = 0; c < line.length; c++) {
-          commentLineChars[c] = line[c];
+          commentChars[c] = line[c];
         }
-        codeLines.push(codeLineChars.join(''));
-        commentLines.push(commentLineChars.join(''));
-        rawCodeLines.push(rawCodeLineChars.join(''));
+        codeLines.push(codeChars.join(''));
+        commentLines.push(commentChars.join(''));
+        rawCodeLines.push(rawCodeChars.join(''));
         continue;
       }
     }
 
-    if (inMultiLineTemplate) {
-      // Inside multi-line template literal (backtick), keep masking until closing backtick (ignoring escaped backticks \`)
-      // Note: template literal substitution ${ ... } is treated as string content as requested.
+    // 2. inTemplate across lines
+    if (inTemplate) {
       let closed = false;
       let j = 0;
+      let escaped = false;
       while (j < line.length) {
         const char = line[j];
-        codeLineChars[j] = char;
         if (escaped) {
           escaped = false;
         } else if (char === '\\') {
           escaped = true;
+          // preserve escaped chars in rawCode
         } else if (char === '`') {
-          inMultiLineTemplate = false;
+          codeChars[j] = '`';
+          inTemplate = false;
           closed = true;
           j++;
           break;
@@ -137,10 +137,10 @@ export function maskSource(source) {
         j++;
       }
       if (!closed) {
-        // still inside multi-line template
-        codeLines.push(codeLineChars.join(''));
-        commentLines.push(commentLineChars.join(''));
-        rawCodeLines.push(rawCodeLineChars.join(''));
+        // still in template, template content goes to rawCode only, comment blank, code blank
+        codeLines.push(codeChars.join(''));
+        commentLines.push(commentChars.join(''));
+        rawCodeLines.push(rawCodeChars.join(''));
         continue;
       }
       i = j;
@@ -150,31 +150,23 @@ export function maskSource(source) {
       const char = line[i];
       const next = line[i + 1];
 
-      if (inString) {
-        codeLineChars[i] = char;
-        if (escaped) {
-          escaped = false;
-        } else if (char === '\\') {
-          escaped = true;
-        } else if (char === inString) {
-          if (inString === '`') {
-            inMultiLineTemplate = false;
-          }
-          inString = null;
+      // Check comments
+      if (char === '/' && next === '/') {
+        for (let c = i; c < line.length; c++) {
+          commentChars[c] = line[c];
         }
-        i++;
-        continue;
+        break;
       }
 
-      if (!inBlockComment && char === '/' && next === '*') {
-        commentLineChars[i] = '/';
-        commentLineChars[i + 1] = '*';
+      if (char === '/' && next === '*') {
+        commentChars[i] = '/';
+        commentChars[i + 1] = '*';
         let j = i + 2;
         let closed = false;
         while (j < line.length) {
-          commentLineChars[j] = line[j];
+          commentChars[j] = line[j];
           if (line[j] === '*' && line[j + 1] === '/') {
-            commentLineChars[j + 1] = '/';
+            commentChars[j + 1] = '/';
             j += 2;
             closed = true;
             break;
@@ -188,49 +180,75 @@ export function maskSource(source) {
         continue;
       }
 
-      if (!inBlockComment && char === '/' && next === '/') {
-        for (let c = i; c < line.length; c++) {
-          commentLineChars[c] = line[c];
-        }
-        break;
-      }
-
-      if (char === '"' || char === "'" || char === '`') {
-        inString = char;
-        if (char === '`') {
-          // Check if it closes on the same line
-          let closedSameLine = false;
-          let j = i + 1;
-          let esc = false;
-          while (j < line.length) {
-            const ch = line[j];
-            if (esc) {
-              esc = false;
-            } else if (ch === '\\') {
-              esc = true;
-            } else if (ch === '`') {
-              closedSameLine = true;
-              break;
-            }
+      // Strings: ' or "
+      if (char === "'" || char === '"') {
+        codeChars[i] = char;
+        let j = i + 1;
+        let escaped = false;
+        let closed = false;
+        while (j < line.length) {
+          const ch = line[j];
+          if (escaped) {
+            escaped = false;
+          } else if (ch === '\\') {
+            escaped = true;
+          } else if (ch === char) {
+            codeChars[j] = char;
+            closed = true;
             j++;
+            break;
           }
-          if (!closedSameLine) {
-            inMultiLineTemplate = true;
-            inString = null; // handled by multi-line mode loop
-          }
+          j++;
         }
-        codeLineChars[i] = char;
-        i++;
+        if (!closed) {
+          j = line.length;
+        }
+        i = j;
         continue;
       }
 
-      codeLineChars[i] = char;
+      // Template: `
+      if (char === '`') {
+        codeChars[i] = '`';
+        let j = i + 1;
+        let escaped = false;
+        let closedSameLine = false;
+        while (j < line.length) {
+          const ch = line[j];
+          if (escaped) {
+            escaped = false;
+          } else if (ch === '\\') {
+            escaped = true;
+          } else if (ch === '`') {
+            codeChars[j] = '`';
+            closedSameLine = true;
+            j++;
+            break;
+          }
+          j++;
+        }
+        if (!closedSameLine) {
+          inTemplate = true;
+        }
+        i = j;
+        continue;
+      }
+
+      // Ordinary char
+      codeChars[i] = char;
       i++;
     }
 
-    codeLines.push(codeLineChars.join(''));
-    commentLines.push(commentLineChars.join(''));
-    rawCodeLines.push(rawCodeLineChars.join(''));
+    // Now ensure rawCode does not contain comment text (if any comment starts after code on this line, blank out comment portion in rawCode)
+    for (let c = 0; c < line.length; c++) {
+      if (commentChars[c] !== ' ') {
+        rawCodeChars[c] = ' ';
+      }
+    }
+
+    codeLines.push(codeChars.join(''));
+    commentLines.push(commentChars.join(''));
+    rawCodeLines.push(rawCodeChars.join(''));
   }
 
   return {
@@ -346,7 +364,7 @@ export function scoreRisk(item, options = {}) {
 export function extractEnvNames(source) {
   if (typeof source !== 'string') return [];
   const masked = maskSource(source);
-  const rawLines = source.split(/\r?\n/);
+  const rawLines = masked.rawCode.split(/\r?\n/);
   const codeLines = masked.code.split(/\r?\n/);
   const results = [];
 
@@ -362,14 +380,14 @@ export function extractEnvNames(source) {
     regex1.lastIndex = 0;
     while ((m = regex1.exec(codeLine)) !== null) {
       const matchIdx = m.index;
-      if (codeLine.slice(matchIdx, matchIdx + 7) === 'process' && !isInsideStringLiteral(rawLine, matchIdx)) {
+      if (codeLine.slice(matchIdx, matchIdx + 7) === 'process') {
         results.push({ name: m[1], line: lineNum });
       }
     }
     regex2.lastIndex = 0;
-    while ((m = regex2.exec(codeLine)) !== null) {
+    while ((m = regex2.exec(rawLine)) !== null) {
       const matchIdx = m.index;
-      if (codeLine.slice(matchIdx, matchIdx + 7) === 'process' && !isInsideStringLiteral(rawLine, matchIdx)) {
+      if (codeLine.slice(matchIdx, matchIdx + 7) === 'process') {
         results.push({ name: m[2], line: lineNum });
       }
     }
