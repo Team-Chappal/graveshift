@@ -1,0 +1,178 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { ShiftOrchestrator, TERMINAL_STATES } from '../src/orchestrator.js';
+import { buildReceipt } from '../src/guard.js';
+
+function makeConfig(targetDir) {
+  return {
+    target: { dir: targetDir, baseBranch: 'main' },
+    shift: { hours: 1, minHours: 1, heartbeatMinutes: 5, idPrefix: 'gs' },
+    lanes: { A: true, B: true, C: true },
+    limits: { maxConcurrentWriters: 1, maxAttemptsPerItem: 2, maxDraftPrs: 10, tirionTimeoutSec: 30, checkTimeoutSec: 30, maxShiftCostUsd: 0.05 },
+    modelLanes: [{ name: 'gemini-3.5-flash', profile: 'google', model: 'gemini-3.5-flash' }],
+    sonar: { hostUrl: 'https://sonarcloud.io', organization: 'team-chappal', projectKey: 'Team-Chappal_graveshift' },
+    guard: { protectedPaths: ['.env*', 'package.json'] },
+    report: { title: 'Test Shift' },
+    mode: 'demo'
+  };
+}
+
+test('ShiftOrchestrator runs full pipeline and produces morning report', async () => {
+  const targetDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gs-orch-target-'));
+  const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gs-orch-state-'));
+  const runsDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gs-orch-runs-'));
+  const reportsDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gs-orch-rep-'));
+
+  const seenFix = [];
+  try {
+    const orch = new ShiftOrchestrator({
+      config: makeConfig(targetDir),
+      stateDir,
+      runsDir,
+      reportsDir,
+      shiftId: 'gs-orch-1',
+      fresh: true,
+      deps: {
+        secretsScan: async () => ({ ok: true, findings: [] }),
+        worktreeList: async () => ({ ok: true, worktrees: [] }),
+        savings: async () => ({ ok: true, estimatedUsd: 0.25 }),
+        runCommand: async () => ({ ok: true, exitCode: 0, stdout: 'abc123\n', stderr: '' }),
+        scout: async () => ({
+          ok: true,
+          scannedFiles: 2,
+          items: [
+            { lane: 'A', file: 'src/clean.js', line: 1, kind: 'ESLINT_DISABLE', raw: '// eslint-disable', risk: 'MEDIUM' },
+            { lane: 'A', file: 'src/fail.js', line: 1, kind: 'ESLINT_DISABLE', raw: '// eslint-disable', risk: 'HIGH' }
+          ],
+          keptJustified: [
+            { lane: 'A', file: 'src/ok.js', line: 1, kind: 'ESLINT_DISABLE', raw: '// eslint-disable -- PROJ-1', risk: 'LOW', justification: { justified: true, evidence: 'PROJ-1' } }
+          ]
+        }),
+        autopsyItem: async ({ item, store }) => {
+          await store.transition(item.id, 'STRIPPED', { patch: { worktree: targetDir, branch: `graveshift/gs-orch-1/${item.id}` } });
+          const next = item.file.includes('clean') ? 'PROVEN_CLEAN' : 'PROVEN_FAILING';
+          await store.transition(item.id, next, { patch: { check: { cmd: 'eslint', exitCode: next === 'PROVEN_CLEAN' ? 0 : 1, summary: 'err' } } });
+          return { ok: true, status: next, worktree: { path: targetDir, branch: `graveshift/gs-orch-1/${item.id}` } };
+        },
+        fixItem: async ({ item, store }) => {
+          seenFix.push(item.id);
+          await store.transition(item.id, 'FIXING');
+          return { ok: true, status: 'FIXED_PENDING_GATE', sessionId: 'sess_orch', lane: { profile: 'google', model: 'gemini-3.5-flash' }, exitCode: 0 };
+        },
+        gateItem: async ({ item, store }) => {
+          const receipt = buildReceipt({ item, shiftId: 'gs-orch-1', before: {}, after: { diffStat: '1 file' }, tirion: { sessionId: 'sess_orch' } });
+          await store.writeReceipt(receipt);
+          await store.transition(item.id, 'GATED');
+          await store.transition(item.id, 'PR_OPENED', { patch: { pr: { number: 3, url: 'https://github.com/Team-Chappal/graveshift/pull/3' } } });
+          return { ok: true, status: 'PR_OPENED', receipt };
+        }
+      }
+    });
+
+    const result = await orch.run();
+    assert.equal(result.ok, true);
+    assert.equal(result.reason, 'queue_exhausted');
+    assert.equal(seenFix.length, 1);
+    assert.equal(fs.existsSync(path.join(reportsDir, 'morning-report.html')), true);
+    assert.equal(fs.existsSync(path.join(reportsDir, 'MORNING_REPORT.md')), true);
+
+    const items = orch.store.listItems();
+    assert.equal(items.every((i) => TERMINAL_STATES.has(i.status)), true);
+    assert.equal(orch.store.state.counters.deadRemoved, 1);
+    assert.equal(orch.store.state.counters.prs, 1);
+  } finally {
+    fs.rmSync(targetDir, { recursive: true, force: true });
+    fs.rmSync(stateDir, { recursive: true, force: true });
+    fs.rmSync(runsDir, { recursive: true, force: true });
+    fs.rmSync(reportsDir, { recursive: true, force: true });
+  }
+});
+
+test('ShiftOrchestrator resume skips terminal items and does not re-strip STRIPPED worktree', async () => {
+  const targetDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gs-res-target-'));
+  const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gs-res-state-'));
+  const runsDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gs-res-runs-'));
+  const reportsDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gs-res-rep-'));
+
+  try {
+    const first = new ShiftOrchestrator({
+      config: makeConfig(targetDir),
+      stateDir,
+      runsDir,
+      reportsDir,
+      shiftId: 'gs-res-1',
+      fresh: true,
+      deps: {
+        secretsScan: async () => ({ ok: true, findings: [] }),
+        runCommand: async () => ({ ok: true, exitCode: 0, stdout: 'abc123\n', stderr: '' }),
+        worktreeList: async () => ({ ok: true, worktrees: [] }),
+        scout: async () => ({
+          ok: true,
+          scannedFiles: 2,
+          items: [
+            { lane: 'A', file: 'src/done.js', line: 1, kind: 'ESLINT_DISABLE', raw: '// eslint-disable', risk: 'HIGH' },
+            { lane: 'A', file: 'src/mid.js', line: 2, kind: 'ESLINT_DISABLE', raw: '// eslint-disable', risk: 'MEDIUM' }
+          ],
+          keptJustified: []
+        }),
+        autopsyItem: async ({ item, store }) => {
+          await store.transition(item.id, 'STRIPPED', { patch: { worktree: targetDir, branch: `graveshift/gs-res-1/${item.id}` } });
+          if (item.file.includes('done')) {
+            await store.transition(item.id, 'PROVEN_CLEAN');
+            return { ok: true, status: 'PROVEN_CLEAN' };
+          }
+          // Simulate crash right after STRIPPED
+          throw new Error('simulated crash');
+        }
+      }
+    });
+
+    await first.open();
+    await first.discover();
+    await first.tick(); // completes done.js -> PROVEN_CLEAN
+    await assert.rejects(() => first.tick(), /simulated crash/); // crashes on mid.js in STRIPPED
+
+    // Write a stale dead-PID lock to confirm reconcile clears it
+    fs.writeFileSync(path.join(stateDir, 'file-stale.lock'), JSON.stringify({ pid: 99999999 }));
+
+    const seenSkipStrip = [];
+    const seenItems = [];
+    const second = new ShiftOrchestrator({
+      config: makeConfig(targetDir),
+      stateDir,
+      runsDir,
+      reportsDir,
+      shiftId: 'gs-res-1',
+      fresh: false,
+      deps: {
+        secretsScan: async () => ({ ok: true, findings: [] }),
+        runCommand: async () => ({ ok: true, exitCode: 0, stdout: 'abc123\n', stderr: '' }),
+        worktreeList: async () => ({ ok: true, worktrees: [{ slug: 'gs-mid', branch: 'graveshift/gs-res-1/gs-a-0002', path: targetDir }] }),
+        savings: async () => ({ ok: false }),
+        autopsyItem: async ({ item, store, skipStrip }) => {
+          seenItems.push(item.id);
+          seenSkipStrip.push(skipStrip);
+          await store.transition(item.id, 'PROVEN_CLEAN');
+          return { ok: true, status: 'PROVEN_CLEAN' };
+        }
+      }
+    });
+
+    const resumeRes = await second.run({ skipDiscover: true });
+    assert.equal(resumeRes.ok, true);
+    assert.deepEqual(seenItems, ['gs-a-0002']);
+    assert.deepEqual(seenSkipStrip, [true]);
+    assert.equal(fs.existsSync(path.join(stateDir, 'file-stale.lock')), false);
+
+    const events = fs.readFileSync(path.join(runsDir, 'gs-res-1.jsonl'), 'utf8');
+    assert.match(events, /shift\.resume/);
+  } finally {
+    fs.rmSync(targetDir, { recursive: true, force: true });
+    fs.rmSync(stateDir, { recursive: true, force: true });
+    fs.rmSync(runsDir, { recursive: true, force: true });
+    fs.rmSync(reportsDir, { recursive: true, force: true });
+  }
+});
