@@ -1,0 +1,12 @@
+{
+  "name": "graveshift-demo-target",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Zero-token offline fixture target for Grave Shift pull-the-plug demo.",
+  "scripts": {
+    "lint": "node scripts/check-lint.js",
+    "typecheck": "node scripts/check-types.js",
+    "test": "node --test"
+  }
+}
