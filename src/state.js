@@ -208,10 +208,35 @@ export function redactWithCount(value, options = {}) {
       }
     }
 
-    res = res.replace(/([a-zA-Z][a-zA-Z0-9+.-]*:\/\/)([^\s:@/]+:[^\s@/]+@)/g, (match, p1) => {
-      redactionCount++;
-      return `${p1}[REDACTED]@`;
-    });
+    const urlParts = [];
+    let cursor = 0;
+    while (cursor < res.length) {
+      const schemeIdx = res.indexOf('://', cursor);
+      if (schemeIdx === -1) {
+        urlParts.push(res.slice(cursor));
+        break;
+      }
+      const afterScheme = schemeIdx + 3;
+      urlParts.push(res.slice(cursor, afterScheme));
+      let authorityEnd = res.length;
+      for (let i = afterScheme; i < res.length; i++) {
+        const ch = res[i];
+        if (ch === '/' || ch === '?' || ch === '#' || ch <= ' ') {
+          authorityEnd = i;
+          break;
+        }
+      }
+      const authority = res.slice(afterScheme, authorityEnd);
+      const atIdx = authority.lastIndexOf('@');
+      if (atIdx !== -1 && authority.slice(0, atIdx).includes(':')) {
+        redactionCount++;
+        urlParts.push('[REDACTED]@' + authority.slice(atIdx + 1));
+      } else {
+        urlParts.push(authority);
+      }
+      cursor = authorityEnd;
+    }
+    res = urlParts.join('');
 
     for (const pat of patterns) {
       pat.lastIndex = 0;

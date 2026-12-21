@@ -279,7 +279,33 @@ export async function startUiServer({
 
       if (pathname === '/api/scan' && req.method === 'GET') {
         const rawTarget = reqUrl.searchParams.get('target') || '.';
-        const targetDir = path.resolve(cwd, rawTarget);
+        if (rawTarget.includes('\0')) {
+          res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+          res.end(JSON.stringify({ ok: false, error: 'Invalid target path' }));
+          return;
+        }
+        const safeBase = path.resolve(cwd);
+        const resolved = path.resolve(safeBase, rawTarget);
+        if (resolved !== safeBase && !resolved.startsWith(safeBase + path.sep)) {
+          res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+          res.end(JSON.stringify({ ok: false, error: 'Target path must stay within workspace root' }));
+          return;
+        }
+        let targetDir;
+        try {
+          const realBase = fs.realpathSync(safeBase);
+          const realTarget = fs.realpathSync(resolved);
+          if (realTarget !== realBase && !realTarget.startsWith(realBase + path.sep)) {
+            res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+            res.end(JSON.stringify({ ok: false, error: 'Target path must stay within workspace root' }));
+            return;
+          }
+          targetDir = realTarget;
+        } catch {
+          res.writeHead(404, { 'Content-Type': 'application/json; charset=utf-8' });
+          res.end(JSON.stringify({ ok: false, error: 'Target directory not found' }));
+          return;
+        }
         const scanRes = await scout({ targetDir, includeSonar: false });
         res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
         res.end(JSON.stringify(redact({

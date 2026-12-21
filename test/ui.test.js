@@ -44,6 +44,9 @@ test('UI server binds to 127.0.0.1 and serves dashboard, status, scan, and repor
     assert.equal(scanJson.ok, true);
     assert.ok(scanJson.stats.totalFindings >= 4);
 
+    const traversalRes = await fetch(srv.url + '/api/scan?target=..');
+    assert.equal(traversalRes.status, 400);
+
     const repRes = await fetch(srv.url + '/api/report', { method: 'POST' });
     assert.equal(repRes.status, 200);
     const repJson = await repRes.json();
