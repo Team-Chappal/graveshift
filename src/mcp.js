@@ -239,21 +239,26 @@ export async function handleMcpMessage(msg, ctx = {}) {
 export function startMcpServer(ctx = {}) {
   loadDotEnv({ cwd: ctx.cwd || process.cwd() });
   const rl = readline.createInterface({ input: process.stdin, crlfDelay: Infinity });
+  let chain = Promise.resolve();
 
-  rl.on('line', async (line) => {
+  rl.on('line', (line) => {
     const trimmed = line.trim();
     if (!trimmed) return;
-    let parsed;
-    try {
-      parsed = JSON.parse(trimmed);
-    } catch {
-      process.stdout.write(JSON.stringify({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error' } }) + '\n');
-      return;
-    }
-    const response = await handleMcpMessage(parsed, ctx);
-    if (response !== null) {
-      process.stdout.write(JSON.stringify(response) + '\n');
-    }
+    chain = chain.then(async () => {
+      let parsed;
+      try {
+        parsed = JSON.parse(trimmed);
+      } catch {
+        process.stdout.write(JSON.stringify({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error' } }) + '\n');
+        return;
+      }
+      const response = await handleMcpMessage(parsed, ctx);
+      if (response !== null) {
+        process.stdout.write(JSON.stringify(response) + '\n');
+      }
+    }).catch((err) => {
+      process.stdout.write(JSON.stringify({ jsonrpc: '2.0', id: null, error: { code: -32603, message: redact(err?.message || String(err)) } }) + '\n');
+    });
   });
 
   return rl;
