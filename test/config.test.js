@@ -137,3 +137,49 @@ test('config: error messages do not include API key value from process.env', () 
     else delete process.env.GEMINI_API_KEY;
   }
 });
+
+test('config: additional hardening checks (fractional/Infinity limits, extra key in lane, non-object config file, FREE_LANE_ALLOWLIST frozen)', async () => {
+  const tmpDir = await fsPromises.mkdtemp(path.join(os.tmpdir(), 'gs-cfg-'));
+  try {
+    const baseValid = {
+      target: { dir: 'target', baseBranch: 'main' },
+      shift: DEFAULTS.shift,
+      lanes: DEFAULTS.lanes,
+      limits: DEFAULTS.limits,
+      modelLanes: DEFAULTS.modelLanes,
+      sonar: DEFAULTS.sonar,
+      guard: DEFAULTS.guard,
+      report: DEFAULTS.report
+    };
+
+    // 1. Fractional / Infinity limits rejected
+    assert.throws(() => loadConfig({ overrides: { limits: { maxConcurrentWriters: 1.5 } } }), ConfigError);
+    assert.throws(() => loadConfig({ overrides: { limits: { maxConcurrentWriters: Infinity } } }), ConfigError);
+    assert.throws(() => loadConfig({ overrides: { limits: { maxConcurrentWriters: NaN } } }), ConfigError);
+    assert.throws(() => loadConfig({ overrides: { limits: { tirionTimeoutSec: 29.5 } } }), ConfigError);
+
+    // 2. Lane object with extra key rejected
+    const extraKeyLane = JSON.parse(JSON.stringify(baseValid));
+    extraKeyLane.modelLanes[0].extraKey = true;
+    await fsPromises.writeFile(path.join(tmpDir, 'graveshift.config.json'), JSON.stringify(extraKeyLane));
+    assert.throws(() => loadConfig({ cwd: tmpDir }), ConfigError);
+
+    // 3. Non-object config file rejected (e.g. null, array, number)
+    await fsPromises.writeFile(path.join(tmpDir, 'graveshift.config.json'), 'null');
+    assert.throws(() => loadConfig({ cwd: tmpDir }), ConfigError);
+
+    await fsPromises.writeFile(path.join(tmpDir, 'graveshift.config.json'), '[1, 2, 3]');
+    assert.throws(() => loadConfig({ cwd: tmpDir }), ConfigError);
+
+    await fsPromises.writeFile(path.join(tmpDir, 'graveshift.config.json'), '123');
+    assert.throws(() => loadConfig({ cwd: tmpDir }), ConfigError);
+
+    // 4. FREE_LANE_ALLOWLIST frozen
+    assert.ok(Object.isFrozen(FREE_LANE_ALLOWLIST));
+    for (const entry of FREE_LANE_ALLOWLIST) {
+      assert.ok(Object.isFrozen(entry));
+    }
+  } finally {
+    await fsPromises.rm(tmpDir, { recursive: true, force: true });
+  }
+});

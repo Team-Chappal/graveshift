@@ -92,7 +92,7 @@ export async function appendJsonl(filePath, value) {
   const line = JSON.stringify(value) + '\n';
 
   let currentLock = appendLocks.get(filePath) || Promise.resolve();
-  let nextLock = currentLock.then(async () => {
+  let nextLock = currentLock.catch(() => {}).then(async () => {
     let handle;
     let dirHandle;
     try {
@@ -122,7 +122,15 @@ export async function appendJsonl(filePath, value) {
     }
   });
 
-  appendLocks.set(filePath, nextLock);
+  // Clean up map entry when tail settles
+  const settledLock = nextLock.catch(() => {});
+  appendLocks.set(filePath, settledLock);
+  settledLock.then(() => {
+    if (appendLocks.get(filePath) === settledLock) {
+      appendLocks.delete(filePath);
+    }
+  });
+
   await nextLock;
 }
 
@@ -169,10 +177,10 @@ export function redactWithCount(value, options = {}) {
   }
 
   const patterns = [
-    /AIza[0-9A-Za-z_-]{35}/g,
-    /sk-[0-9A-Za-z]{20,}/g,
-    /gsk_[0-9A-Za-z]{20,}/g,
-    /gh[pousr]_[0-9A-Za-z]{36}/g,
+    /AIza[0-9A-Za-z_-]{30,}/g,
+    /sk-[A-Za-z0-9_-]{16,}/g,
+    /gsk_[A-Za-z0-9_-]{20,}/g,
+    /gh[pousr]_[A-Za-z0-9]{20,}/g,
     /github_pat_[0-9A-Za-z_]{22,}/g,
     /xox[baprs]-[0-9A-Za-z-]{10,}/g,
     /AKIA[0-9A-Z]{16}/g,
@@ -657,17 +665,25 @@ export class ShiftStore {
     }
 
     const inboxPath = path.join(this.stateDir, 'approval-inbox.jsonl');
-    let existingCount = 0;
+    let itemEntryCount = 0;
     if (fs.existsSync(inboxPath)) {
       try {
         const content = await fsPromises.readFile(inboxPath, 'utf8');
-        existingCount = content.trim().split('\n').filter(Boolean).length;
+        const lines = content.trim().split('\n').filter(Boolean);
+        for (const line of lines) {
+          try {
+            const parsed = JSON.parse(line);
+            if (parsed.itemId === entry.itemId) {
+              itemEntryCount++;
+            }
+          } catch {}
+        }
       } catch {}
     }
 
     const snippetRedacted = entry.snippetRedacted ? redact(entry.snippetRedacted) : null;
     const inboxEntry = {
-      id: entry.id || `inbox-${entry.itemId}-${existingCount + 1}`,
+      id: entry.id || `inbox-${entry.itemId}-${itemEntryCount + 1}`,
       itemId: entry.itemId,
       reason: entry.reason,
       snippetRedacted,
@@ -675,7 +691,7 @@ export class ShiftStore {
       createdAt: this.now(),
       resolvedAt: null,
       ...entry,
-      id: entry.id || `inbox-${entry.itemId}-${existingCount + 1}`,
+      id: entry.id || `inbox-${entry.itemId}-${itemEntryCount + 1}`,
       snippetRedacted,
       status: 'OPEN'
     };

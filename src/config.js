@@ -1,8 +1,5 @@
 import fs from 'node:fs';
-import fsPromises from 'node:fs/promises';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import crypto from 'node:crypto';
 
 export class ConfigError extends Error {
   constructor(message) {
@@ -11,12 +8,12 @@ export class ConfigError extends Error {
   }
 }
 
-export const FREE_LANE_ALLOWLIST = [
-  { profile: 'google', model: 'gemini-3.5-flash' },
-  { profile: 'google', model: 'gemini-3.5-flash-lite' },
-  { profile: 'openrouter', model: 'nvidia/nemotron-3.5-lightning:free' },
-  { profile: 'groq', model: 'openai/gpt-oss-120b' }
-];
+export const FREE_LANE_ALLOWLIST = Object.freeze([
+  Object.freeze({ profile: 'google', model: 'gemini-3.5-flash' }),
+  Object.freeze({ profile: 'google', model: 'gemini-3.5-flash-lite' }),
+  Object.freeze({ profile: 'openrouter', model: 'nvidia/nemotron-3.5-lightning:free' }),
+  Object.freeze({ profile: 'groq', model: 'openai/gpt-oss-120b' })
+]);
 
 export const DEFAULTS = Object.freeze({
   target: Object.freeze({
@@ -109,6 +106,9 @@ export function loadConfig({ cwd = process.cwd(), overrides = {} } = {}) {
       const resolvedPath = path.resolve(cwd, configFileToLoad);
       const content = fs.readFileSync(resolvedPath, 'utf8');
       const parsed = JSON.parse(content);
+      if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        throw new ConfigError('Config file root must be a non-null plain object');
+      }
       rawConfig = mergeObjects(rawConfig, parsed);
     } catch (err) {
       if (err instanceof ConfigError) throw err;
@@ -120,8 +120,12 @@ export function loadConfig({ cwd = process.cwd(), overrides = {} } = {}) {
       try {
         const content = fs.readFileSync(defaultJsonPath, 'utf8');
         const parsed = JSON.parse(content);
+        if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
+          throw new ConfigError('Config file root must be a non-null plain object');
+        }
         rawConfig = mergeObjects(rawConfig, parsed);
       } catch (err) {
+        if (err instanceof ConfigError) throw err;
         throw new ConfigError(`Failed to parse graveshift.config.json: ${err.message}`);
       }
     }
@@ -132,8 +136,12 @@ export function loadConfig({ cwd = process.cwd(), overrides = {} } = {}) {
     try {
       const content = fs.readFileSync(localJsonPath, 'utf8');
       const parsed = JSON.parse(content);
+      if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        throw new ConfigError('Config file root must be a non-null plain object');
+      }
       rawConfig = mergeObjects(rawConfig, parsed);
     } catch (err) {
+      if (err instanceof ConfigError) throw err;
       throw new ConfigError(`Failed to parse graveshift.config.local.json: ${err.message}`);
     }
   }
@@ -240,19 +248,19 @@ export function loadConfig({ cwd = process.cwd(), overrides = {} } = {}) {
 
   // Limits validation
   const limits = rawConfig.limits;
-  if (!limits || typeof limits.maxConcurrentWriters !== 'number' || limits.maxConcurrentWriters < 1) {
+  if (!limits || typeof limits.maxConcurrentWriters !== 'number' || !Number.isInteger(limits.maxConcurrentWriters) || limits.maxConcurrentWriters < 1) {
     throw new ConfigError('limits.maxConcurrentWriters must be integer >= 1');
   }
-  if (typeof limits.maxAttemptsPerItem !== 'number' || limits.maxAttemptsPerItem < 1) {
+  if (typeof limits.maxAttemptsPerItem !== 'number' || !Number.isInteger(limits.maxAttemptsPerItem) || limits.maxAttemptsPerItem < 1) {
     throw new ConfigError('limits.maxAttemptsPerItem must be integer >= 1');
   }
-  if (typeof limits.maxDraftPrs !== 'number' || limits.maxDraftPrs < 0) {
+  if (typeof limits.maxDraftPrs !== 'number' || !Number.isInteger(limits.maxDraftPrs) || limits.maxDraftPrs < 0) {
     throw new ConfigError('limits.maxDraftPrs must be integer >= 0');
   }
-  if (typeof limits.tirionTimeoutSec !== 'number' || limits.tirionTimeoutSec < 30) {
+  if (typeof limits.tirionTimeoutSec !== 'number' || !Number.isInteger(limits.tirionTimeoutSec) || limits.tirionTimeoutSec < 30) {
     throw new ConfigError('limits.tirionTimeoutSec must be integer >= 30');
   }
-  if (typeof limits.checkTimeoutSec !== 'number' || limits.checkTimeoutSec < 30) {
+  if (typeof limits.checkTimeoutSec !== 'number' || !Number.isInteger(limits.checkTimeoutSec) || limits.checkTimeoutSec < 30) {
     throw new ConfigError('limits.checkTimeoutSec must be integer >= 30');
   }
   if (
@@ -272,6 +280,12 @@ export function loadConfig({ cwd = process.cwd(), overrides = {} } = {}) {
   for (const lane of rawConfig.modelLanes) {
     if (!lane || typeof lane !== 'object' || Array.isArray(lane)) {
       throw new ConfigError('modelLanes entries must be objects (bare strings or non-objects rejected)');
+    }
+    const allowedLaneKeys = new Set(['name', 'profile', 'model']);
+    for (const lKey of Object.keys(lane)) {
+      if (!allowedLaneKeys.has(lKey)) {
+        throw new ConfigError(`Unknown key ${lKey} in modelLanes entry`);
+      }
     }
     if (typeof lane.name !== 'string' || !lane.name.trim()) {
       throw new ConfigError('modelLane name must be a non-empty string');

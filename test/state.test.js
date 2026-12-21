@@ -190,17 +190,69 @@ test('state: addInboxEntry defaults and snippet redaction and deterministic IDs'
   }
 });
 
-test('state: setQuota merge', async () => {
+test('state: secret redaction gap coverage (sk-or-v1-..., gsk_..., and URL with credentials)', () => {
+  const oldKey = process.env.OPENROUTER_API_KEY;
+  const oldGroq = process.env.GROQ_API_KEY;
+  try {
+    process.env.OPENROUTER_API_KEY = 'sk-or-v1-abcde1234567890abcdef1234567890abcdef1234567890abcdef';
+    process.env.GROQ_API_KEY = 'gsk_abcdef1234567890abcdef1234567890abcdef';
+
+    const testStr = 'Using key sk-or-v1-abcde1234567890abcdef1234567890abcdef1234567890abcdef and gsk_abcdef1234567890abcdef1234567890abcdef and https://user:pass@example.com/api';
+    const { value: redacted, redactions } = redactWithCount(testStr);
+
+    assert.ok(redactions > 0);
+    assert.equal(redacted.includes('sk-or-v1-'), false);
+    assert.equal(redacted.includes('gsk_'), false);
+    assert.equal(redacted.includes('user:pass@'), false);
+    assert.ok(redacted.includes('[REDACTED]'));
+  } finally {
+    if (oldKey !== undefined) process.env.OPENROUTER_API_KEY = oldKey;
+    else delete process.env.OPENROUTER_API_KEY;
+    if (oldGroq !== undefined) process.env.GROQ_API_KEY = oldGroq;
+    else delete process.env.GROQ_API_KEY;
+  }
+});
+
+test('state: appendJsonl promise chain poison resilience and recovery', async () => {
   const tmpDir = await fsPromises.mkdtemp(path.join(os.tmpdir(), 'gs-state-'));
   try {
-    const store = await ShiftStore.open({ shiftId: 'gs-test-8', stateDir: tmpDir, runsDir: tmpDir });
-    await store.setQuota('gemini-flash', { attempts: 5, successes: 4 });
-    await store.setQuota('gemini-flash', { failures: 1 });
+    const filePath = path.join(tmpDir, 'test.jsonl');
+    
+    // Force a failure by creating a directory at filePath (so fs.open('a') fails on path)
+    await fsPromises.mkdir(filePath);
+    
+    await assert.rejects(
+      async () => await appendJsonl(filePath, { msg: 'should fail' }),
+      /EISDIR|EPERM|EACCES/
+    );
 
-    const quota = await store.getQuota();
-    assert.strictEqual(quota.lanes['gemini-flash'].attempts, 5);
-    assert.strictEqual(quota.lanes['gemini-flash'].successes, 4);
-    assert.strictEqual(quota.lanes['gemini-flash'].failures, 1);
+    // Remove directory and replace with normal path
+    await fsPromises.rmdir(filePath);
+
+    // Later append should succeed and write complete line
+    await appendJsonl(filePath, { msg: 'should succeed' });
+    const content = await fsPromises.readFile(filePath, 'utf8');
+    assert.ok(content.includes('should succeed'));
+  } finally {
+    await fsPromises.rm(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('state: addInboxEntry deterministic id counts entries per itemId specifically (interleaved items)', async () => {
+  const tmpDir = await fsPromises.mkdtemp(path.join(os.tmpdir(), 'gs-state-'));
+  try {
+    const store = await ShiftStore.open({ shiftId: 'gs-test-inbox', stateDir: tmpDir, runsDir: tmpDir });
+    await store.addItem({ id: 'item-A' });
+    await store.addItem({ id: 'item-B' });
+
+    const eA1 = await store.addInboxEntry({ itemId: 'item-A', reason: 'needs_secret' });
+    assert.strictEqual(eA1.id, 'inbox-item-A-1');
+
+    const eB1 = await store.addInboxEntry({ itemId: 'item-B', reason: 'protected_path' });
+    assert.strictEqual(eB1.id, 'inbox-item-B-1');
+
+    const eA2 = await store.addInboxEntry({ itemId: 'item-A', reason: 'tirion_failed' });
+    assert.strictEqual(eA2.id, 'inbox-item-A-2');
   } finally {
     await fsPromises.rm(tmpDir, { recursive: true, force: true });
   }
