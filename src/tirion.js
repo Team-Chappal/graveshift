@@ -22,7 +22,9 @@ function tryJsonParse(text) {
 function ignoreError(fn) {
   try {
     return fn();
-  } catch {}
+  } catch (err) {
+    return null;
+  }
 }
 
 export function tirionBin() {
@@ -165,11 +167,15 @@ async function runProcess(commandParts, { cwd = process.cwd(), timeoutMs = 30000
             killer.on('error', (err) => {
               ignoreError(() => err);
             });
-          } catch {}
+          } catch (err) {
+            ignoreError(() => err);
+          }
         }
         try {
           child.kill('SIGKILL');
-        } catch {}
+        } catch (err) {
+          ignoreError(() => err);
+        }
       }
 
       // ~5s grace timer that resolves with output collected so far even if close never fires

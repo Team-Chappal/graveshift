@@ -75,7 +75,9 @@ export function createSonarClient({
         if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
           signal = AbortSignal.timeout(requestTimeoutMs);
         }
-      } catch {}
+      } catch (err) {
+        signal = undefined;
+      }
 
       try {
         const response = await fetchImpl(targetUrl.toString(), {
@@ -109,7 +111,9 @@ export function createSonarClient({
         let bodyText = '';
         try {
           bodyText = await response.text();
-        } catch {}
+        } catch (err) {
+          bodyText = '';
+        }
 
         return {
           ok: false,
