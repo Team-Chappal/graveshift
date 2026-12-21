@@ -6,831 +6,836 @@
 <title>Grave Shift — Offline Pull-the-Plug Demo Report</title>
 <style>
   :root {
-    --bg: #f8f7f3;
+    --bg: #f5f5f3;
+    --sidebar: #ecece8;
     --surface: #ffffff;
-    --surface-2: #f1efe9;
-    --ink: #171614;
-    --ink-2: #44423c;
-    --muted: #6e6a61;
-    --line: #e2dfd7;
-    --line-strong: #cfc9bd;
-    --accent: #b5452a;
-    --ok: #266349;
-    --ok-soft: #e9f3ee;
-    --warn: #9a5b13;
-    --warn-soft: #faf1e4;
-    --bad: #a62b2b;
-    --bad-soft: #f9eaea;
-    --info: #2e5378;
-    --info-soft: #ebf1f7;
+    --surface-2: #f9f9f7;
+    --ink: #161614;
+    --ink-2: #44433e;
+    --muted: #6f6d66;
+    --border: #e1e0da;
+    --border-strong: #cbc9c0;
+    --ok: #157a50;
+    --ok-soft: #e7f4ee;
+    --teal: #2e847b;
+    --warn: #a6620a;
+    --warn-soft: #fbf1e2;
+    --bad: #b6322f;
+    --bad-soft: #f9e9e9;
+    --info: #37538e;
+    --info-soft: #eaeff8;
+    --accent: #161614;
+    --shadow: 0 1px 2px rgba(22,22,20,0.04);
     --sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
-    --serif: Georgia, "Iowan Old Style", "Palatino Linotype", "Book Antiqua", serif;
     --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
   }
   [data-theme="dark"] {
-    --bg: #121110;
-    --surface: #1a1917;
-    --surface-2: #22211e;
-    --ink: #ece9e2;
-    --ink-2: #c9c4ba;
-    --muted: #8f8a80;
-    --line: #2d2b27;
-    --line-strong: #403d37;
-    --accent: #d96b4e;
-    --ok: #5ea984;
-    --ok-soft: rgba(94, 169, 132, 0.14);
-    --warn: #d89b4f;
-    --warn-soft: rgba(216, 155, 79, 0.14);
-    --bad: #de6c6c;
-    --bad-soft: rgba(222, 108, 108, 0.14);
-    --info: #7aa3cc;
-    --info-soft: rgba(122, 163, 204, 0.14);
+    --bg: #0c0d0f;
+    --sidebar: #111316;
+    --surface: #16181c;
+    --surface-2: #1c1f24;
+    --ink: #ededeb;
+    --ink-2: #c2c4c9;
+    --muted: #848891;
+    --border: #25282e;
+    --border-strong: #343840;
+    --ok: #42b883;
+    --ok-soft: rgba(66,184,131,0.12);
+    --teal: #57b5ab;
+    --warn: #e5a343;
+    --warn-soft: rgba(229,163,67,0.13);
+    --bad: #e66764;
+    --bad-soft: rgba(230,103,100,0.13);
+    --info: #7ea0e3;
+    --info-soft: rgba(126,160,227,0.13);
+    --accent: #ededeb;
+    --shadow: none;
   }
   * { box-sizing: border-box; }
-  html { scroll-behavior: smooth; }
   body {
     margin: 0;
-    background: var(--bg);
-    color: var(--ink);
     font-family: var(--sans);
-    font-size: 13.5px;
-    line-height: 1.5;
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--ink);
+    background: var(--bg);
     -webkit-font-smoothing: antialiased;
   }
-  .page { max-width: 1080px; margin: 0 auto; padding: 36px 28px 64px; }
-  .masthead {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    gap: 20px;
-    padding-bottom: 20px;
-    border-bottom: 2px solid var(--ink);
-  }
-  .eyebrow {
-    font-family: var(--mono);
-    font-size: 11px;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--accent);
-    margin-bottom: 6px;
-    font-weight: 600;
-  }
-  h1 {
-    margin: 0;
-    font-family: var(--serif);
-    font-size: 32px;
-    font-weight: 600;
-    line-height: 1.15;
-    letter-spacing: -0.015em;
-  }
-  .meta-line {
-    margin-top: 10px;
-    color: var(--muted);
-    font-size: 12.5px;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px 14px;
-    align-items: center;
-  }
-  .meta-line code { font-family: var(--mono); color: var(--ink-2); font-size: 12px; }
-  .masthead-right { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; flex-shrink: 0; }
-  .status-strip { display: flex; gap: 6px; flex-wrap: nowrap; justify-content: flex-end; }
-  .pill {
-    font-family: var(--mono);
-    font-size: 11px;
-    padding: 3px 9px;
-    border-radius: 999px;
-    border: 1px solid var(--line-strong);
-    color: var(--ink-2);
-    background: var(--surface);
-    white-space: nowrap;
-  }
-  .pill-ok { border-color: var(--ok); color: var(--ok); background: var(--ok-soft); }
-  .pill-warn { border-color: var(--warn); color: var(--warn); background: var(--warn-soft); }
-  .pill-info { border-color: var(--info); color: var(--info); background: var(--info-soft); }
-  .actions { display: flex; gap: 6px; }
-  .btn {
-    font-family: var(--sans);
-    font-size: 12px;
-    background: var(--surface);
-    color: var(--ink-2);
-    border: 1px solid var(--line-strong);
-    border-radius: 6px;
-    padding: 4px 10px;
-    cursor: pointer;
-  }
-  .btn:hover { border-color: var(--ink); color: var(--ink); }
-
-  .toc {
-    display: flex;
-    gap: 18px;
-    flex-wrap: wrap;
-    padding: 12px 0;
-    border-bottom: 1px solid var(--line);
-    font-size: 12px;
-  }
-  .toc a { color: var(--muted); text-decoration: none; font-family: var(--mono); }
-  .toc a:hover { color: var(--ink); }
-
-  .ledger {
-    display: grid;
-    grid-template-columns: repeat(6, 1fr);
-    border-bottom: 1px solid var(--line);
-    margin-bottom: 14px;
-  }
-  .stat { padding: 18px 14px 16px 0; border-right: 1px solid var(--line); margin-right: 14px; }
-  .stat:last-child { border-right: none; margin-right: 0; }
-  .stat-val {
-    font-size: 28px;
-    font-weight: 600;
-    letter-spacing: -0.025em;
-    font-variant-numeric: tabular-nums;
-    line-height: 1.1;
-  }
-  .stat-lbl { font-size: 11.5px; color: var(--muted); margin-top: 4px; }
-  .stat-sub { font-size: 11px; color: var(--muted); font-family: var(--mono); margin-top: 2px; }
-
-  .dist { padding: 10px 0 6px; margin-bottom: 24px; }
-  .bar-track {
-    display: flex;
-    height: 10px;
-    border-radius: 3px;
-    overflow: hidden;
-    background: var(--surface-2);
-    gap: 1px;
-  }
-  .seg { display: block; height: 100%; }
-  .seg-fix { background: var(--ok); }
-  .seg-clean { background: #5a8f7b; }
-  .seg-kept { background: var(--info); }
-  .seg-parked { background: var(--warn); }
-  .seg-dead { background: var(--bad); }
-  .seg-open { background: var(--line-strong); }
-  .legend {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px 18px;
-    margin-top: 10px;
-    font-size: 12px;
-    color: var(--muted);
-    font-variant-numeric: tabular-nums;
-  }
-  .leg-item { display: inline-flex; align-items: center; gap: 6px; }
-  .leg-item strong { color: var(--ink); font-weight: 600; }
-  .dot { width: 8px; height: 8px; border-radius: 2px; display: inline-block; }
-
-  section { margin-top: 36px; }
-  .sec-head {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 12px;
-    flex-wrap: wrap;
-    padding-bottom: 8px;
-    border-bottom: 1px solid var(--ink);
-    margin-bottom: 14px;
-  }
-  .sec-title { display: flex; align-items: baseline; gap: 10px; margin: 0; font-size: 16px; font-weight: 600; letter-spacing: -0.01em; }
-  .sec-num { font-family: var(--mono); font-size: 12px; color: var(--accent); font-weight: 600; }
-  .sec-count { font-family: var(--mono); font-size: 11.5px; color: var(--muted); }
-
-  .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
-  .seg-filters { display: flex; gap: 4px; flex-wrap: wrap; }
-  .seg-filters button {
-    font-family: var(--mono);
-    font-size: 11.5px;
-    background: transparent;
-    color: var(--muted);
-    border: 1px solid var(--line);
-    border-radius: 5px;
-    padding: 4px 10px;
-    cursor: pointer;
-  }
-  .seg-filters button:hover { color: var(--ink); border-color: var(--line-strong); }
-  .seg-filters button.active { background: var(--ink); color: var(--bg); border-color: var(--ink); }
-  .search-input {
-    font-family: var(--mono);
-    font-size: 12px;
-    background: var(--surface);
-    color: var(--ink);
-    border: 1px solid var(--line-strong);
-    border-radius: 5px;
-    padding: 5px 10px;
-    min-width: 210px;
-  }
-  .search-input:focus { outline: none; border-color: var(--accent); }
-
-  .tbl-wrap { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; overflow-x: auto; }
-  table.tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
-  .tbl th {
-    text-align: left;
-    font-family: var(--mono);
-    font-size: 10.5px;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: var(--muted);
-    padding: 9px 12px;
-    border-bottom: 1px solid var(--line);
-    background: var(--surface-2);
-    font-weight: 600;
-    white-space: nowrap;
-  }
-  .tbl td { padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
-  .tbl tr:last-child td { border-bottom: none; }
-  .tbl-compact td, .tbl-compact th { padding: 7px 10px; font-size: 12px; }
-  .empty-row td { color: var(--muted); font-style: italic; padding: 16px 12px; }
-  .cell-sub { font-size: 11.5px; color: var(--muted); margin-top: 3px; word-break: break-word; }
-  .cell-sub-inline { font-size: 12px; color: var(--ink-2); }
-  .mono { font-family: var(--mono); font-size: 12px; }
-  .muted { color: var(--muted); }
-  .nowrap { white-space: nowrap; }
   a { color: var(--info); text-decoration: none; }
   a:hover { text-decoration: underline; }
+  code { font-family: var(--mono); font-size: 12px; }
+  .mono { font-family: var(--mono); font-size: 12px; }
+  .mono-strong { font-family: var(--mono); font-size: 12px; font-weight: 600; color: var(--ink); }
+  .muted { color: var(--muted); }
+  .muted-code { color: var(--muted); font-size: 11.5px; }
+  .muted-p { color: var(--muted); font-size: 12.5px; margin: 6px 0; }
+  .nowrap { white-space: nowrap; }
 
-  .tag {
-    display: inline-block;
-    font-family: var(--mono);
-    font-size: 11px;
-    padding: 2px 7px;
-    border-radius: 4px;
-    background: var(--surface-2);
-    color: var(--ink-2);
-    border: 1px solid var(--line);
-  }
-  .tag-warn { background: var(--warn-soft); color: var(--warn); border-color: transparent; }
-  .lane-tag {
-    display: inline-block;
-    font-family: var(--mono);
-    font-size: 11px;
-    font-weight: 600;
-    min-width: 24px;
-    text-align: center;
-    padding: 1px 6px;
-    border-radius: 4px;
-    background: var(--surface-2);
-    color: var(--ink);
-    border: 1px solid var(--line);
-  }
-  .sev { font-family: var(--mono); font-size: 11px; font-weight: 600; }
-  .sev::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 5px; vertical-align: middle; }
-  .sev-high { color: var(--bad); }
-  .sev-high::before { background: var(--bad); }
-  .sev-medium { color: var(--warn); }
-  .sev-medium::before { background: var(--warn); }
-  .sev-low { color: var(--info); }
-  .sev-low::before { background: var(--info); }
-  .check-label { font-size: 10.5px; margin-left: 5px; font-weight: 600; }
-  .check-label.is-ok { color: var(--ok); }
-  .check-label.is-bad { color: var(--bad); }
+  .shell { display: grid; grid-template-columns: 236px 1fr; align-items: stretch; }
 
-  .expand-btn {
-    width: 18px;
-    height: 18px;
-    line-height: 15px;
-    text-align: center;
-    padding: 0;
-    margin-right: 6px;
-    font-family: var(--mono);
-    font-size: 12px;
-    background: var(--surface-2);
-    color: var(--ink-2);
-    border: 1px solid var(--line-strong);
-    border-radius: 3px;
-    cursor: pointer;
-  }
-  .copy-btn {
-    font-family: var(--mono);
-    font-size: 10px;
-    background: transparent;
-    color: var(--muted);
-    border: 1px solid var(--line);
-    border-radius: 3px;
-    padding: 1px 5px;
-    margin-left: 5px;
-    cursor: pointer;
-  }
-  .copy-btn:hover { color: var(--ink); border-color: var(--ink); }
-  .detail-row td { background: var(--surface-2); padding: 14px 18px; }
-  .detail-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px 20px; }
-  .detail-span { grid-column: 1 / -1; }
-  .dk { font-family: var(--mono); font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
-  .dv { font-size: 12px; margin-top: 2px; word-break: break-all; }
-
-  .sub-disclosure { margin-top: 12px; }
-  .sub-disclosure summary { cursor: pointer; font-size: 12.5px; color: var(--muted); padding: 6px 0; }
-  .sub-disclosure summary:hover { color: var(--ink); }
-
-  .exc-grid {
-    display: grid;
-    grid-template-columns: repeat(6, 1fr);
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: 6px;
-    margin-bottom: 12px;
-  }
-  .exc-cell { padding: 12px 14px; border-right: 1px solid var(--line); }
-  .exc-cell:last-child { border-right: none; }
-  .exc-num { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
-  .exc-lbl { font-size: 11px; color: var(--muted); margin-top: 2px; }
-  .plain-list { margin: 8px 0 0; padding-left: 18px; font-size: 12.5px; }
-  .empty-note { margin: 4px 0 0; font-size: 12.5px; }
-
-  .sec-note {
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-left: 3px solid var(--accent);
-    border-radius: 0 6px 6px 0;
-    padding: 12px 16px;
-    font-size: 12.5px;
-    color: var(--ink-2);
-    margin-top: 12px;
-  }
-  .sec-note strong { color: var(--ink); }
-
-  .ev-name { font-family: var(--mono); font-size: 11.5px; font-weight: 500; }
-  .ev-transition { color: var(--info); }
-  .ev-tirion { color: var(--ok); }
-  .ev-guard { color: var(--bad); }
-  .ev-shift { color: var(--ink-2); }
-  .resume-divider td {
-    background: var(--warn-soft);
-    color: var(--warn);
-    font-family: var(--mono);
-    font-size: 11px;
-    text-align: center;
-    padding: 5px 12px;
-    font-weight: 600;
-  }
-
-  footer {
-    margin-top: 48px;
-    padding-top: 14px;
-    border-top: 1px solid var(--line);
-    font-family: var(--mono);
-    font-size: 11px;
-    color: var(--muted);
+  .sidebar {
+    background: var(--sidebar);
+    border-right: 1px solid var(--border);
+    padding: 16px 12px;
     display: flex;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 8px;
+    flex-direction: column;
+    position: sticky;
+    top: 0;
   }
+  .brand { display: flex; align-items: center; gap: 10px; padding: 4px 8px 16px; border-bottom: 1px solid var(--border); margin-bottom: 12px; }
+  .brand-mark { width: 26px; height: 26px; border-radius: 7px; background: var(--ink); color: var(--bg); display: grid; place-items: center; flex-shrink: 0; }
+  .brand-name { font-weight: 700; font-size: 14px; letter-spacing: -0.01em; line-height: 1.1; }
+  .brand-sub { font-family: var(--mono); font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-top: 2px; }
 
-  @media (max-width: 780px) {
-    .page { padding: 20px 16px 40px; }
-    .masthead { flex-direction: column; }
-    .masthead-right { align-items: flex-start; }
-    .status-strip { justify-content: flex-start; }
-    .ledger { grid-template-columns: repeat(3, 1fr); }
-    .stat { border-bottom: 1px solid var(--line); }
-    .exc-grid { grid-template-columns: repeat(3, 1fr); }
-    .exc-cell { border-bottom: 1px solid var(--line); }
-    .detail-grid { grid-template-columns: 1fr; }
+  .nav-group { margin-bottom: 14px; }
+  .nav-label { font-family: var(--mono); font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); padding: 0 10px 5px; font-weight: 600; }
+  .nav-btn {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--ink-2);
+    font-family: var(--sans);
+    font-size: 12.5px;
+    font-weight: 500;
+    padding: 7px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    text-align: left;
+    margin-bottom: 2px;
+  }
+  .nav-btn:hover { background: var(--surface); color: var(--ink); }
+  .nav-btn.active { background: var(--surface); border-color: var(--border); color: var(--ink); font-weight: 600; box-shadow: var(--shadow); }
+  .nav-left { display: inline-flex; align-items: center; gap: 8px; }
+  .nav-icon { width: 14px; height: 14px; opacity: 0.72; flex-shrink: 0; }
+  .nav-btn.active .nav-icon { opacity: 1; }
+  .nav-badge { font-family: var(--mono); font-size: 10.5px; padding: 1px 6px; border-radius: 999px; background: var(--border); color: var(--ink-2); }
+  .nav-badge.warn { background: var(--warn-soft); color: var(--warn); font-weight: 600; }
+  .nav-badge.ok { background: var(--ok-soft); color: var(--ok); font-weight: 600; }
+
+  .sidebar-foot { margin-top: auto; padding-top: 12px; border-top: 1px solid var(--border); font-size: 11.5px; color: var(--muted); }
+  .foot-meta { padding: 0 8px 10px; font-family: var(--mono); font-size: 10.5px; line-height: 1.55; word-break: break-all; }
+  .foot-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .kbd-hint { padding: 8px 8px 0; font-family: var(--mono); font-size: 10px; color: var(--muted); }
+
+  .main { display: flex; flex-direction: column; min-width: 0; }
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    height: 54px;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+    padding: 0 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .crumb { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 12.5px; color: var(--muted); }
+  .crumb strong { color: var(--ink); font-weight: 600; }
+  .top-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  .pill { font-family: var(--mono); font-size: 10.5px; font-weight: 600; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--ink-2); white-space: nowrap; }
+  .pill-ok { border-color: var(--ok); color: var(--ok); background: var(--ok-soft); }
+  .pill-warn { border-color: var(--warn); color: var(--warn); background: var(--warn-soft); }
+  .pill-bad { border-color: var(--bad); color: var(--bad); background: var(--bad-soft); }
+  .pill-info { border-color: var(--info); color: var(--info); background: var(--info-soft); }
+
+  .content { padding: 26px 28px 56px; max-width: 1120px; width: 100%; }
+  .view { display: none; }
+  .view.active { display: block; }
+  .view-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+  .view-title { margin: 0; font-size: 20px; font-weight: 650; letter-spacing: -0.02em; }
+  .view-sub { color: var(--muted); font-size: 12.5px; margin-top: 3px; }
+
+  .briefing {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px 22px;
+    margin-bottom: 18px;
+    box-shadow: var(--shadow);
+  }
+  .briefing-kicker { font-family: var(--mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 6px; font-weight: 600; }
+  .briefing-title { margin: 0 0 8px; font-size: 22px; font-weight: 650; letter-spacing: -0.025em; line-height: 1.25; }
+  .briefing-text { margin: 0; font-size: 14px; color: var(--ink-2); max-width: 78ch; line-height: 1.55; }
+
+  .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 18px; }
+  .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 15px 16px; box-shadow: var(--shadow); }
+  .kpi-label { font-size: 11.5px; color: var(--muted); font-weight: 500; }
+  .kpi-val { font-size: 26px; font-weight: 650; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; margin-top: 4px; line-height: 1.1; }
+  .kpi-val.warn { color: var(--warn); }
+  .kpi-val.ok { color: var(--ok); }
+  .kpi-sub { font-family: var(--mono); font-size: 11px; color: var(--muted); margin-top: 5px; }
+
+  .two-col { display: grid; grid-template-columns: 1.35fr 1fr; gap: 14px; margin-bottom: 18px; }
+  .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px; box-shadow: var(--shadow); }
+  .panel-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+  .panel-title { font-size: 13px; font-weight: 600; }
+  .bar-list { display: flex; flex-direction: column; gap: 10px; }
+  .bar-row { display: grid; grid-template-columns: 120px 1fr 28px; align-items: center; gap: 10px; font-size: 12px; }
+  .bar-track { height: 8px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 999px; }
+  .bar-num { font-family: var(--mono); font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+
+  .lane-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .lane-box { background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
+  .lane-box-top { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--muted); margin-bottom: 4px; }
+  .lane-box-num { font-size: 20px; font-weight: 650; font-variant-numeric: tabular-nums; margin-bottom: 6px; }
+
+  .preview-cta { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; padding: 14px 18px; border-radius: 10px; border: 1px solid var(--warn); background: var(--warn-soft); }
+  .preview-cta-title { font-weight: 600; color: var(--warn); font-size: 13px; }
+  .preview-cta-sub { font-size: 12px; color: var(--ink-2); margin-top: 2px; }
+
+  .btn, .ghost-btn {
+    font-family: var(--sans);
+    font-size: 12px;
+    font-weight: 500;
+    border-radius: 6px;
+    padding: 6px 11px;
+    cursor: pointer;
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--ink);
+  }
+  .btn:hover, .ghost-btn:hover { border-color: var(--ink); }
+  .btn-primary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .btn-primary:hover { opacity: 0.9; }
+  .ghost-btn { background: transparent; padding: 4px 8px; font-size: 11px; color: var(--muted); border-color: var(--border); }
+  .ghost-btn:hover { color: var(--ink); }
+
+  .chip { display: inline-block; font-family: var(--mono); font-size: 10.5px; font-weight: 600; padding: 2px 7px; border-radius: 4px; background: var(--surface-2); color: var(--ink-2); border: 1px solid var(--border); }
+  .chip-muted { font-weight: 500; color: var(--muted); }
+  .chip-info { background: var(--info-soft); color: var(--info); border-color: transparent; }
+  .count-chip { font-family: var(--mono); font-size: 11px; padding: 1px 7px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); color: var(--muted); }
+  .sev-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .sev-high { background: var(--bad); }
+  .sev-medium { background: var(--warn); }
+  .sev-low { background: var(--info); }
+
+  .group-block { margin-bottom: 18px; }
+  .group-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .group-title { font-size: 13px; font-weight: 600; }
+  .perm-list { display: flex; flex-direction: column; gap: 10px; }
+  .perm-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; box-shadow: var(--shadow); }
+  .perm-card[data-decision="approve"] { border-left: 3px solid var(--ok); }
+  .perm-card[data-decision="defer"] { border-left: 3px solid var(--muted); opacity: 0.78; }
+  .perm-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+  .perm-id-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .triage-group { display: inline-flex; border: 1px solid var(--border-strong); border-radius: 6px; overflow: hidden; }
+  .triage-btn { border: none; border-right: 1px solid var(--border); background: var(--surface-2); color: var(--muted); font-size: 11px; font-weight: 500; padding: 4px 10px; cursor: pointer; font-family: var(--sans); }
+  .triage-btn:last-child { border-right: none; }
+  .triage-btn.active { background: var(--ink); color: var(--bg); font-weight: 600; }
+  .perm-loc { font-size: 12px; margin-bottom: 6px; }
+  .label-inline { font-family: var(--mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin-right: 6px; }
+  .code-snip { margin: 6px 0; padding: 9px 11px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 6px; font-family: var(--mono); font-size: 11.5px; overflow-x: auto; white-space: pre-wrap; word-break: break-word; }
+  .perm-action { font-size: 12.5px; color: var(--ink-2); margin-top: 6px; }
+  .perm-foot { display: flex; gap: 6px; margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--border); }
+
+  .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+  .filter-tabs { display: flex; gap: 4px; flex-wrap: wrap; }
+  .filter-tabs button { font-family: var(--mono); font-size: 11px; padding: 5px 10px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); color: var(--muted); cursor: pointer; }
+  .filter-tabs button.active { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .search-box { font-family: var(--mono); font-size: 12px; padding: 6px 10px; border-radius: 6px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink); min-width: 220px; }
+  .search-box:focus { outline: none; border-color: var(--ink); }
+
+  .split { display: grid; grid-template-columns: 340px 1fr; gap: 14px; align-items: start; }
+  .master-list { display: flex; flex-direction: column; gap: 6px; }
+  .master-row {
+    width: 100%;
+    text-align: left;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 11px 12px;
+    cursor: pointer;
+    color: var(--ink);
+    font-family: var(--sans);
+  }
+  .master-row:hover { border-color: var(--border-strong); }
+  .master-row.selected { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
+  .mr-top { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+  .status-text { margin-left: auto; font-family: var(--mono); font-size: 10.5px; font-weight: 600; }
+  .status-text.ok { color: var(--ok); }
+  .status-text.bad { color: var(--bad); }
+  .mr-file { font-size: 12px; margin-bottom: 3px; word-break: break-all; }
+  .mr-meta { font-size: 11px; color: var(--muted); }
+
+  .inspector { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 18px 20px; box-shadow: var(--shadow); }
+  .insp-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; padding-bottom: 14px; border-bottom: 1px solid var(--border); margin-bottom: 14px; }
+  .insp-kicker { font-family: var(--mono); font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+  .insp-title { margin: 2px 0; font-size: 17px; font-family: var(--mono); }
+  .insp-sub { color: var(--muted); font-size: 12px; }
+  .insp-kv { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 14px; }
+  .kv-k { display: block; font-family: var(--mono); font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-bottom: 3px; }
+  .kv-v { font-size: 12.5px; font-weight: 500; }
+  .insp-block { margin-bottom: 12px; }
+
+  .table-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; overflow-x: auto; box-shadow: var(--shadow); }
+  table.tbl { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  .tbl th { text-align: left; font-family: var(--mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); padding: 9px 12px; background: var(--surface-2); border-bottom: 1px solid var(--border); }
+  .tbl td { padding: 9px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  .tbl tr:last-child td { border-bottom: none; }
+  .empty-tr td { color: var(--muted); font-style: italic; padding: 14px 12px; }
+
+  .sec-title-sm { font-size: 13px; font-weight: 600; margin: 22px 0 8px; }
+  .stat-strip-6 { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; margin-bottom: 16px; }
+  .mini-stat { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; }
+  .mini-stat .n { font-size: 20px; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .mini-stat .l { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  .note-box { background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--info); border-radius: 0 8px 8px 0; padding: 12px 16px; font-size: 12.5px; color: var(--ink-2); margin-top: 12px; }
+  .meter { height: 10px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px; overflow: hidden; margin-top: 8px; }
+  .meter > span { display: block; height: 100%; background: var(--ok); }
+
+  .ev-dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; margin-right: 6px; vertical-align: middle; }
+  .ev-transition { background: var(--info); }
+  .ev-tirion { background: var(--ok); }
+  .ev-guard { background: var(--bad); }
+  .ev-shift { background: var(--muted); }
+  .ev-code { font-size: 11.5px; }
+  .resume-row td { background: var(--warn-soft); color: var(--warn); font-family: var(--mono); font-size: 11px; text-align: center; font-weight: 600; padding: 6px 12px; }
+
+  .empty-card { background: var(--surface); border: 1px dashed var(--border-strong); border-radius: 10px; padding: 26px; text-align: center; color: var(--muted); }
+  .empty-title { font-weight: 600; color: var(--ink); margin-bottom: 4px; }
+
+  @media (max-width: 860px) {
+    .shell { grid-template-columns: 1fr; }
+    .sidebar { position: static; height: auto; border-right: none; border-bottom: 1px solid var(--border); }
+    .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    .two-col, .split { grid-template-columns: 1fr; }
+    .stat-strip-6 { grid-template-columns: repeat(3, 1fr); }
+    .topbar { position: static; height: auto; padding: 10px 16px; flex-wrap: wrap; gap: 8px; }
+    .crumb { width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .top-right { flex-wrap: wrap; }
+    .content { padding: 18px 16px 40px; }
   }
   @media print {
+    .sidebar, .topbar, .toolbar, .triage-group, .perm-foot, .preview-cta button { display: none !important; }
+    .shell { grid-template-columns: 1fr; }
+    .view { display: block !important; margin-bottom: 28px; break-inside: avoid; }
     body { background: #fff; color: #000; }
-    .page { max-width: none; padding: 0; }
-    .actions, .toc, .toolbar, .copy-btn, .expand-btn { display: none !important; }
-    .detail-row { display: table-row !important; }
-    .tbl-wrap, .exc-grid, .sec-note { break-inside: avoid; }
   }
 </style>
 </head>
 <body>
-<div class="page">
-  <header class="masthead">
-    <div>
-      <div class="eyebrow">Grave Shift · Suppression Autopsy Ledger</div>
-      <h1>Grave Shift — Offline Pull-the-Plug Demo Report</h1>
-      <div class="meta-line">
-        <span>Shift <code>demo-2026-12-21T17-41-15</code></span>
-        <span>Target <code>Team-Chappal_graveshift</code></span>
-        <span>Base SHA <code>none</code></span>
-        <span>Duration <code>7s</code></span>
+<div class="shell">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M8 1.5L13.5 4v4.1c0 3.1-2.3 5.5-5.5 6.4C4.8 13.6 2.5 11.2 2.5 8.1V4L8 1.5Z" stroke="currentColor" stroke-width="1.5"/><path d="M5.7 8.1l1.6 1.6 3.1-3.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <div>
+        <div class="brand-name">Grave Shift</div>
+        <div class="brand-sub">demo shift report</div>
       </div>
     </div>
-    <div class="masthead-right">
-      <div class="status-strip">
-        <span class="pill pill-info">mode: demo</span>
+
+    <div class="nav-group">
+      <div class="nav-label">Briefing</div>
+      <button type="button" class="nav-btn active" data-view="overview">
+        <span class="nav-left"><svg class="nav-icon" viewBox="0 0 16 16" fill="none"><rect x="2" y="2" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.4"/><rect x="9" y="2" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.4"/><rect x="2" y="9" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.4"/><rect x="9" y="9" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.4"/></svg>Overview</span>
+      </button>
+      <button type="button" class="nav-btn" data-view="permission">
+        <span class="nav-left"><svg class="nav-icon" viewBox="0 0 16 16" fill="none"><path d="M8 2.2l6 11H2l6-11Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M8 6.4v3.2M8 11.5h.01" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>Needs Permission</span>
+        <span class="nav-badge warn">1</span>
+      </button>
+    </div>
+
+    <div class="nav-group">
+      <div class="nav-label">Findings</div>
+      <button type="button" class="nav-btn" data-view="fixes">
+        <span class="nav-left"><svg class="nav-icon" viewBox="0 0 16 16" fill="none"><path d="M3 8.5l3 3 7-7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Proven Fixes</span>
+        <span class="nav-badge ok">1</span>
+      </button>
+      <button type="button" class="nav-btn" data-view="clean">
+        <span class="nav-left"><svg class="nav-icon" viewBox="0 0 16 16" fill="none"><path d="M3 4.5h10M6 4.5V3h4v1.5M5 4.5l.7 8.5h4.6l.7-8.5" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/></svg>Clean Removals</span>
+        <span class="nav-badge">2</span>
+      </button>
+      <button type="button" class="nav-btn" data-view="exceptions">
+        <span class="nav-left"><svg class="nav-icon" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.4"/><path d="M8 5v3.5M8 11h.01" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>Exceptions</span>
+        <span class="nav-badge">0</span>
+      </button>
+    </div>
+
+    <div class="nav-group">
+      <div class="nav-label">Audit</div>
+      <button type="button" class="nav-btn" data-view="security">
+        <span class="nav-left"><svg class="nav-icon" viewBox="0 0 16 16" fill="none"><path d="M8 1.5l5 2v4.3c0 3-2 5.4-5 6.7-3-1.3-5-3.7-5-6.7V3.5l5-2Z" stroke="currentColor" stroke-width="1.4"/></svg>Security &amp; Proof</span>
+      </button>
+      <button type="button" class="nav-btn" data-view="timeline">
+        <span class="nav-left"><svg class="nav-icon" viewBox="0 0 16 16" fill="none"><path d="M2.5 4h11M2.5 8h11M2.5 12h7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>Event Timeline</span>
+        <span class="nav-badge">21</span>
+      </button>
+    </div>
+
+    <div class="sidebar-foot">
+      <div class="foot-meta">
+        <div>demo-2026-12-21T17-41-15</div>
+        <div>Team-Chappal_graveshift</div>
+        <div>SHA none · 7s</div>
+      </div>
+      <div class="foot-actions">
+        <button type="button" class="btn" id="theme-btn">Theme</button>
+        <button type="button" class="btn" onclick="window.print()">Print</button>
+      </div>
+      <div class="kbd-hint">Keys: 1–7 views · J/K fixes</div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="crumb">
+        <span>demo-2026-12-21T17-41-15</span>
+        <span>/</span>
+        <strong id="crumb-view">Overview</strong>
+      </div>
+      <div class="top-right">
+        <span class="pill pill-info">demo</span>
         <span class="pill pill-warn">sonar: NOT_AVAILABLE</span>
         <span class="pill pill-warn">resumed 1×</span>
       </div>
-      <div class="actions">
-        <button class="btn" id="theme-toggle" type="button">Ink / Paper</button>
-        <button class="btn" type="button" onclick="window.print()">Print / PDF</button>
-      </div>
-    </div>
-  </header>
+    </header>
 
-  <nav class="toc" aria-label="Sections">
-    <a href="#sec-call">01 Morning Call</a>
-    <a href="#sec-fixes">02 Proven Fixes</a>
-    <a href="#sec-clean">03 Dead Silencers</a>
-    <a href="#sec-issues">04 Exceptions</a>
-    <a href="#sec-security">05 Security</a>
-    <a href="#sec-timeline">06 Timeline</a>
-  </nav>
+    <main class="content">
+      <section class="view active" id="view-overview" data-label="Overview">
+        <div class="briefing">
+          <div class="briefing-kicker">Morning Briefing · 2026-12-21</div>
+          <h1 class="briefing-title">Grave Shift — Offline Pull-the-Plug Demo Report</h1>
+          <p class="briefing-text">Autopsied 3 of 5 discovered silencers in 7s. 1 real issue fixed and receipt-verified, 2 obsolete silencers cleared, 1 documented suppression respected, 1 item awaiting your permission. Survived 1 crash/resume cycle with zero repeated work.</p>
+        </div>
 
-  <div class="ledger">
-    <div class="stat"><div class="stat-val">3</div><div class="stat-lbl">Autopsied</div><div class="stat-sub">of 5 discovered</div></div>
-    <div class="stat"><div class="stat-val">2</div><div class="stat-lbl">Dead removed</div><div class="stat-sub">passed cleanly</div></div>
-    <div class="stat"><div class="stat-val">1</div><div class="stat-lbl">Fixes proven</div><div class="stat-sub">1 gated/PR</div></div>
-    <div class="stat"><div class="stat-val">1</div><div class="stat-lbl">Needs review</div><div class="stat-sub">1 inbox item</div></div>
-    <div class="stat"><div class="stat-val">0</div><div class="stat-lbl">Anti-cheat blocks</div><div class="stat-sub">guard interventions</div></div>
-    <div class="stat"><div class="stat-val">$0.00</div><div class="stat-lbl">Actual spend</div><div class="stat-sub">est. saved $0.00</div></div>
-  </div>
+        <div class="kpi-grid">
+          <div class="kpi">
+            <div class="kpi-label">Needs Permission</div>
+            <div class="kpi-val warn">1</div>
+            <div class="kpi-sub">1 parked in queue</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Proven Fixes</div>
+            <div class="kpi-val ok">1</div>
+            <div class="kpi-sub">1/1 receipts valid</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Dead Silencers Cleared</div>
+            <div class="kpi-val">2</div>
+            <div class="kpi-sub">1 kept justified</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Actual Spend</div>
+            <div class="kpi-val">$0.00</div>
+            <div class="kpi-sub">ref saved $0.00</div>
+          </div>
+        </div>
 
-  <div class="dist">
-    <div class="bar-track" aria-label="Outcome distribution"><span class="seg seg-fix" style="width:20.00%" title="Proven fixes: 1"></span><span class="seg seg-clean" style="width:40.00%" title="Dead removed: 2"></span><span class="seg seg-kept" style="width:20.00%" title="Justified: 1"></span><span class="seg seg-parked" style="width:20.00%" title="Needs call: 1"></span></div>
-    <div class="legend"><span class="leg-item"><span class="dot seg-fix"></span>Proven fixes <strong>1</strong></span><span class="leg-item"><span class="dot seg-clean"></span>Dead removed <strong>2</strong></span><span class="leg-item"><span class="dot seg-kept"></span>Justified <strong>1</strong></span><span class="leg-item"><span class="dot seg-parked"></span>Needs call <strong>1</strong></span><span class="leg-item"><span class="dot seg-dead"></span>Dead letter <strong>0</strong></span><span class="leg-item"><span class="dot seg-open"></span>Unfinished <strong>0</strong></span></div>
-  </div>
+        <div class="two-col">
+          <div class="panel">
+            <div class="panel-head">
+              <span class="panel-title">Shift Outcomes</span>
+              <span class="count-chip">5 total</span>
+            </div>
+            <div class="bar-list">
+              
+                <div class="bar-row">
+                  <span>Proven fixes</span>
+                  <div class="bar-track"><div class="bar-fill" style="width:50.0%;background:var(--ok);"></div></div>
+                  <span class="bar-num">1</span>
+                </div>
 
-  <section id="sec-call">
-    <div class="sec-head">
-      <h2 class="sec-title"><span class="sec-num">01</span>Needs Your Morning Call</h2>
-      <span class="sec-count">1 item</span>
-    </div>
-    <div class="tbl-wrap">
-      <table class="tbl">
-        <thead><tr><th>Item</th><th>Reason</th><th>Risk</th><th>Location &amp; Snippet</th><th>Recommended Action</th></tr></thead>
-        <tbody>
-      <tr>
-        <td class="mono nowrap">
-          <span>demo-a2-0003</span>
-          <button class="copy-btn" type="button" data-copy="demo-a2-0003" title="Copy item ID">copy</button>
-        </td>
-        <td><span class="tag tag-warn">sonar proof unavailable</span></td>
-        <td><span class="sev sev-medium">MEDIUM</span></td>
-        <td class="mono">src/sonar.js:1<div class="cell-sub">// NOSONAR</div></td>
-        <td>Configure SonarQube PR analysis or review manually.</td>
-      </tr></tbody>
-      </table>
-    </div>
-  </section>
+                <div class="bar-row">
+                  <span>Dead removed</span>
+                  <div class="bar-track"><div class="bar-fill" style="width:100.0%;background:var(--teal);"></div></div>
+                  <span class="bar-num">2</span>
+                </div>
 
-  <section id="sec-fixes">
-    <div class="sec-head">
-      <h2 class="sec-title"><span class="sec-num">02</span>Proven Fixes</h2>
-      <span class="sec-count">1 fix</span>
-    </div>
-    <div class="toolbar">
-      <div class="seg-filters" id="lane-filters">
-        <button class="active" type="button" data-filter="ALL">All</button>
-        <button type="button" data-filter="A">Lane A</button>
-        <button type="button" data-filter="B">Lane B</button>
-        <button type="button" data-filter="C">Lane C</button>
-      </div>
-      <input class="search-input" id="fix-search" type="search" placeholder="Filter by file, kind, model..." />
-    </div>
-    <div class="tbl-wrap">
-      <table class="tbl" id="fixes-table">
-        <thead><tr><th>Item</th><th>Lane</th><th>File &amp; Silencer</th><th>Diff / Error</th><th>Receipt</th><th>Outcome / Writer</th></tr></thead>
-        <tbody>
-      <tr class="fix-row" data-lane="A" data-search="demo-a-0002 src/failing.js eslint_disable // eslint-disable-next-line no-var fixture-patch">
-        <td class="mono nowrap">
-          <button class="expand-btn" type="button" aria-expanded="false" aria-controls="fix-detail-0" data-toggle="fix-detail-0">+</button>
-          demo-a-0002
-        </td>
-        <td><span class="lane-tag">A</span></td>
-        <td>
-          <span class="mono">src/failing.js:1</span>
-          <div class="cell-sub mono">// eslint-disable-next-line no-var</div>
-        </td>
-        <td>
-          <span>1 file changed, 1 insertion(+), 1 deletion(-)</span>
-          <div class="cell-sub">src\failing.js:1: error no-var: Unexpected var, use let or const instead.</div>
-        </td>
-        <td class="mono nowrap">
-          <span>08da015d5dd3</span>
-          <span class="check-label is-ok">verified</span>
-        </td>
-        <td>
-          <span class="muted">Gated (offline demo)</span>
-          <div class="cell-sub mono">fixture-patch · demo-fixture-0</div>
-        </td>
-      </tr>
-      <tr class="detail-row" id="fix-detail-0" data-lane="A" hidden>
-        <td colspan="6">
-          <div class="detail-grid">
-            <div><span class="dk">Silencer removed</span><div class="dv mono">ESLINT_DISABLE — // eslint-disable-next-line no-var</div></div>
-            <div><span class="dk">Before check</span><div class="dv mono">n/a</div></div>
-            <div><span class="dk">After check</span><div class="dv mono">n/a</div></div>
-            <div><span class="dk">Tirion duration</span><div class="dv">5 ms</div></div>
-            <div class="detail-span">
-              <span class="dk">Full Receipt SHA-256</span>
-              <div class="dv mono">08da015d5dd3e4a166ad562461c7f8fe8b0b182c5c191fbb2f363a09e17d25e9 <button class="copy-btn" type="button" data-copy="08da015d5dd3e4a166ad562461c7f8fe8b0b182c5c191fbb2f363a09e17d25e9">copy hash</button></div>
+                <div class="bar-row">
+                  <span>Kept justified</span>
+                  <div class="bar-track"><div class="bar-fill" style="width:50.0%;background:var(--info);"></div></div>
+                  <span class="bar-num">1</span>
+                </div>
+
+                <div class="bar-row">
+                  <span>Needs permission</span>
+                  <div class="bar-track"><div class="bar-fill" style="width:50.0%;background:var(--warn);"></div></div>
+                  <span class="bar-num">1</span>
+                </div>
+
+                <div class="bar-row">
+                  <span>Dead letters</span>
+                  <div class="bar-track"><div class="bar-fill" style="width:0.0%;background:var(--bad);"></div></div>
+                  <span class="bar-num">0</span>
+                </div>
             </div>
           </div>
-        </td>
-      </tr></tbody>
-      </table>
-    </div>
-  </section>
 
-  <section id="sec-clean">
-    <div class="sec-head">
-      <h2 class="sec-title"><span class="sec-num">03</span>Dead Silencers Removed</h2>
-      <span class="sec-count">2 obsolete</span>
-    </div>
-    <div class="tbl-wrap">
-      <table class="tbl tbl-compact">
-        <thead><tr><th>Item</th><th>Lane</th><th>Location</th><th>Removed Suppression</th></tr></thead>
-        <tbody>
-      <tr>
-        <td class="mono nowrap">demo-a-0001</td>
-        <td><span class="lane-tag">A</span></td>
-        <td class="mono">src/clean.js:1</td>
-        <td class="mono cell-sub-inline">ESLINT_DISABLE · // eslint-disable-next-line no-var</td>
-      </tr>
+          <div class="panel">
+            <div class="panel-head">
+              <span class="panel-title">Coverage by Lane</span>
+              <span class="count-chip">A · A2 · B · C</span>
+            </div>
+            <div class="lane-grid">
+              <div class="lane-box"><div class="lane-box-top"><span>Lane A</span><span>Lint</span></div><div class="lane-box-num">2</div><div class="bar-track"><div class="bar-fill" style="width:100.0%;background:var(--info);"></div></div></div>
+              <div class="lane-box"><div class="lane-box-top"><span>Lane A2</span><span>NOSONAR</span></div><div class="lane-box-num">1</div><div class="bar-track"><div class="bar-fill" style="width:50.0%;background:var(--warn);"></div></div></div>
+              <div class="lane-box"><div class="lane-box-top"><span>Lane B</span><span>Types</span></div><div class="lane-box-num">0</div><div class="bar-track"><div class="bar-fill" style="width:0.0%;background:var(--teal);"></div></div></div>
+              <div class="lane-box"><div class="lane-box-top"><span>Lane C</span><span>Tests</span></div><div class="lane-box-num">1</div><div class="bar-track"><div class="bar-fill" style="width:50.0%;background:var(--ok);"></div></div></div>
+            </div>
+          </div>
+        </div>
 
-      <tr>
-        <td class="mono nowrap">demo-c-0004</td>
-        <td><span class="lane-tag">C</span></td>
-        <td class="mono">test/sample.test.js:4</td>
-        <td class="mono cell-sub-inline">TEST_SKIP · test.skip(&#39;adds numbers deterministically&#39;, () =&gt; {</td>
-      </tr></tbody>
-      </table>
-    </div>
-    
-  </section>
+        
+          <div class="preview-cta">
+            <div>
+              <div class="preview-cta-title">1 item requires your decision</div>
+              <div class="preview-cta-sub">Grave Shift never guesses on secrets, protected files, anti-cheat blocks, or unprovable suppressions.</div>
+            </div>
+            <button type="button" class="btn btn-primary" data-jump="permission">Review Permissions →</button>
+          </div>
+      </section>
 
-  <section id="sec-issues">
-    <div class="sec-head">
-      <h2 class="sec-title"><span class="sec-num">04</span>What Went Wrong &amp; Not Done</h2>
-      <span class="sec-count">0 dead letters</span>
-    </div>
-    <div class="exc-grid">
-      <div class="exc-cell"><div class="exc-num">0</div><div class="exc-lbl">Timeouts</div></div>
-      <div class="exc-cell"><div class="exc-num">0</div><div class="exc-lbl">Exit-75 retries</div></div>
-      <div class="exc-cell"><div class="exc-num">0</div><div class="exc-lbl">Quota pauses</div></div>
-      <div class="exc-cell"><div class="exc-num">0</div><div class="exc-lbl">Unstable flakes</div></div>
-      <div class="exc-cell"><div class="exc-num">0</div><div class="exc-lbl">Unfinished</div></div>
-      <div class="exc-cell"><div class="exc-num">0</div><div class="exc-lbl">Runtime errors</div></div>
-    </div>
-    <p class="muted empty-note">No dead letters recorded.</p>
-  </section>
-
-  <section id="sec-security">
-    <div class="sec-head">
-      <h2 class="sec-title"><span class="sec-num">05</span>Sentinel Security Ledger</h2>
-      <span class="sec-count">1 valid / 0 invalid receipt</span>
-    </div>
-    <div class="exc-grid" style="grid-template-columns: repeat(4, 1fr);">
-      <div class="exc-cell"><div class="exc-num">0</div><div class="exc-lbl">Protected paths blocked</div></div>
-      <div class="exc-cell"><div class="exc-num">0</div><div class="exc-lbl">Secret hits blocked</div></div>
-      <div class="exc-cell"><div class="exc-num">0</div><div class="exc-lbl">Redactions applied</div></div>
-      <div class="exc-cell"><div class="exc-num">1/1</div><div class="exc-lbl">Receipts verified</div></div>
-    </div>
-    <div class="sec-note"><strong>Honest confinement note:</strong> On Windows (win32), Omega LocalSandbox does not enforce OS-level network or filesystem confinement. Grave Shift enforces inheritEnv:false, fail-on-ask, tirion secrets scan, protected-path deny lists, regex redaction, anti-cheat diff guards, and draft PRs only. Use WSL2 (Linux) or Docker for OS-level isolation.</div>
-  </section>
-
-  <section id="sec-timeline">
-    <div class="sec-head">
-      <h2 class="sec-title"><span class="sec-num">06</span>Timeline &amp; Raw Evidence</h2>
-      <span class="sec-count">21 events · runs/demo-2026-12-21T17-41-15.jsonl</span>
-    </div>
-    <div class="toolbar">
-      <div class="seg-filters" id="ev-filters">
-        <button class="active" type="button" data-ev="ALL">All</button>
-        <button type="button" data-ev="transition">Transitions</button>
-        <button type="button" data-ev="tirion">Tirion</button>
-        <button type="button" data-ev="guard">Guard</button>
-        <button type="button" data-ev="shift">Shift</button>
+      <section class="view" id="view-permission" data-label="Needs Permission">
+        <div class="view-head">
+          <div>
+            <h2 class="view-title">Needs Your Permission</h2>
+            <div class="view-sub">Triage decisions are stored locally in your browser for this shift and never auto-push or merge.</div>
+          </div>
+          <div class="top-right">
+            <span class="chip" id="triage-summary">0 reviewed</span>
+            <button type="button" class="btn" id="export-triage">Copy Decision Summary</button>
+          </div>
+        </div>
+        
+      <div class="group-block">
+        <div class="group-head">
+          <span class="group-title">SonarQube PR Proof Unavailable</span>
+          <span class="count-chip">1</span>
+        </div>
+        <div class="perm-list">
+          
+            <div class="perm-card" data-item-id="demo-a2-0003">
+              <div class="perm-top">
+                <div class="perm-id-row">
+                  <span class="sev-dot sev-medium"></span>
+                  <code class="mono-strong">demo-a2-0003</code>
+                  <span class="chip">MEDIUM</span>
+                  <span class="chip chip-muted">sonar_proof_unavailable</span>
+                </div>
+                <div class="triage-group" role="group" aria-label="Triage decision for demo-a2-0003">
+                  <button type="button" class="triage-btn" data-triage="pending" data-id="demo-a2-0003">Pending</button>
+                  <button type="button" class="triage-btn" data-triage="approve" data-id="demo-a2-0003">Approve</button>
+                  <button type="button" class="triage-btn" data-triage="defer" data-id="demo-a2-0003">Defer</button>
+                </div>
+              </div>
+              <div class="perm-body">
+                <div class="perm-loc"><span class="label-inline">Location</span> <code>src/sonar.js:1</code></div>
+                <pre class="code-snip">// NOSONAR</pre>
+                <div class="perm-action">Enable SonarQube Cloud PR analysis to prove removal safely, or confirm manual removal.</div>
+              </div>
+              <div class="perm-foot">
+                <button type="button" class="ghost-btn copy-btn" data-copy="demo-a2-0003">Copy ID</button>
+                <button type="button" class="ghost-btn copy-btn" data-copy="src/sonar.js:1">Copy Path</button>
+              </div>
+            </div>
+        </div>
       </div>
-    </div>
-    <div class="tbl-wrap">
-      <table class="tbl tbl-compact" id="ev-table">
-        <thead><tr><th>UTC Time</th><th>Event</th><th>Item</th><th>Detail</th></tr></thead>
-        <tbody>
-      <tr class="ev-row" data-cat="shift">
-        <td class="mono muted nowrap">17:41:21.253</td>
-        <td class="nowrap"><span class="ev-name ev-shift">shift.start</span></td>
-        <td class="mono nowrap">—</td>
-        <td></td>
+      </section>
+
+      <section class="view" id="view-fixes" data-label="Proven Fixes">
+        <div class="view-head">
+          <div>
+            <h2 class="view-title">Proven Fixes</h2>
+            <div class="view-sub">Select a row (or press J / K) to inspect its diff summary, check evidence, and SHA-256 receipt.</div>
+          </div>
+        </div>
+        <div class="toolbar">
+          <div class="filter-tabs" id="fix-lane-tabs">
+            <button type="button" class="active" data-lane-filter="ALL">All</button>
+            <button type="button" data-lane-filter="A">Lane A</button>
+            <button type="button" data-lane-filter="B">Lane B</button>
+            <button type="button" data-lane-filter="C">Lane C</button>
+          </div>
+          <input type="search" id="fix-search" class="search-box" placeholder="Search file, silencer, model..." />
+        </div>
+        <div class="split">
+          <div class="master-list" id="fix-master">
+      <button type="button" class="master-row selected" data-fix-idx="0" data-lane="A" data-search="demo-a-0002 src/failing.js eslint_disable // eslint-disable-next-line no-var fixture-patch">
+        <div class="mr-top">
+          <code class="mono-strong">demo-a-0002</code>
+          <span class="chip">A</span>
+          <span class="status-text ok">Verified</span>
+        </div>
+        <div class="mr-file"><code>src/failing.js:1</code></div>
+        <div class="mr-meta">ESLINT_DISABLE · 1 file changed, 1 insertion(+), 1 deletion(-) · Offline demo</div>
+      </button></div>
+          <div class="inspector" id="fix-inspector">
+      <div class="insp-head">
+        <div>
+          <div class="insp-kicker">Receipt Inspector</div>
+          <h3 class="insp-title">demo-a-0002</h3>
+          <div class="insp-sub"><code>src/failing.js:1</code></div>
+        </div>
+        <span class="pill pill-ok">verified</span>
+      </div>
+      <div class="insp-kv">
+        <div><span class="kv-k">Outcome</span><span class="kv-v">Gated (offline demo)</span></div>
+        <div><span class="kv-k">Diff Stat</span><span class="kv-v">1 file changed, 1 insertion(+), 1 deletion(-)</span></div>
+        <div><span class="kv-k">Writer</span><span class="kv-v"><code>fixture-patch</code></span></div>
+        <div><span class="kv-k">Session</span><span class="kv-v"><code>demo-fixture-0</code></span></div>
+      </div>
+      <div class="insp-block"><div class="kv-k">Silencer Removed</div><pre class="code-snip">// eslint-disable-next-line no-var</pre></div>
+      <div class="insp-block"><div class="kv-k">Reopened Error (Before)</div><pre class="code-snip">src\failing.js:1: error no-var: Unexpected var, use let or const instead.</pre></div>
+      <div class="insp-block"><div class="kv-k">Receipt SHA-256</div><pre class="code-snip">08da015d5dd3e4a166ad562461c7f8fe8b0b182c5c191fbb2f363a09e17d25e9</pre></div></div>
+        </div>
+      </section>
+
+      <section class="view" id="view-clean" data-label="Clean Removals">
+        <div class="view-head">
+          <div>
+            <h2 class="view-title">Clean Removals &amp; Justified</h2>
+            <div class="view-sub">Obsolete silencers removed cleanly with zero LLM cost, plus documented suppressions intentionally kept.</div>
+          </div>
+        </div>
+        <div class="table-card">
+          <table class="tbl">
+            <thead><tr><th>Item</th><th>Lane</th><th>Location</th><th>Removed Suppression</th></tr></thead>
+            <tbody>
+      <tr>
+        <td><code class="mono-strong">demo-a-0001</code></td>
+        <td><span class="chip">A</span></td>
+        <td><code>src/clean.js:1</code></td>
+        <td><span class="chip chip-muted">ESLINT_DISABLE</span> <code class="muted-code">// eslint-disable-next-line no-var</code></td>
       </tr>
 
-      <tr class="ev-row" data-cat="transition">
-        <td class="mono muted nowrap">17:41:21.297</td>
-        <td class="nowrap"><span class="ev-name ev-transition">item.transition</span></td>
-        <td class="mono nowrap">demo-a-0001</td>
-        <td><span class="muted">∅</span> → <strong>QUEUED</strong> · <span class="muted">scout</span></td>
-      </tr>
-
-      <tr class="ev-row" data-cat="transition">
-        <td class="mono muted nowrap">17:41:21.308</td>
-        <td class="nowrap"><span class="ev-name ev-transition">item.transition</span></td>
-        <td class="mono nowrap">demo-a-0002</td>
-        <td><span class="muted">∅</span> → <strong>QUEUED</strong> · <span class="muted">scout</span></td>
-      </tr>
-
-      <tr class="ev-row" data-cat="transition">
-        <td class="mono muted nowrap">17:41:21.320</td>
-        <td class="nowrap"><span class="ev-name ev-transition">item.transition</span></td>
-        <td class="mono nowrap">demo-a2-0003</td>
-        <td><span class="muted">∅</span> → <strong>QUEUED</strong> · <span class="muted">scout</span></td>
-      </tr>
-
-      <tr class="ev-row" data-cat="transition">
-        <td class="mono muted nowrap">17:41:21.330</td>
-        <td class="nowrap"><span class="ev-name ev-transition">item.transition</span></td>
-        <td class="mono nowrap">demo-c-0004</td>
-        <td><span class="muted">∅</span> → <strong>QUEUED</strong> · <span class="muted">scout</span></td>
-      </tr>
-
-      <tr class="ev-row" data-cat="transition">
-        <td class="mono muted nowrap">17:41:21.341</td>
-        <td class="nowrap"><span class="ev-name ev-transition">item.transition</span></td>
-        <td class="mono nowrap">demo-a-0005</td>
-        <td><span class="muted">∅</span> → <strong>QUEUED</strong> · <span class="muted">scout</span></td>
-      </tr>
-
-      <tr class="ev-row" data-cat="transition">
-        <td class="mono muted nowrap">17:41:21.348</td>
-        <td class="nowrap"><span class="ev-name ev-transition">item.transition</span></td>
-        <td class="mono nowrap">demo-a-0005</td>
-        <td><span class="muted">QUEUED</span> → <strong>KEPT_JUSTIFIED</strong> · <span class="muted">scout.justified</span></td>
-      </tr>
-
-      <tr class="ev-row" data-cat="transition">
-        <td class="mono muted nowrap">17:41:21.389</td>
-        <td class="nowrap"><span class="ev-name ev-transition">item.transition</span></td>
-        <td class="mono nowrap">demo-a-0001</td>
-        <td><span class="muted">QUEUED</span> → <strong>STRIPPED</strong> · <span class="muted">demo.autopsy.strip</span></td>
-      </tr>
-
-      <tr class="ev-row" data-cat="transition">
-        <td class="mono muted nowrap">17:41:21.538</td>
-        <td class="nowrap"><span class="ev-name ev-transition">item.transition</span></td>
-        <td class="mono nowrap">demo-a-0001</td>
-        <td><span class="muted">STRIPPED</span> → <strong>PROVEN_CLEAN</strong> · <span class="muted">demo.autopsy.check</span></td>
-      </tr>
-
-      <tr class="ev-row" data-cat="transition">
-        <td class="mono muted nowrap">17:41:21.627</td>
-        <td class="nowrap"><span class="ev-name ev-transition">item.transition</span></td>
-        <td class="mono nowrap">demo-a-0002</td>
-        <td><span class="muted">QUEUED</span> → <strong>STRIPPED</strong> · <span class="muted">demo.autopsy.strip</span></td>
-      </tr>
-
-      <tr class="ev-row" data-cat="transition">
-        <td class="mono muted nowrap">17:41:21.783</td>
-        <td class="nowrap"><span class="ev-name ev-transition">item.transition</span></td>
-        <td class="mono nowrap">demo-a-0002</td>
-        <td><span class="muted">STRIPPED</span> → <strong>PROVEN_FAILING</strong> · <span class="muted">demo.autopsy.check</span></td>
-      </tr>
-<tr class="resume-divider"><td colspan="4">Process restarted — resumed from atomic checkpoint without repeating completed items</td></tr>
-      <tr class="ev-row" data-cat="shift">
-        <td class="mono muted nowrap">17:41:28.284</td>
-        <td class="nowrap"><span class="ev-name ev-shift">shift.resume</span></td>
-        <td class="mono nowrap">—</td>
-        <td></td>
-      </tr>
-
-      <tr class="ev-row" data-cat="transition">
-        <td class="mono muted nowrap">17:41:28.298</td>
-        <td class="nowrap"><span class="ev-name ev-transition">item.transition</span></td>
-        <td class="mono nowrap">demo-a-0002</td>
-        <td><span class="muted">PROVEN_FAILING</span> → <strong>FIXING</strong> · <span class="muted">demo.surgeon.start</span></td>
-      </tr>
-
-      <tr class="ev-row" data-cat="tirion">
-        <td class="mono muted nowrap">17:41:28.302</td>
-        <td class="nowrap"><span class="ev-name ev-tirion">tirion.call</span></td>
-        <td class="mono nowrap">demo-a-0002</td>
-        <td></td>
-      </tr>
-
-      <tr class="ev-row" data-cat="transition">
-        <td class="mono muted nowrap">17:41:28.386</td>
-        <td class="nowrap"><span class="ev-name ev-transition">item.transition</span></td>
-        <td class="mono nowrap">demo-a-0002</td>
-        <td><span class="muted">FIXING</span> → <strong>GATED</strong></td>
-      </tr>
-
-      <tr class="ev-row" data-cat="transition">
-        <td class="mono muted nowrap">17:41:28.391</td>
-        <td class="nowrap"><span class="ev-name ev-transition">item.transition</span></td>
-        <td class="mono nowrap">demo-a-0002</td>
-        <td><span class="muted">GATED</span> → <strong>PR_OPENED</strong> · <span class="muted">demo.pr_skipped</span></td>
-      </tr>
-
-      <tr class="ev-row" data-cat="transition">
-        <td class="mono muted nowrap">17:41:28.419</td>
-        <td class="nowrap"><span class="ev-name ev-transition">item.transition</span></td>
-        <td class="mono nowrap">demo-a2-0003</td>
-        <td><span class="muted">QUEUED</span> → <strong>PARKED_NEEDS_USER</strong> · <span class="muted">demo.autopsy.sonar</span></td>
-      </tr>
-
-      <tr class="ev-row" data-cat="transition">
-        <td class="mono muted nowrap">17:41:28.453</td>
-        <td class="nowrap"><span class="ev-name ev-transition">item.transition</span></td>
-        <td class="mono nowrap">demo-c-0004</td>
-        <td><span class="muted">QUEUED</span> → <strong>STRIPPED</strong> · <span class="muted">demo.autopsy.strip</span></td>
-      </tr>
-
-      <tr class="ev-row" data-cat="transition">
-        <td class="mono muted nowrap">17:41:28.458</td>
-        <td class="nowrap"><span class="ev-name ev-transition">item.transition</span></td>
-        <td class="mono nowrap">demo-c-0004</td>
-        <td><span class="muted">STRIPPED</span> → <strong>PROVEN_CLEAN</strong> · <span class="muted">demo.autopsy.check</span></td>
-      </tr>
-
-      <tr class="ev-row" data-cat="shift">
-        <td class="mono muted nowrap">17:41:28.468</td>
-        <td class="nowrap"><span class="ev-name ev-shift">shift.drain</span></td>
-        <td class="mono nowrap">—</td>
-        <td><span class="muted">queue_exhausted</span></td>
-      </tr>
-
-      <tr class="ev-row" data-cat="shift">
-        <td class="mono muted nowrap">17:41:28.471</td>
-        <td class="nowrap"><span class="ev-name ev-shift">shift.end</span></td>
-        <td class="mono nowrap">—</td>
-        <td><span class="muted">queue_exhausted</span></td>
+      <tr>
+        <td><code class="mono-strong">demo-c-0004</code></td>
+        <td><span class="chip">C</span></td>
+        <td><code>test/sample.test.js:4</code></td>
+        <td><span class="chip chip-muted">TEST_SKIP</span> <code class="muted-code">test.skip(&#39;adds numbers deterministically&#39;, () =&gt; {</code></td>
       </tr></tbody>
-      </table>
-    </div>
-  </section>
+          </table>
+        </div>
+        <h3 class="sec-title-sm">Kept Justified (0)</h3>
+        <p class="muted-p">No justified suppressions skipped.</p>
+      </section>
 
-  <footer>
-    <span>Generated from verified ledger only · No external assets</span>
-    <span>2026-12-21T17:41:28.520Z</span>
-  </footer>
+      <section class="view" id="view-exceptions" data-label="Exceptions">
+        <div class="view-head">
+          <div>
+            <h2 class="view-title">Exceptions &amp; Not Done</h2>
+            <div class="view-sub">Honest accounting of timeouts, retries, quota pauses, dead letters, and anything left unfinished.</div>
+          </div>
+        </div>
+        <div class="stat-strip-6">
+          <div class="mini-stat"><div class="n">0</div><div class="l">Timeouts</div></div>
+          <div class="mini-stat"><div class="n">0</div><div class="l">Exit-75 retries</div></div>
+          <div class="mini-stat"><div class="n">0</div><div class="l">Quota pauses</div></div>
+          <div class="mini-stat"><div class="n">0</div><div class="l">Unstable flakes</div></div>
+          <div class="mini-stat"><div class="n">0</div><div class="l">Unfinished</div></div>
+          <div class="mini-stat"><div class="n">0</div><div class="l">Runtime errors</div></div>
+        </div>
+        <div class="empty-card"><div class="empty-title">No dead letters</div><p>Every attempted item either resolved, was cleanly removed, or parked explicitly for your review.</p></div>
+      </section>
+
+      <section class="view" id="view-security" data-label="Security & Proof">
+        <div class="view-head">
+          <div>
+            <h2 class="view-title">Sentinel Security Ledger</h2>
+            <div class="view-sub">Deterministic guard checks run before any receipt is sealed or draft PR is opened.</div>
+          </div>
+        </div>
+        <div class="kpi-grid">
+          <div class="kpi"><div class="kpi-label">Receipt Integrity</div><div class="kpi-val ok">100%</div><div class="kpi-sub">1 valid · 0 invalid</div><div class="meter"><span style="width:100%"></span></div></div>
+          <div class="kpi"><div class="kpi-label">Anti-Cheat Blocks</div><div class="kpi-val">0</div><div class="kpi-sub">silencers / deleted asserts</div></div>
+          <div class="kpi"><div class="kpi-label">Protected Paths</div><div class="kpi-val">0</div><div class="kpi-sub">configs / env / locks</div></div>
+          <div class="kpi"><div class="kpi-label">Secrets &amp; Redactions</div><div class="kpi-val">0 / 0</div><div class="kpi-sub">blocked / redacted</div></div>
+        </div>
+        <div class="note-box"><strong>Honest confinement disclosure:</strong> On Windows (win32), Omega LocalSandbox does not enforce OS-level network or filesystem confinement. Grave Shift enforces inheritEnv:false, fail-on-ask, tirion secrets scan, protected-path deny lists, regex redaction, anti-cheat diff guards, and draft PRs only. Use WSL2 (Linux) or Docker for OS-level isolation.</div>
+      </section>
+
+      <section class="view" id="view-timeline" data-label="Event Timeline">
+        <div class="view-head">
+          <div>
+            <h2 class="view-title">Event Timeline</h2>
+            <div class="view-sub">Raw ledger source: <code>runs/demo-2026-12-21T17-41-15.jsonl</code> (21 events)</div>
+          </div>
+        </div>
+        <div class="toolbar">
+          <div class="filter-tabs" id="ev-tabs">
+            <button type="button" class="active" data-ev-cat="ALL">All</button>
+            <button type="button" data-ev-cat="transition">Transitions</button>
+            <button type="button" data-ev-cat="tirion">Tirion</button>
+            <button type="button" data-ev-cat="guard">Guard</button>
+            <button type="button" data-ev-cat="shift">Shift</button>
+          </div>
+        </div>
+        <div class="table-card">
+          <table class="tbl" id="ev-table">
+            <thead><tr><th>UTC Time</th><th>Event</th><th>Item</th><th>Detail</th></tr></thead>
+            <tbody><tr class="ev-row" data-cat="shift"><td class="mono muted nowrap">17:41:21.253</td><td class="nowrap"><span class="ev-dot ev-shift"></span><code class="ev-code">shift.start</code></td><td class="mono nowrap">—</td><td></td></tr>
+<tr class="ev-row" data-cat="transition"><td class="mono muted nowrap">17:41:21.297</td><td class="nowrap"><span class="ev-dot ev-transition"></span><code class="ev-code">item.transition</code></td><td class="mono nowrap">demo-a-0001</td><td><span class="muted-code">∅</span> → <strong>QUEUED</strong> · <span class="muted">scout</span></td></tr>
+<tr class="ev-row" data-cat="transition"><td class="mono muted nowrap">17:41:21.308</td><td class="nowrap"><span class="ev-dot ev-transition"></span><code class="ev-code">item.transition</code></td><td class="mono nowrap">demo-a-0002</td><td><span class="muted-code">∅</span> → <strong>QUEUED</strong> · <span class="muted">scout</span></td></tr>
+<tr class="ev-row" data-cat="transition"><td class="mono muted nowrap">17:41:21.320</td><td class="nowrap"><span class="ev-dot ev-transition"></span><code class="ev-code">item.transition</code></td><td class="mono nowrap">demo-a2-0003</td><td><span class="muted-code">∅</span> → <strong>QUEUED</strong> · <span class="muted">scout</span></td></tr>
+<tr class="ev-row" data-cat="transition"><td class="mono muted nowrap">17:41:21.330</td><td class="nowrap"><span class="ev-dot ev-transition"></span><code class="ev-code">item.transition</code></td><td class="mono nowrap">demo-c-0004</td><td><span class="muted-code">∅</span> → <strong>QUEUED</strong> · <span class="muted">scout</span></td></tr>
+<tr class="ev-row" data-cat="transition"><td class="mono muted nowrap">17:41:21.341</td><td class="nowrap"><span class="ev-dot ev-transition"></span><code class="ev-code">item.transition</code></td><td class="mono nowrap">demo-a-0005</td><td><span class="muted-code">∅</span> → <strong>QUEUED</strong> · <span class="muted">scout</span></td></tr>
+<tr class="ev-row" data-cat="transition"><td class="mono muted nowrap">17:41:21.348</td><td class="nowrap"><span class="ev-dot ev-transition"></span><code class="ev-code">item.transition</code></td><td class="mono nowrap">demo-a-0005</td><td><span class="muted-code">QUEUED</span> → <strong>KEPT_JUSTIFIED</strong> · <span class="muted">scout.justified</span></td></tr>
+<tr class="ev-row" data-cat="transition"><td class="mono muted nowrap">17:41:21.389</td><td class="nowrap"><span class="ev-dot ev-transition"></span><code class="ev-code">item.transition</code></td><td class="mono nowrap">demo-a-0001</td><td><span class="muted-code">QUEUED</span> → <strong>STRIPPED</strong> · <span class="muted">demo.autopsy.strip</span></td></tr>
+<tr class="ev-row" data-cat="transition"><td class="mono muted nowrap">17:41:21.538</td><td class="nowrap"><span class="ev-dot ev-transition"></span><code class="ev-code">item.transition</code></td><td class="mono nowrap">demo-a-0001</td><td><span class="muted-code">STRIPPED</span> → <strong>PROVEN_CLEAN</strong> · <span class="muted">demo.autopsy.check</span></td></tr>
+<tr class="ev-row" data-cat="transition"><td class="mono muted nowrap">17:41:21.627</td><td class="nowrap"><span class="ev-dot ev-transition"></span><code class="ev-code">item.transition</code></td><td class="mono nowrap">demo-a-0002</td><td><span class="muted-code">QUEUED</span> → <strong>STRIPPED</strong> · <span class="muted">demo.autopsy.strip</span></td></tr>
+<tr class="ev-row" data-cat="transition"><td class="mono muted nowrap">17:41:21.783</td><td class="nowrap"><span class="ev-dot ev-transition"></span><code class="ev-code">item.transition</code></td><td class="mono nowrap">demo-a-0002</td><td><span class="muted-code">STRIPPED</span> → <strong>PROVEN_FAILING</strong> · <span class="muted">demo.autopsy.check</span></td></tr>
+<tr class="resume-row"><td colspan="4">Checkpoint restored after restart — continuing without repeating completed items</td></tr><tr class="ev-row" data-cat="shift"><td class="mono muted nowrap">17:41:28.284</td><td class="nowrap"><span class="ev-dot ev-shift"></span><code class="ev-code">shift.resume</code></td><td class="mono nowrap">—</td><td></td></tr>
+<tr class="ev-row" data-cat="transition"><td class="mono muted nowrap">17:41:28.298</td><td class="nowrap"><span class="ev-dot ev-transition"></span><code class="ev-code">item.transition</code></td><td class="mono nowrap">demo-a-0002</td><td><span class="muted-code">PROVEN_FAILING</span> → <strong>FIXING</strong> · <span class="muted">demo.surgeon.start</span></td></tr>
+<tr class="ev-row" data-cat="tirion"><td class="mono muted nowrap">17:41:28.302</td><td class="nowrap"><span class="ev-dot ev-tirion"></span><code class="ev-code">tirion.call</code></td><td class="mono nowrap">demo-a-0002</td><td></td></tr>
+<tr class="ev-row" data-cat="transition"><td class="mono muted nowrap">17:41:28.386</td><td class="nowrap"><span class="ev-dot ev-transition"></span><code class="ev-code">item.transition</code></td><td class="mono nowrap">demo-a-0002</td><td><span class="muted-code">FIXING</span> → <strong>GATED</strong></td></tr>
+<tr class="ev-row" data-cat="transition"><td class="mono muted nowrap">17:41:28.391</td><td class="nowrap"><span class="ev-dot ev-transition"></span><code class="ev-code">item.transition</code></td><td class="mono nowrap">demo-a-0002</td><td><span class="muted-code">GATED</span> → <strong>PR_OPENED</strong> · <span class="muted">demo.pr_skipped</span></td></tr>
+<tr class="ev-row" data-cat="transition"><td class="mono muted nowrap">17:41:28.419</td><td class="nowrap"><span class="ev-dot ev-transition"></span><code class="ev-code">item.transition</code></td><td class="mono nowrap">demo-a2-0003</td><td><span class="muted-code">QUEUED</span> → <strong>PARKED_NEEDS_USER</strong> · <span class="muted">demo.autopsy.sonar</span></td></tr>
+<tr class="ev-row" data-cat="transition"><td class="mono muted nowrap">17:41:28.453</td><td class="nowrap"><span class="ev-dot ev-transition"></span><code class="ev-code">item.transition</code></td><td class="mono nowrap">demo-c-0004</td><td><span class="muted-code">QUEUED</span> → <strong>STRIPPED</strong> · <span class="muted">demo.autopsy.strip</span></td></tr>
+<tr class="ev-row" data-cat="transition"><td class="mono muted nowrap">17:41:28.458</td><td class="nowrap"><span class="ev-dot ev-transition"></span><code class="ev-code">item.transition</code></td><td class="mono nowrap">demo-c-0004</td><td><span class="muted-code">STRIPPED</span> → <strong>PROVEN_CLEAN</strong> · <span class="muted">demo.autopsy.check</span></td></tr>
+<tr class="ev-row" data-cat="shift"><td class="mono muted nowrap">17:41:28.468</td><td class="nowrap"><span class="ev-dot ev-shift"></span><code class="ev-code">shift.drain</code></td><td class="mono nowrap">—</td><td><span class="muted">queue_exhausted</span></td></tr>
+<tr class="ev-row" data-cat="shift"><td class="mono muted nowrap">17:41:28.471</td><td class="nowrap"><span class="ev-dot ev-shift"></span><code class="ev-code">shift.end</code></td><td class="mono nowrap">—</td><td><span class="muted">queue_exhausted</span></td></tr></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
 </div>
+
+<script id="gs-data" type="application/json">{"shiftId":"demo-2026-12-21T17-41-15","mode":"demo","fixes":[{"id":"demo-a-0002","lane":"A","file":"src/failing.js","line":1,"kind":"ESLINT_DISABLE","risk":"MEDIUM","status":"PR_OPENED","raw":"// eslint-disable-next-line no-var","beforeError":"src\\failing.js:1: error no-var: Unexpected var, use let or const instead.","diffStat":"1 file changed, 1 insertion(+), 1 deletion(-)","receiptSha256":"08da015d5dd3e4a166ad562461c7f8fe8b0b182c5c191fbb2f363a09e17d25e9","receiptVerified":true,"prNumber":null,"prUrl":null,"sessionId":"demo-fixture-0","model":"fixture-patch","durationMs":5,"flakeRuns":null}],"needsUser":[{"id":"inbox-demo-a2-0003-1","itemId":"demo-a2-0003","reason":"sonar_proof_unavailable","risk":"MEDIUM","file":"src/sonar.js","line":1,"snippetRedacted":"// NOSONAR","suggestedAction":"","status":"OPEN"}]}</script>
 <script>
 (() => {
+  const data = JSON.parse(document.getElementById('gs-data').textContent || '{}');
   const root = document.documentElement;
-  const themeBtn = document.getElementById('theme-toggle');
-  if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
-    root.setAttribute('data-theme', 'dark');
-  }
-  if (themeBtn) {
-    themeBtn.addEventListener('click', () => {
-      root.setAttribute('data-theme', root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
-    });
-  }
+  const esc = (v) => String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 
-  let activeLane = 'ALL';
-  let searchText = '';
-  function applyFixFilters() {
-    document.querySelectorAll('#fixes-table tbody tr.fix-row').forEach((row) => {
-      const matchLane = activeLane === 'ALL' || row.getAttribute('data-lane') === activeLane;
-      const matchSearch = !searchText || (row.getAttribute('data-search') || '').includes(searchText);
-      const show = matchLane && matchSearch;
-      row.style.display = show ? '' : 'none';
-      const detail = row.nextElementSibling;
-      if (detail && detail.classList.contains('detail-row') && !show) {
-        detail.hidden = true;
+  const themeKey = 'gs-report-theme';
+  try {
+    const saved = localStorage.getItem(themeKey);
+    if (saved === 'dark' || saved === 'light') root.setAttribute('data-theme', saved);
+    else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) root.setAttribute('data-theme', 'dark');
+  } catch (err) { console.debug('theme read skipped', err); }
+
+  document.getElementById('theme-btn').addEventListener('click', () => {
+    const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem(themeKey, next); } catch (err) { console.debug('theme write skipped', err); }
+  });
+
+  const viewOrder = ['overview','permission','fixes','clean','exceptions','security','timeline'];
+  function switchView(id) {
+    document.querySelectorAll('.view').forEach((v) => v.classList.remove('active'));
+    document.querySelectorAll('.nav-btn').forEach((b) => b.classList.remove('active'));
+    const sec = document.getElementById('view-' + id);
+    const btn = document.querySelector('.nav-btn[data-view="' + id + '"]');
+    if (sec) sec.classList.add('active');
+    if (btn) btn.classList.add('active');
+    const crumb = document.getElementById('crumb-view');
+    if (crumb && sec) crumb.textContent = sec.getAttribute('data-label') || id;
+  }
+  document.querySelectorAll('.nav-btn[data-view]').forEach((b) => b.addEventListener('click', () => switchView(b.getAttribute('data-view'))));
+  document.querySelectorAll('[data-jump]').forEach((b) => b.addEventListener('click', () => switchView(b.getAttribute('data-jump'))));
+
+  const triageKey = 'gs-triage-' + (data.shiftId || 'shift');
+  let decisions = {};
+  try { decisions = JSON.parse(localStorage.getItem(triageKey) || '{}'); } catch (err) { decisions = {}; console.debug('triage read skipped', err); }
+
+  function renderTriage() {
+    let reviewed = 0;
+    document.querySelectorAll('.perm-card').forEach((card) => {
+      const id = card.getAttribute('data-item-id');
+      const d = decisions[id] || 'pending';
+      if (d !== 'pending') reviewed++;
+      card.setAttribute('data-decision', d);
+      card.querySelectorAll('.triage-btn').forEach((btn) => btn.classList.toggle('active', btn.getAttribute('data-triage') === d));
+    });
+    const sum = document.getElementById('triage-summary');
+    if (sum) sum.textContent = reviewed + ' reviewed';
+  }
+  document.querySelectorAll('.triage-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const id = btn.getAttribute('data-id');
+      decisions[id] = btn.getAttribute('data-triage');
+      try { localStorage.setItem(triageKey, JSON.stringify(decisions)); } catch (err) { console.debug('triage write skipped', err); }
+      renderTriage();
+    });
+  });
+  renderTriage();
+
+  const exportBtn = document.getElementById('export-triage');
+  if (exportBtn) {
+    exportBtn.addEventListener('click', () => {
+      const lines = (data.needsUser || []).map((n) => '[' + (decisions[n.itemId] || 'pending').toUpperCase() + '] ' + n.itemId + ' (' + n.reason + ') ' + n.file + (n.line ? ':' + n.line : ''));
+      const text = 'Grave Shift Review — ' + (data.shiftId || '') + '\n' + (lines.join('\n') || '(no items)');
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(text).then(() => {
+          exportBtn.textContent = 'Copied!';
+          setTimeout(() => { exportBtn.textContent = 'Copy Decision Summary'; }, 1400);
+        }).catch((err) => { console.debug('copy failed', err); });
       }
     });
   }
-  document.querySelectorAll('#lane-filters button').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('#lane-filters button').forEach((b) => b.classList.remove('active'));
-      btn.classList.add('active');
-      activeLane = btn.getAttribute('data-filter') || 'ALL';
-      applyFixFilters();
-    });
-  });
-  const searchEl = document.getElementById('fix-search');
-  if (searchEl) {
-    searchEl.addEventListener('input', (ev) => {
-      searchText = String(ev.target.value || '').trim().toLowerCase();
-      applyFixFilters();
+
+  function renderInspector(idx) {
+    const f = (data.fixes || [])[idx];
+    const el = document.getElementById('fix-inspector');
+    if (!f || !el) return;
+    document.querySelectorAll('.master-row').forEach((r) => r.classList.toggle('selected', Number(r.getAttribute('data-fix-idx')) === idx));
+    const outcome = f.prUrl ? '<a href="' + esc(f.prUrl) + '" rel="noopener noreferrer">Draft PR #' + esc(f.prNumber || '') + '</a>' : (data.mode === 'demo' ? 'Gated (offline demo)' : esc(f.status));
+    el.innerHTML =
+      '<div class="insp-head"><div><div class="insp-kicker">Receipt Inspector</div><h3 class="insp-title">' + esc(f.id) + '</h3><div class="insp-sub"><code>' + esc(f.file) + (f.line ? ':' + esc(f.line) : '') + '</code></div></div><span class="pill ' + (f.receiptVerified ? 'pill-ok' : 'pill-bad') + '">' + (f.receiptVerified ? 'verified' : 'invalid') + '</span></div>' +
+      '<div class="insp-kv"><div><span class="kv-k">Outcome</span><span class="kv-v">' + outcome + '</span></div><div><span class="kv-k">Diff Stat</span><span class="kv-v">' + esc(f.diffStat || 'n/a') + '</span></div><div><span class="kv-k">Writer Model</span><span class="kv-v"><code>' + esc(f.model || 'n/a') + '</code></span></div><div><span class="kv-k">Session</span><span class="kv-v"><code>' + esc(f.sessionId || 'n/a') + '</code></span></div></div>' +
+      '<div class="insp-block"><div class="kv-k">Silencer Removed</div><pre class="code-snip">' + esc(f.raw || f.kind) + '</pre></div>' +
+      '<div class="insp-block"><div class="kv-k">Before Check &amp; Error</div><pre class="code-snip">' + esc((f.beforeCmd ? f.beforeCmd + '\n' : '') + (f.beforeError || 'No error captured')) + '</pre></div>' +
+      '<div class="insp-block"><div class="kv-k">After Check</div><pre class="code-snip">' + esc((f.afterCmd || 'Passed verification') + (f.flakeRuns ? ' (' + f.flakeRuns.passes + '/' + f.flakeRuns.total + ' flake runs passed)' : '')) + '</pre></div>' +
+      '<div class="insp-block"><div class="kv-k">Receipt SHA-256</div><pre class="code-snip">' + esc(f.receiptSha256 || 'n/a') + '</pre></div>';
+  }
+  document.querySelectorAll('.master-row').forEach((r) => r.addEventListener('click', () => renderInspector(Number(r.getAttribute('data-fix-idx')))));
+
+  let activeLane = 'ALL';
+  let query = '';
+  function applyFixFilters() {
+    document.querySelectorAll('.master-row').forEach((r) => {
+      const okLane = activeLane === 'ALL' || r.getAttribute('data-lane') === activeLane;
+      const okQ = !query || (r.getAttribute('data-search') || '').includes(query);
+      r.style.display = okLane && okQ ? '' : 'none';
     });
   }
+  document.querySelectorAll('#fix-lane-tabs button').forEach((b) => b.addEventListener('click', () => {
+    document.querySelectorAll('#fix-lane-tabs button').forEach((x) => x.classList.remove('active'));
+    b.classList.add('active');
+    activeLane = b.getAttribute('data-lane-filter');
+    applyFixFilters();
+  }));
+  const searchEl = document.getElementById('fix-search');
+  if (searchEl) searchEl.addEventListener('input', (e) => { query = String(e.target.value || '').toLowerCase(); applyFixFilters(); });
 
-  document.querySelectorAll('#ev-filters button').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('#ev-filters button').forEach((b) => b.classList.remove('active'));
-      btn.classList.add('active');
-      const cat = btn.getAttribute('data-ev') || 'ALL';
-      document.querySelectorAll('#ev-table tbody tr.ev-row').forEach((row) => {
-        row.style.display = (cat === 'ALL' || row.getAttribute('data-cat') === cat) ? '' : 'none';
-      });
-    });
-  });
+  document.querySelectorAll('#ev-tabs button').forEach((b) => b.addEventListener('click', () => {
+    document.querySelectorAll('#ev-tabs button').forEach((x) => x.classList.remove('active'));
+    b.classList.add('active');
+    const cat = b.getAttribute('data-ev-cat');
+    document.querySelectorAll('#ev-table tbody tr.ev-row').forEach((r) => { r.style.display = (cat === 'ALL' || r.getAttribute('data-cat') === cat) ? '' : 'none'; });
+  }));
 
-  document.querySelectorAll('[data-toggle]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const target = document.getElementById(btn.getAttribute('data-toggle'));
-      if (!target) return;
-      const open = target.hidden;
-      target.hidden = !open;
-      btn.setAttribute('aria-expanded', String(open));
-      btn.textContent = open ? '−' : '+';
-    });
-  });
+  document.querySelectorAll('.copy-btn').forEach((btn) => btn.addEventListener('click', () => {
+    if (!navigator.clipboard) return;
+    navigator.clipboard.writeText(btn.getAttribute('data-copy') || '').then(() => {
+      const orig = btn.textContent;
+      btn.textContent = 'Copied';
+      setTimeout(() => { btn.textContent = orig; }, 1200);
+    }).catch((err) => { console.debug('copy failed', err); });
+  }));
 
-  document.querySelectorAll('.copy-btn').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const val = btn.getAttribute('data-copy') || '';
-      if (!navigator.clipboard) return;
-      navigator.clipboard.writeText(val).then(() => {
-        const orig = btn.textContent;
-        btn.textContent = 'copied';
-        setTimeout(() => { btn.textContent = orig; }, 1200);
-      }).catch((clipErr) => { console.debug('clipboard unavailable', clipErr); });
-    });
+  document.addEventListener('keydown', (e) => {
+    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+    const n = Number(e.key);
+    if (n >= 1 && n <= viewOrder.length) { switchView(viewOrder[n - 1]); return; }
+    if ((e.key === 'j' || e.key === 'k') && document.getElementById('view-fixes').classList.contains('active')) {
+      const visible = Array.from(document.querySelectorAll('.master-row')).filter((r) => r.style.display !== 'none');
+      if (visible.length === 0) return;
+      const cur = visible.findIndex((r) => r.classList.contains('selected'));
+      const next = e.key === 'j' ? Math.min(visible.length - 1, cur + 1) : Math.max(0, cur - 1);
+      renderInspector(Number(visible[next].getAttribute('data-fix-idx')));
+    }
   });
 })();
 </script>
