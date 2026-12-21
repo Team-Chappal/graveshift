@@ -1,19 +1,7 @@
 {
-  "target": {
-    "dir": "../graveshift-target",
-    "baseBranch": "main"
-  },
-  "shift": {
-    "hours": 6.5,
-    "minHours": 6,
-    "heartbeatMinutes": 5,
-    "idPrefix": "gs"
-  },
-  "lanes": {
-    "A": true,
-    "B": true,
-    "C": true
-  },
+  "target": { "dir": "../graveshift-target", "baseBranch": "main" },
+  "shift": { "hours": 6.5, "minHours": 6, "heartbeatMinutes": 5, "idPrefix": "gs" },
+  "lanes": { "A": true, "B": true, "C": true },
   "limits": {
     "maxConcurrentWriters": 1,
     "maxAttemptsPerItem": 2,
@@ -23,29 +11,18 @@
     "maxShiftCostUsd": 0.05
   },
   "modelLanes": [
-    "google/gemini-3.5-flash",
-    "google/gemini-3.5-flash-lite",
-    "openrouter/nvidia/nemotron-3.5-lightning:free",
-    "groq/openai/gpt-oss-120b"
+    { "name": "gemini-3.5-flash", "profile": "google", "model": "gemini-3.5-flash" },
+    { "name": "gemini-3.5-flash-lite", "profile": "google", "model": "gemini-3.5-flash-lite" },
+    { "name": "nemotron-lightning", "profile": "openrouter", "model": "nvidia/nemotron-3.5-lightning:free" },
+    { "name": "groq-oss-120b", "profile": "groq", "model": "openai/gpt-oss-120b" }
   ],
-  "sonar": {
-    "hostUrl": "https://sonarcloud.io",
-    "organization": "team-chappal",
-    "projectKey": "Team-Chappal_graveshift"
-  },
+  "sonar": { "hostUrl": "https://sonarcloud.io", "organization": "team-chappal", "projectKey": "Team-Chappal_graveshift" },
   "guard": {
     "protectedPaths": [
-      ".env",
-      ".env.*",
-      "package.json",
-      "package-lock.json",
-      ".git/**",
-      ".tirion/**",
-      "graveshift.config.json",
-      "sonar-project.properties"
+      ".env*", "**/*.pem", "**/*.key", "**/id_rsa*", "**/credentials*",
+      ".github/workflows/**", "sonar-project.properties", "eslint.config.*",
+      "tsconfig*.json", "package.json", "package-lock.json", "pnpm-lock.yaml", "yarn.lock"
     ]
   },
-  "report": {
-    "title": "Grave Shift — Morning Report"
-  }
+  "report": { "title": "Grave Shift — Morning Report" }
 }

@@ -8,7 +8,7 @@ dist/
 state/shift-state.json
 state/quota.json
 state/approval-inbox.jsonl
-state/*.tmp
+state/*.tmp*
 state/*.lock
 !state/.gitkeep
 !state/receipts/
