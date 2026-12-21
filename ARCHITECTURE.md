@@ -173,7 +173,7 @@ graveshift/
 
 **Env vars (names only):** `GEMINI_API_KEY`, `GROQ_API_KEY`, optional `OPENROUTER_API_KEY`, `SONAR_TOKEN`, `TIRION_BIN`, `TIRION_SETTINGS_PATH`, `GRAVESHIFT_CONFIG`, `GRAVESHIFT_TARGET_DIR`, `GRAVESHIFT_MODE` (`live` | `demo`). No secret values in config, logs, receipts, PR bodies, or reports.
 
-**Config guard:** `modelLanes` must only reference the free profiles above; any lane whose profile is `fortytwo` or whose model is not in the free allow-list fails validation. Lanes whose provider profile is unconfigured (e.g. no `GROQ_API_KEY`) are skipped at startup and logged. `maxShiftCostUsd` is a **5-cent hard ceiling**, not expected spend — every lane is free and reports `$0`; a misrouted paid call stops the shift immediately.
+**Config guard:** `modelLanes` must only reference the free profiles above; any lane whose profile is `fortytwo` or whose model is not in the free allow-list fails validation. Lanes whose provider profile is unconfigured (e.g. no `GROQ_API_KEY`) are skipped at startup and logged. `maxShiftCostUsd` is a **5-cent hard ceiling**, not expected spend — every lane is free and reports `$0` spent. Any positive provider-reported charge counts against the cap and stops the shift immediately; reference list-price estimates for free lanes are recorded in `usage` for transparency but never counted as spend.
 
 ### 3.4 State, events, receipts, inbox, quota
 
@@ -421,7 +421,7 @@ Keep logs strictly separated and labeled (`mode: "live"` vs `mode: "demo"`). The
    tirion --prompt "Reply with ok" --format result-json --prompt-permission-mode fail-on-ask --timeout 60 --build-provider-profile google --build-base-model gemini-3.5-flash
    ```
 2. Omega `CommandSubagentRunner` + `inheritEnv: false` test: `tirion.exe` runs with only the explicit path env vars + `GEMINI_API_KEY`; unrelated parent secrets are invisible.
-3. Inspect installed `@future-agi/omega-{core,sdk,memory}` v1.8.3 exports before importing any recipe symbol.
+3. Inspect installed `@future-agi/omega-{core,sdk,memory}` exports before importing any recipe symbol (the `^1.8.3` range resolved to 1.9.0 on 2026-12-21; the Omega CLI is 1.8.3).
 4. `git config core.longpaths true`; verify worktree `node_modules` junction works.
 5. SonarQube Cloud: import `Team-Chappal/graveshift`, confirm OSS vs Free plan, green default gate on `main`.
 6. Free lane check: Groq key (if added) returns a valid completion; OpenRouter free model responds; no lane can select a paid model.

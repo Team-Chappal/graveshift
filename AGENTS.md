@@ -20,7 +20,7 @@ The local checkout folder is `C:\Rishabh\Hackathons\nightshift` (historical name
 - **Verify Day-1 assumptions before building the full crew:**
   1. Confirm Tirion has a configured provider (`tirion doctor`) and a headless `--prompt` run works on a free lane.
   2. Test `CommandSubagentRunner` launching `tirion --prompt` with `inheritEnv: false` plus explicit non-secret Windows path env vars (`LOCALAPPDATA`, `APPDATA`, `USERPROFILE`, `SYSTEMROOT`, `TIRION_SETTINGS_PATH`).
-  3. Confirm installed `@future-agi/omega-*` v1.8.3 export names before importing them.
+  3. Confirm installed `@future-agi/omega-*` export names before importing them (package range `^1.8.3` resolves to **1.9.0** at time of build; Omega CLI is 1.8.3).
   4. Confirm `tirion worktree add --json` returns a usable path/branch and the `node_modules` junction works.
 - **No false security claims:** On Windows, Omega's `LocalSandbox` does **not** enforce OS network/filesystem confinement. Rely on `inheritEnv: false`, `fail-on-ask`, `tirion secrets scan`, explicit path allowlists, and `git diff` guards — and document Windows limits honestly (WSL2/Docker for OS-level confinement).
 - **SonarQube & quality hygiene:** Keep `main` passing the default SonarQube Cloud quality gate. Never weaken rules or add `sonar.exclusions` on `src/`. Never introduce `NOSONAR`, `eslint-disable`, `@ts-ignore`, `@ts-nocheck`, `as any`, or `.skip` in our own code.
@@ -28,6 +28,7 @@ The local checkout folder is `C:\Rishabh\Hackathons\nightshift` (historical name
 - **Atomic checkpoints:** Persist every item state transition via temp-file + rename so killing the process mid-step resumes without repeating finished work. Keep `runs/` and `reports/` committed-friendly (no secrets inside).
 - **Judge reproducibility:** Provide a zero-external-token `npm run demo:resume` target (clearly separated from the 6-hour real OSS-fork run).
 - **Plan first, keep diffs clean:** Show the plan and confirm before large refactors or installing extra dependencies. Run tests and verify after every change. Commit at each milestone with the Tirion session id in the message.
+- **Test command in headless sessions:** run `node --test test/` (not `npm test`). Under `--prompt-permission-mode fail-on-ask`, `npm test` is denied as a runner handed code, while `node --test test/` is allowed. When orchestrating a headless Tirion build session, tell it not to commit; the orchestrator verifies and commits.
 - **Do not touch `docs/raw/` or `notes/SETUP_STATUS.md`** (`docs/raw/` and the extraction script are now gitignored; keep them local only).
 
 ## Build order
