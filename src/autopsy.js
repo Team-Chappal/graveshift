@@ -1,0 +1,875 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { spawn } from 'node:child_process';
+import { redact } from './state.js';
+import { maskSource } from './scout.js';
+import { worktreeAdd } from './tirion.js';
+
+export class AutopsyError extends Error {
+  constructor(message) {
+    super(message);
+    this.name = 'AutopsyError';
+  }
+}
+
+export function stripSilencer(source, { line, kind } = {}) {
+  if (typeof source !== 'string') {
+    throw new AutopsyError('source must be a string');
+  }
+  const lines = source.split(/\r?\n/);
+  const lineIdx = Number(line) - 1;
+  if (!Number.isInteger(lineIdx) || lineIdx < 0 || lineIdx >= lines.length) {
+    throw new AutopsyError(`Invalid line number: ${line}`);
+  }
+  const originalLine = lines[lineIdx];
+  const eol = source.includes('\r\n') ? '\r\n' : '\n';
+
+  if (kind === 'HOLLOW_TEST') {
+    return { text: source, changed: false, removed: null };
+  }
+
+  const masked = maskSource(source);
+  const codeLine = masked.code.split(/\r?\n/)[lineIdx];
+  const commentLine = masked.comment.split(/\r?\n/)[lineIdx];
+
+  if (['ESLINT_DISABLE', 'NOSONAR', 'TS_IGNORE', 'TS_NOCHECK', 'TS_EXPECT_ERROR'].includes(kind)) {
+    const patterns = {
+      ESLINT_DISABLE: /(?:\/\/|\/\*)\s*eslint-disable(?:-next-line|-line)?\b/,
+      NOSONAR: /\bNOSONAR\b/,
+      TS_IGNORE: /(?:\/\/|\/\*)\s*@ts-ignore\b/,
+      TS_NOCHECK: /(?:\/\/|\/\*)\s*@ts-nocheck\b/,
+      TS_EXPECT_ERROR: /(?:\/\/|\/\*)\s*@ts-expect-error\b/
+    };
+    const pat = patterns[kind];
+    if (!pat || !pat.test(commentLine)) {
+      throw new AutopsyError(`Silencer ${kind} not found in comment on line ${line}`);
+    }
+
+    if (commentLine.includes('/*') && !commentLine.includes('*/') && !commentLine.trim().startsWith('/*')) {
+      throw new AutopsyError('Unsupported multi-line comment silencer');
+    }
+
+    const trimmed = originalLine.trim();
+    const isOnlyComment = (trimmed.startsWith('//') || trimmed.startsWith('/*')) && (commentLine.trim().length > 0 && commentLine.trim() === originalLine.trim());
+
+    if (isOnlyComment) {
+      lines.splice(lineIdx, 1);
+      let result = lines.join(eol);
+      if (source.includes('\r\n') && !result.includes('\r\n')) {
+        result += '\r\n';
+      }
+      return { text: result, changed: true, removed: commentLine.trim() };
+    } else {
+      const commentStartIdx = Math.min(
+        originalLine.indexOf('//') !== -1 ? originalLine.indexOf('//') : Infinity,
+        originalLine.indexOf('/*') !== -1 ? originalLine.indexOf('/*') : Infinity
+      );
+      if (commentStartIdx !== Infinity) {
+        const removedText = originalLine.slice(commentStartIdx).trim();
+        const codePart = originalLine.slice(0, commentStartIdx).trimEnd();
+        const blockCommentMatch = originalLine.match(/\/\*.*?\*\//);
+        if (blockCommentMatch) {
+          const before = originalLine.slice(0, blockCommentMatch.index).trimEnd();
+          const after = originalLine.slice(blockCommentMatch.index + blockCommentMatch[0].length).trimStart();
+          const combined = [before, after].filter(Boolean).join(' ');
+          lines[lineIdx] = combined;
+        } else {
+          lines[lineIdx] = codePart;
+        }
+        return { text: lines.join(eol), changed: true, removed: removedText };
+      }
+    }
+  }
+
+  if (kind === 'AS_ANY') {
+    const asAnyRegex = /\bas\s+any\b/;
+    if (!asAnyRegex.test(codeLine)) {
+      throw new AutopsyError(`Silencer AS_ANY not found in code on line ${line}`);
+    }
+    const match = codeLine.match(asAnyRegex);
+    const mIdx = match.index;
+    const origMatch = originalLine.slice(mIdx, mIdx + match[0].length);
+
+    let start = mIdx;
+    let end = mIdx + match[0].length;
+    if (start > 0 && /\s/.test(originalLine[start - 1])) {
+      start--;
+    }
+    const updatedLine = originalLine.slice(0, start) + originalLine.slice(end);
+    const cleaned = updatedLine.replace(/\s{2,}/g, ' ');
+    lines[lineIdx] = cleaned;
+    return { text: lines.join(eol), changed: true, removed: origMatch };
+  }
+
+  if (kind === 'TEST_SKIP' || kind === 'TEST_ONLY') {
+    const skipRegex = /(?:(?<![.\w$])(?:it|test|describe|context|suite)\s*\.\s*(?:skip|only)\b|(?<![.\w$])(?:xit|xtest|xdescribe|fit|fdescribe)\b)/;
+    if (!skipRegex.test(codeLine) && !skipRegex.test(originalLine)) {
+      throw new AutopsyError(`Silencer ${kind} not found on line ${line}`);
+    }
+
+    let updated = originalLine;
+    let removedToken = '';
+    if (/xit\b/.test(updated)) {
+      updated = updated.replace(/\bxit\b/, 'it');
+      removedToken = 'xit';
+    } else if (/xtest\b/.test(updated)) {
+      updated = updated.replace(/\bxtest\b/, 'test');
+      removedToken = 'xtest';
+    } else if (/xdescribe\b/.test(updated)) {
+      updated = updated.replace(/\bxdescribe\b/, 'describe');
+      removedToken = 'xdescribe';
+    } else if (/fit\b/.test(updated)) {
+      updated = updated.replace(/\bfit\b/, 'it');
+      removedToken = 'fit';
+    } else if (/fdescribe\b/.test(updated)) {
+      updated = updated.replace(/\bfdescribe\b/, 'describe');
+      removedToken = 'fdescribe';
+    } else if (/\.skip\b/.test(updated)) {
+      updated = updated.replace(/\s*\.\s*skip\b/, '');
+      removedToken = '.skip';
+    } else if (/\.only\b/.test(updated)) {
+      updated = updated.replace(/\s*\.\s*only\b/, '');
+      removedToken = '.only';
+    }
+
+    if (updated === originalLine) {
+      throw new AutopsyError(`Silencer ${kind} not found on line ${line}`);
+    }
+
+    lines[lineIdx] = updated;
+    return { text: lines.join(eol), changed: true, removed: removedToken };
+  }
+
+  throw new AutopsyError(`Unknown or unsupported silencer kind: ${kind}`);
+}
+
+export function detectChecks({ targetDir, file = null, lane = 'C', kind = null } = {}) {
+  if (!targetDir || typeof targetDir !== 'string') {
+    throw new AutopsyError('targetDir is required');
+  }
+  const resolvedTarget = path.resolve(targetDir);
+  const warnings = [];
+  let pkg = {};
+  try {
+    const pkgPath = path.join(resolvedTarget, 'package.json');
+    if (fs.existsSync(pkgPath)) {
+      pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
+    }
+  } catch (err) {
+    warnings.push(`Failed to parse package.json: ${err.message}`);
+  }
+
+  const scripts = pkg.scripts || {};
+  const relFile = file ? file.replace(/\\/g, '/') : null;
+  const isWin = process.platform === 'win32';
+  const npmCmd = isWin ? 'npm.cmd' : 'npm';
+  const npxCmd = isWin ? 'npx.cmd' : 'npx';
+
+  if (lane === 'A') {
+    if (scripts.lint && typeof scripts.lint === 'string' && scripts.lint.trim().length > 0) {
+      return {
+        lane,
+        commands: [{
+          id: 'lint-script',
+          cmd: npmCmd,
+          args: ['run', 'lint', ...(relFile ? ['--', relFile] : [])],
+          source: 'package.json'
+        }],
+        warnings
+      };
+    } else {
+      return {
+        lane,
+        commands: [{
+          id: 'lint-fallback',
+          cmd: npxCmd,
+          args: ['--no-install', 'eslint', ...(relFile ? [relFile] : [])],
+          source: 'fallback'
+        }],
+        warnings
+      };
+    }
+  }
+
+  if (lane === 'B') {
+    const tcScript = scripts.typecheck || scripts['type-check'];
+    if (tcScript && typeof tcScript === 'string') {
+      const name = scripts.typecheck ? 'typecheck' : 'type-check';
+      return {
+        lane,
+        commands: [{
+          id: 'typecheck-script',
+          cmd: npmCmd,
+          args: ['run', name],
+          source: 'package.json'
+        }],
+        warnings
+      };
+    } else {
+      return {
+        lane,
+        commands: [{
+          id: 'typecheck-fallback',
+          cmd: npxCmd,
+          args: ['--no-install', 'tsc', '--noEmit'],
+          source: 'fallback'
+        }],
+        warnings
+      };
+    }
+  }
+
+  if (lane === 'A2') {
+    return { lane, commands: [], warnings };
+  }
+
+  if (lane === 'C') {
+    const testScript = scripts.test || '';
+    const binDir = path.join(resolvedTarget, 'node_modules', '.bin');
+
+    if (/node\s+--test\b/.test(testScript)) {
+      return {
+        lane,
+        commands: [{
+          id: 'test-script-node',
+          cmd: process.execPath,
+          args: ['--test', ...(relFile ? [relFile] : [])],
+          source: 'package.json'
+        }],
+        warnings
+      };
+    }
+
+    if (/\bvitest\b/.test(testScript)) {
+      return {
+        lane,
+        commands: [{
+          id: 'test-script-vitest',
+          cmd: npxCmd,
+          args: ['vitest', 'run', ...(relFile ? [relFile] : [])],
+          source: 'package.json'
+        }],
+        warnings
+      };
+    }
+    if (/\bjest\b/.test(testScript)) {
+      return {
+        lane,
+        commands: [{
+          id: 'test-script-jest',
+          cmd: npxCmd,
+          args: ['jest', ...(relFile ? [relFile] : []), '--runInBand'],
+          source: 'package.json'
+        }],
+        warnings
+      };
+    }
+    if (/\bmocha\b/.test(testScript)) {
+      return {
+        lane,
+        commands: [{
+          id: 'test-script-mocha',
+          cmd: npxCmd,
+          args: ['mocha', ...(relFile ? [relFile] : [])],
+          source: 'package.json'
+        }],
+        warnings
+      };
+    }
+
+    const candidates = ['vitest', 'jest', 'mocha'];
+    for (const cand of candidates) {
+      const binName = isWin ? `${cand}.cmd` : cand;
+      const binPath = path.join(binDir, binName);
+      if (fs.existsSync(binPath)) {
+        let args = [];
+        if (cand === 'vitest') args = ['run', ...(relFile ? [relFile] : [])];
+        else if (cand === 'jest') args = [...(relFile ? [relFile] : []), '--runInBand'];
+        else if (cand === 'mocha') args = [...(relFile ? [relFile] : [])];
+
+        return {
+          lane,
+          commands: [{
+            id: `local-bin-${cand}`,
+            cmd: binPath,
+            args,
+            source: 'local-bin'
+          }],
+          warnings
+        };
+      }
+    }
+
+    if (testScript.trim().length > 0) {
+      return {
+        lane,
+        commands: [{
+          id: 'test-script',
+          cmd: npmCmd,
+          args: ['test', ...(relFile ? ['--', relFile] : [])],
+          source: 'package.json'
+        }],
+        warnings
+      };
+    }
+
+    return {
+      lane,
+      commands: [{
+        id: 'test-fallback-vitest',
+        cmd: npxCmd,
+        args: ['vitest', 'run', ...(relFile ? [relFile] : [])],
+        source: 'fallback'
+      }],
+      warnings
+    };
+  }
+
+  throw new AutopsyError(`Unknown lane: ${lane}`);
+}
+
+export async function runCommand({ cmd, args = [], cwd = process.cwd(), timeoutMs = 180000, maxOutputBytes = 8192 } = {}) {
+  if (!cmd || typeof cmd !== 'string') {
+    throw new AutopsyError('cmd must be a non-empty string');
+  }
+  if (!Array.isArray(args) || !args.every(a => typeof a === 'string')) {
+    throw new AutopsyError('args must be an array of strings');
+  }
+  if (!cwd || typeof cwd !== 'string') {
+    throw new AutopsyError('cwd must be a string');
+  }
+  if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) {
+    throw new AutopsyError('timeoutMs must be finite > 0');
+  }
+  if (!Number.isInteger(maxOutputBytes) || maxOutputBytes <= 0) {
+    throw new AutopsyError('maxOutputBytes must be an integer > 0');
+  }
+
+  const startTime = Date.now();
+  const isWin = process.platform === 'win32';
+
+  let actualCmd = cmd;
+  let actualArgs = [...args];
+
+  if (isWin && (cmd.endsWith('.cmd') || cmd.endsWith('.bat'))) {
+    const comSpec = process.env.ComSpec || 'cmd.exe';
+    const escapedTokens = [cmd, ...args].map(t => {
+      if (/[\s"&|<>^]/.test(t)) {
+        return `"${t.replace(/"/g, '""')}"`;
+      }
+      return t;
+    });
+    actualCmd = comSpec;
+    actualArgs = ['/d', '/s', '/c', escapedTokens.join(' ')];
+  }
+
+  return new Promise((resolve) => {
+    let settled = false;
+    function doResolve(result) {
+      if (settled) return;
+      settled = true;
+      resolve(result);
+    }
+
+    let child;
+    try {
+      child = spawn(actualCmd, actualArgs, {
+        cwd: path.resolve(cwd),
+        env: process.env,
+        shell: false,
+        windowsHide: true,
+        stdio: ['ignore', 'pipe', 'pipe']
+      });
+    } catch (err) {
+      const errText = redact(err.message || String(err));
+      return doResolve({
+        ok: false,
+        exitCode: 127,
+        signal: null,
+        timedOut: false,
+        stdout: '',
+        stderr: errText,
+        output: errText,
+        durationMs: Date.now() - startTime,
+        redactions: 0,
+        truncated: false,
+        error: errText
+      });
+    }
+
+    let stdoutBytes = 0;
+    let stderrBytes = 0;
+    let stdoutChunks = [];
+    let stderrChunks = [];
+    let truncated = false;
+
+    child.stdout.on('data', (chunk) => {
+      stdoutBytes += chunk.length;
+      if (stdoutBytes <= maxOutputBytes) {
+        stdoutChunks.push(chunk);
+      } else {
+        truncated = true;
+      }
+    });
+
+    child.stderr.on('data', (chunk) => {
+      stderrBytes += chunk.length;
+      if (stderrBytes <= maxOutputBytes) {
+        stderrChunks.push(chunk);
+      } else {
+        truncated = true;
+      }
+    });
+
+    let timedOut = false;
+    let graceTimer = null;
+
+    const timer = setTimeout(() => {
+      timedOut = true;
+      if (child && !child.killed) {
+        if (isWin && child.pid) {
+          try {
+            const killer = spawn('taskkill', ['/PID', String(child.pid), '/T', '/F'], {
+              windowsHide: true,
+              stdio: 'ignore'
+            });
+            killer.on('error', () => {});
+          } catch {}
+        }
+        try {
+          child.kill('SIGKILL');
+        } catch {}
+      }
+
+      graceTimer = setTimeout(() => {
+        const rawStdout = Buffer.concat(stdoutChunks).toString('utf8');
+        const rawStderr = Buffer.concat(stderrChunks).toString('utf8');
+        const stdout = redact(rawStdout);
+        const stderr = redact(rawStderr);
+        const output = [stdout, stderr].filter(Boolean).join('\n');
+        const redactions = (rawStdout.length - stdout.length > 0 ? 1 : 0) + (rawStderr.length - stderr.length > 0 ? 1 : 0);
+        doResolve({
+          ok: false,
+          exitCode: null,
+          signal: null,
+          timedOut: true,
+          stdout,
+          stderr,
+          output,
+          durationMs: Date.now() - startTime,
+          redactions,
+          truncated,
+          error: null
+        });
+      }, 3000);
+    }, timeoutMs);
+
+    child.on('error', (err) => {
+      clearTimeout(timer);
+      if (graceTimer) clearTimeout(graceTimer);
+      const errText = redact(err.message || String(err));
+      const rawStdout = Buffer.concat(stdoutChunks).toString('utf8');
+      const rawStderr = Buffer.concat(stderrChunks).toString('utf8');
+      const stdout = redact(rawStdout);
+      const stderr = redact(rawStderr);
+      const output = [stdout, stderr, errText].filter(Boolean).join('\n');
+      doResolve({
+        ok: false,
+        exitCode: 127,
+        signal: null,
+        timedOut,
+        stdout,
+        stderr,
+        output,
+        durationMs: Date.now() - startTime,
+        redactions: 0,
+        truncated,
+        error: errText
+      });
+    });
+
+    child.on('close', (code, signal) => {
+      clearTimeout(timer);
+      if (graceTimer) clearTimeout(graceTimer);
+
+      const rawStdout = Buffer.concat(stdoutChunks).toString('utf8');
+      const rawStderr = Buffer.concat(stderrChunks).toString('utf8');
+      const stdout = redact(rawStdout);
+      const stderr = redact(rawStderr);
+      const output = [stdout, stderr].filter(Boolean).join('\n');
+      const redactions = 0;
+
+      const exitCode = code !== null ? code : 127;
+      const ok = exitCode === 0 && !timedOut;
+
+      doResolve({
+        ok,
+        exitCode,
+        signal,
+        timedOut,
+        stdout,
+        stderr,
+        output,
+        durationMs: Date.now() - startTime,
+        redactions,
+        truncated,
+        error: null
+      });
+    });
+  });
+}
+
+export function classifyTestRuns(runs) {
+  if (!Array.isArray(runs) || runs.length === 0) {
+    throw new AutopsyError('runs must be a non-empty array');
+  }
+
+  const normalizedRuns = runs.map(r => {
+    const exitCode = r.exitCode !== undefined ? r.exitCode : (r.pass ? 0 : 1);
+    const timedOut = Boolean(r.timedOut);
+    const output = r.output || [r.stdout, r.stderr].filter(Boolean).join('\n');
+    const pass = exitCode === 0 && !timedOut;
+    const envErrorRegex = /missing required env|required environment variable|environment variable .*?(?:not set|missing)|process\.env\.[A-Z0-9_]+ is not defined|ECONNREFUSED|ENOTFOUND|EAI_AGAIN|getaddrinfo|fetch failed|network error|cannot connect to the docker daemon|docker daemon/i;
+    const envError = envErrorRegex.test(output);
+    return {
+      pass,
+      envError,
+      exitCode,
+      timedOut,
+      output
+    };
+  });
+
+  const passes = normalizedRuns.filter(r => r.pass).length;
+  const failures = normalizedRuns.filter(r => !r.pass && !r.envError).length;
+  const envErrors = normalizedRuns.filter(r => r.envError).length;
+
+  let classification;
+  if (normalizedRuns.every(r => r.envError)) {
+    classification = 'NEEDS_ENV';
+  } else if (normalizedRuns.every(r => r.pass)) {
+    classification = 'PASSING';
+  } else if (passes === 0) {
+    classification = 'BROKEN';
+  } else {
+    classification = 'FLAKY';
+  }
+
+  return {
+    classification,
+    runs: normalizedRuns.map(r => ({ pass: r.pass, envError: r.envError, exitCode: r.exitCode, timedOut: r.timedOut })),
+    passes,
+    failures,
+    envErrors
+  };
+}
+
+export async function autopsyItem({ item, targetDir, baseBranch = 'main', shiftId = null, store = null, bin = null, checkTimeoutSec = 180, maxOutputBytes = 8192, runCommandImpl = runCommand } = {}) {
+  if (!item || !item.id || !item.file || !Number.isInteger(item.line) || !item.kind) {
+    throw new AutopsyError('Invalid item descriptor');
+  }
+  if (!targetDir || typeof targetDir !== 'string') {
+    throw new AutopsyError('targetDir required');
+  }
+
+  const resolvedTarget = path.resolve(targetDir);
+  if (!fs.existsSync(resolvedTarget)) {
+    throw new AutopsyError(`targetDir does not exist: ${resolvedTarget}`);
+  }
+
+  let lane = item.lane;
+  if (!lane) {
+    if (item.kind === 'NOSONAR') lane = 'A2';
+    else if (item.kind === 'ESLINT_DISABLE') lane = 'A';
+    else if (['TS_IGNORE', 'TS_NOCHECK', 'TS_EXPECT_ERROR', 'AS_ANY'].includes(item.kind)) lane = 'B';
+    else lane = 'C';
+  }
+
+  const checkTimeoutMs = checkTimeoutSec * 1000;
+
+  if (lane === 'A2') {
+    if (store && item.status === 'QUEUED') {
+      await store.transition(item.id, 'PARKED_NEEDS_USER', { step: 'autopsy.sonar', data: { reason: 'sonar_proof_unavailable' } });
+      await store.addInboxEntry({
+        itemId: item.id,
+        reason: 'sonar_proof_unavailable',
+        file: item.file,
+        line: item.line,
+        risk: item.risk || 'MEDIUM',
+        snippetRedacted: item.raw || ''
+      });
+    }
+    return {
+      ok: true,
+      itemId: item.id,
+      lane: 'A2',
+      kind: item.kind,
+      status: 'PARKED_NEEDS_USER',
+      reason: 'sonar_proof_unavailable',
+      classify: null,
+      check: null,
+      worktree: null
+    };
+  }
+
+  const shortShift = String(shiftId || 'shift').replace(/[^a-z0-9-]/gi, '-').toLowerCase().slice(0, 16);
+  const rawSlug = `gs-${shortShift}-${item.id}`;
+  const slug = rawSlug.length > 60 ? rawSlug.slice(0, 45) + '-' + Math.abs(hashCode(item.id)).toString(36) : rawSlug;
+  const branchSanitized = String(shiftId || 'shift').replace(/[^A-Za-z0-9._\/-]/g, '_');
+  const branch = `graveshift/${branchSanitized}/${item.id}`;
+
+  const wt = await worktreeAdd({ slug, branch, from: baseBranch, cwd: resolvedTarget, bin });
+  if (!wt.ok || !wt.path) {
+    return {
+      ok: false,
+      itemId: item.id,
+      lane,
+      stage: 'worktree',
+      error: redact(wt.error || 'worktree add failed')
+    };
+  }
+
+  const wtPath = wt.path;
+  const wtBranch = wt.branch || branch;
+
+  const targetNm = path.join(resolvedTarget, 'node_modules');
+  const wtNm = path.join(wtPath, 'node_modules');
+  if (fs.existsSync(targetNm) && !fs.existsSync(wtNm)) {
+    try {
+      fs.symlinkSync(targetNm, wtNm, process.platform === 'win32' ? 'junction' : 'dir');
+    } catch (err) {
+      return {
+        ok: false,
+        itemId: item.id,
+        lane,
+        stage: 'junction',
+        error: redact(err.message)
+      };
+    }
+  }
+
+  const targetFileRel = item.file.replace(/\\/g, '/');
+  const fileFullPath = path.resolve(wtPath, targetFileRel);
+  if (!fileFullPath.startsWith(path.resolve(wtPath))) {
+    return { ok: false, itemId: item.id, lane, stage: 'strip', error: 'Path traversal denied' };
+  }
+
+  let fileContent = '';
+  try {
+    fileContent = fs.readFileSync(fileFullPath, 'utf8');
+  } catch (err) {
+    return { ok: false, itemId: item.id, lane, stage: 'strip', error: redact(err.message) };
+  }
+
+  let stripped;
+  try {
+    stripped = stripSilencer(fileContent, { line: item.line, kind: item.kind });
+    fs.writeFileSync(fileFullPath, stripped.text, 'utf8');
+  } catch (err) {
+    return { ok: false, itemId: item.id, lane, stage: 'strip', error: redact(err.message) };
+  }
+
+  if (store && item.status === 'QUEUED') {
+    await store.transition(item.id, 'STRIPPED', {
+      step: 'autopsy.strip',
+      data: { worktree: wtPath, branch: wtBranch, removed: stripped.removed }
+    });
+  }
+
+  const { commands } = detectChecks({ targetDir: wtPath, file: item.file, lane, kind: item.kind });
+  const checkConfig = commands[0] || { cmd: 'npm', args: ['test'], id: 'default' };
+  const cmdLine = [checkConfig.cmd, ...checkConfig.args].join(' ');
+
+  let status = 'PROVEN_FAILING';
+  let classify = null;
+  let check = null;
+  let reason = null;
+
+  if (lane === 'C') {
+    const runResults = [];
+    let sumDuration = 0;
+    for (let i = 0; i < 3; i++) {
+      const res = await runCommandImpl({
+        cmd: checkConfig.cmd,
+        args: checkConfig.args,
+        cwd: wtPath,
+        timeoutMs: checkTimeoutMs,
+        maxOutputBytes
+      });
+      sumDuration += res.durationMs;
+      runResults.push(res);
+    }
+    classify = classifyTestRuns(runResults);
+    const lastRes = runResults[runResults.length - 1];
+
+    let cls = classify.classification;
+    if (cls === 'PASSING' && (item.kind === 'HOLLOW_TEST' || (item.kind === 'TEST_SKIP' && item.hasAssertions === false))) {
+      cls = 'BROKEN';
+    }
+
+    if (cls === 'PASSING') {
+      status = 'PROVEN_CLEAN';
+    } else if (cls === 'NEEDS_ENV') {
+      status = 'PARKED_NEEDS_USER';
+      reason = 'test_needs_env';
+    } else {
+      status = 'PROVEN_FAILING';
+    }
+
+    check = {
+      cmd: cmdLine,
+      exitCode: lastRes.exitCode,
+      timedOut: runResults.some(r => r.timedOut),
+      classification: cls,
+      summary: lastRes.output.split('\n').find(l => l.trim().length > 0) || (cls === 'PASSING' ? 'passed' : 'failed'),
+      runs: classify.runs,
+      stdout: lastRes.stdout,
+      stderr: lastRes.stderr,
+      durationMs: sumDuration
+    };
+  } else {
+    const res = await runCommandImpl({
+      cmd: checkConfig.cmd,
+      args: checkConfig.args,
+      cwd: wtPath,
+      timeoutMs: checkTimeoutMs,
+      maxOutputBytes
+    });
+    const passed = res.exitCode === 0 && !res.timedOut;
+    status = passed ? 'PROVEN_CLEAN' : 'PROVEN_FAILING';
+    check = {
+      cmd: cmdLine,
+      exitCode: res.exitCode,
+      timedOut: res.timedOut,
+      summary: res.output.split('\n').find(l => l.trim().length > 0) || (passed ? 'passed' : `exit ${res.exitCode}`),
+      stdout: res.stdout,
+      stderr: res.stderr,
+      durationMs: res.durationMs
+    };
+  }
+
+  if (store) {
+    const currentItem = store.getItem(item.id);
+    if (currentItem && currentItem.status === 'STRIPPED') {
+      if (status === 'PROVEN_CLEAN' || status === 'PROVEN_FAILING') {
+        await store.transition(item.id, status, {
+          step: 'autopsy.check',
+          data: { classify, check: { cmd: checkConfig.cmd, exitCode: check.exitCode, summary: check.summary }, worktree: wtPath, branch: wtBranch }
+        });
+      } else if (status === 'PARKED_NEEDS_USER') {
+        await store.transition(item.id, status, {
+          step: 'autopsy.check',
+          data: { classify, check: { cmd: checkConfig.cmd, exitCode: check.exitCode, summary: check.summary }, worktree: wtPath, branch: wtBranch }
+        });
+        await store.addInboxEntry({
+          itemId: item.id,
+          reason: reason || 'test_needs_env',
+          file: item.file,
+          line: item.line,
+          risk: item.risk || 'MEDIUM',
+          snippetRedacted: item.raw || ''
+        });
+      }
+    }
+  }
+
+  return {
+    ok: true,
+    itemId: item.id,
+    lane,
+    kind: item.kind,
+    status,
+    reason,
+    classify,
+    check,
+    removed: stripped.removed,
+    changed: stripped.changed,
+    worktree: {
+      slug,
+      branch: wtBranch,
+      path: wtPath
+    }
+  };
+}
+
+export async function runLane({ items = [], targetDir, baseBranch = 'main', shiftId = null, store = null, bin = null, checkTimeoutSec = 180, concurrency = 1, runCommandImpl = runCommand } = {}) {
+  if (!Array.isArray(items)) {
+    throw new AutopsyError('items must be an array');
+  }
+  if (!targetDir || typeof targetDir !== 'string') {
+    throw new AutopsyError('targetDir required');
+  }
+  const conc = Number(concurrency);
+  if (!Number.isInteger(conc) || conc < 1) {
+    throw new AutopsyError('concurrency must be an integer >= 1');
+  }
+
+  const results = [];
+  let index = 0;
+
+  async function worker() {
+    while (index < items.length) {
+      const currentIndex = index++;
+      const item = items[currentIndex];
+      try {
+        const res = await autopsyItem({
+          item,
+          targetDir,
+          baseBranch,
+          shiftId,
+          store,
+          bin,
+          checkTimeoutSec,
+          runCommandImpl
+        });
+        results[currentIndex] = res;
+      } catch (err) {
+        results[currentIndex] = {
+          ok: false,
+          itemId: item?.id ?? null,
+          stage: 'thrown',
+          error: redact(err.message || String(err))
+        };
+      }
+    }
+  }
+
+  const workers = [];
+  for (let i = 0; i < Math.min(conc, items.length); i++) {
+    workers.push(worker());
+  }
+  await Promise.all(workers);
+
+  let clean = 0;
+  let failing = 0;
+  let parked = 0;
+  let errors = 0;
+
+  for (const r of results) {
+    if (!r.ok) {
+      errors++;
+    } else if (r.status === 'PROVEN_CLEAN') {
+      clean++;
+    } else if (r.status === 'PROVEN_FAILING') {
+      failing++;
+    } else if (r.status === 'PARKED_NEEDS_USER') {
+      parked++;
+    }
+  }
+
+  return {
+    ok: true,
+    results,
+    counts: { clean, failing, parked, errors }
+  };
+}
+
+function hashCode(str) {
+  let hash = 0;
+  for (let i = 0; i < str.length; i++) {
+    const char = str.charCodeAt(i);
+    hash = (hash << 5) - hash + char;
+    hash |= 0;
+  }
+  return hash;
+}
