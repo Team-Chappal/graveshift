@@ -4,17 +4,35 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { parseArgs, runCli } from '../src/cli.js';
+import { loadDotEnv } from '../src/env.js';
 import { ShiftStore } from '../src/state.js';
 
-test('parseArgs parses commands and flags cleanly', () => {
-  const r = parseArgs(['status', '--json', '--state-dir', 'custom/state', '--hours=3']);
-  assert.equal(r.command, 'status');
+test('parseArgs parses commands, flags, and positionals cleanly', () => {
+  const r = parseArgs(['scan', './demo-target', '--json', '--state-dir', 'custom/state', '--hours=3']);
+  assert.equal(r.command, 'scan');
+  assert.deepEqual(r.positionals, ['./demo-target']);
   assert.equal(r.flags.json, true);
   assert.equal(r.flags['state-dir'], 'custom/state');
   assert.equal(r.flags.hours, '3');
 });
 
-test('runCli handles help, missing shift status, valid status --json, and report generation', async () => {
+test('loadDotEnv loads unset keys without overwriting existing env', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'gs-env-'));
+  try {
+    fs.writeFileSync(path.join(tmp, '.env'), '# comment\nFOO="bar"\nEXISTING=override-me\nexport BAZ=qux\n');
+    const targetEnv = { EXISTING: 'keep-me' };
+    const res = loadDotEnv({ cwd: tmp, env: targetEnv });
+    assert.equal(res.loaded, true);
+    assert.equal(targetEnv.FOO, 'bar');
+    assert.equal(targetEnv.BAZ, 'qux');
+    assert.equal(targetEnv.EXISTING, 'keep-me');
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test('runCli handles help, init, doctor, scan, status, and report', async () => {
+  const workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gs-cli-work-'));
   const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gs-cli-state-'));
   const runsDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gs-cli-runs-'));
   const reportsDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gs-cli-rep-'));
@@ -22,11 +40,28 @@ test('runCli handles help, missing shift status, valid status --json, and report
   try {
     const out = [];
     const err = [];
-    const io = { stdout: (m) => out.push(m), stderr: (m) => err.push(m) };
+    const io = { stdout: (m) => out.push(m), stderr: (m) => err.push(m), cwd: workDir, skipDotEnv: true };
 
     assert.equal(await runCli(['help'], io), 0);
     assert.equal(await runCli(['status', '--json', '--state-dir', stateDir], io), 2);
     assert.equal(await runCli(['unknown-cmd'], io), 2);
+
+    out.length = 0;
+    assert.equal(await runCli(['init', '--target', '../sample'], io), 0);
+    assert.equal(fs.existsSync(path.join(workDir, 'graveshift.config.local.json')), true);
+    assert.equal(await runCli(['init', '--target', '../sample'], io), 2);
+
+    out.length = 0;
+    assert.equal(await runCli(['doctor', '--json'], io), 0);
+    const doc = JSON.parse(out.join('\n'));
+    assert.equal(doc.ok, true);
+
+    out.length = 0;
+    const scanIo = { ...io, cwd: process.cwd() };
+    assert.equal(await runCli(['scan', 'demo-target', '--json'], scanIo), 0);
+    const scanned = JSON.parse(out.join('\n'));
+    assert.equal(scanned.ok, true);
+    assert.ok(scanned.stats.totalFindings >= 4);
 
     const store = await ShiftStore.open({ stateDir, runsDir, shiftId: 'gs-cli-1', fresh: true });
     await store.save();
@@ -42,6 +77,7 @@ test('runCli handles help, missing shift status, valid status --json, and report
     assert.equal(fs.existsSync(path.join(reportsDir, 'morning-report.html')), true);
     assert.equal(fs.existsSync(path.join(reportsDir, 'MORNING_REPORT.md')), true);
   } finally {
+    fs.rmSync(workDir, { recursive: true, force: true });
     fs.rmSync(stateDir, { recursive: true, force: true });
     fs.rmSync(runsDir, { recursive: true, force: true });
     fs.rmSync(reportsDir, { recursive: true, force: true });

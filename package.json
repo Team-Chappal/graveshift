@@ -4,11 +4,19 @@
   "description": "An overnight, crash-safe Omega agent crew that finds and auto-fixes false green gates.",
   "type": "module",
   "main": "src/cli.js",
+  "bin": {
+    "graveshift": "./src/cli.js"
+  },
   "scripts": {
     "start": "node src/cli.js start",
     "resume": "node src/cli.js resume",
     "status": "node src/cli.js status",
     "report": "node src/cli.js report",
+    "scan": "node src/cli.js scan",
+    "doctor": "node src/cli.js doctor",
+    "init": "node src/cli.js init",
+    "ui": "node src/cli.js ui",
+    "mcp": "node src/cli.js mcp",
     "test": "node --test test/",
     "demo:resume": "node src/cli.js demo:resume"
   },

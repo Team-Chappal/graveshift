@@ -1,19 +1,30 @@
+#!/usr/bin/env node
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { loadDotEnv } from './env.js';
 import { loadConfig } from './config.js';
+import { runDoctor } from './doctor.js';
+import { scout } from './scout.js';
 import { ShiftOrchestrator } from './orchestrator.js';
 import { buildReports } from './reporter.js';
+import { runDemoResume } from './demo.js';
+import { startMcpServer } from './mcp.js';
+import { startUiServer, openBrowserUrl } from './ui.js';
 import { redact } from './state.js';
 
 export function parseArgs(argv = []) {
   const args = Array.isArray(argv) ? [...argv] : [];
   const command = args.shift() || 'help';
   const flags = {};
+  const positionals = [];
 
   while (args.length > 0) {
     const token = args.shift();
-    if (!token.startsWith('--')) continue;
+    if (!token.startsWith('--')) {
+      positionals.push(token);
+      continue;
+    }
     const eqIdx = token.indexOf('=');
     if (eqIdx !== -1) {
       flags[token.slice(2, eqIdx)] = token.slice(eqIdx + 1);
@@ -28,7 +39,7 @@ export function parseArgs(argv = []) {
     }
   }
 
-  return { command, flags };
+  return { command, flags, positionals };
 }
 
 function readJsonIfExists(filePath) {
@@ -60,12 +71,19 @@ function printHelp(stdout) {
   stdout([
     'Grave Shift — Green gates that lie.',
     '',
-    'Usage:',
-    '  node src/cli.js start [--target <dir>] [--hours <n>] [--shift-id <id>] [--mode live|demo] [--max-ticks <n>]',
-    '  node src/cli.js resume [--shift-id <id>] [--state-dir <dir>] [--runs-dir <dir>]',
-    '  node src/cli.js status [--json] [--state-dir <dir>]',
-    '  node src/cli.js report [--shift-id <id>] [--state-dir <dir>] [--runs-dir <dir>] [--reports-dir <dir>]',
-    '  node src/cli.js demo:resume',
+    'Simple commands:',
+    '  graveshift scan [dir] [--json]               Instant $0 silencer audit (no API key needed)',
+    '  graveshift doctor [--target <dir>] [--json]  Check Node, Git, Tirion, gh, and key names',
+    '  graveshift init [--target <dir>] [--force]   Create starter graveshift.config.local.json',
+    '  graveshift demo:resume [--json]              Offline zero-token pull-the-plug demo (M9)',
+    '  graveshift ui [--port 4319] [--open]         Launch local live dashboard (127.0.0.1)',
+    '  graveshift mcp                               Start stdio MCP server for AI coding tools',
+    '',
+    'Shift lifecycle:',
+    '  graveshift start [--target <dir>] [--hours <n>] [--mode live|demo] [--max-ticks <n>]',
+    '  graveshift resume [--shift-id <id>] [--state-dir <dir>] [--runs-dir <dir>]',
+    '  graveshift status [--json] [--state-dir <dir>]',
+    '  graveshift report [--open] [--shift-id <id>] [--state-dir <dir>] [--runs-dir <dir>] [--reports-dir <dir>]',
     ''
   ].join('\n'));
 }
@@ -75,7 +93,11 @@ export async function runCli(argv = process.argv.slice(2), io = {}) {
   const stderr = io.stderr || ((msg) => process.stderr.write(msg + '\n'));
   const cwd = io.cwd || process.cwd();
 
-  const { command, flags } = parseArgs(argv);
+  if (!io.skipDotEnv) {
+    loadDotEnv({ cwd });
+  }
+
+  const { command, flags, positionals } = parseArgs(argv);
   const stateDir = flags['state-dir'] ? path.resolve(cwd, String(flags['state-dir'])) : path.resolve(cwd, 'state');
   const runsDir = flags['runs-dir'] ? path.resolve(cwd, String(flags['runs-dir'])) : path.resolve(cwd, 'runs');
   const reportsDir = flags['reports-dir'] ? path.resolve(cwd, String(flags['reports-dir'])) : path.resolve(cwd, 'reports');
@@ -83,6 +105,74 @@ export async function runCli(argv = process.argv.slice(2), io = {}) {
   try {
     if (command === 'help' || command === '--help' || command === '-h') {
       printHelp(stdout);
+      return 0;
+    }
+
+    if (command === 'init') {
+      const localPath = path.join(cwd, 'graveshift.config.local.json');
+      if (fs.existsSync(localPath) && !flags.force) {
+        stderr(`Already exists: ${localPath} (pass --force to overwrite)`);
+        return 2;
+      }
+      const targetDir = typeof flags.target === 'string' ? flags.target : (positionals[0] || '../my-target-repo');
+      const starter = {
+        target: { dir: targetDir, baseBranch: typeof flags.branch === 'string' ? flags.branch : 'main' },
+        limits: { maxDraftPrs: 10 },
+        report: { title: 'Grave Shift — Morning Report' }
+      };
+      fs.writeFileSync(localPath, JSON.stringify(starter, null, 2) + '\n', 'utf8');
+      stdout(`Created ${localPath}\nNext steps:\n  1. graveshift scan ${targetDir}\n  2. graveshift doctor --target ${targetDir}\n  3. graveshift start --target ${targetDir}`);
+      return 0;
+    }
+
+    if (command === 'doctor') {
+      const targetDir = typeof flags.target === 'string' ? flags.target : (positionals[0] || null);
+      const res = runDoctor({ cwd, targetDir });
+      if (flags.json) {
+        stdout(JSON.stringify(res, null, 2));
+      } else {
+        stdout(`Grave Shift Doctor (${res.platform})`);
+        for (const c of res.checks) {
+          const mark = c.ok ? '[OK]' : (c.required ? '[FAIL]' : '[WARN]');
+          stdout(`  ${mark} ${c.name}: ${c.detail}${c.hint ? `  (${c.hint})` : ''}`);
+        }
+        stdout(`\nReady for live shift: ${res.readyForLive ? 'YES' : 'NO'} · Ready for offline demo: ${res.readyForDemo ? 'YES' : 'NO'}`);
+      }
+      return res.ok ? 0 : 1;
+    }
+
+    if (command === 'scan') {
+      const rawTarget = typeof flags.target === 'string' ? flags.target : (positionals[0] || '.');
+      const targetDir = path.resolve(cwd, rawTarget);
+      const res = await scout({ targetDir, includeSonar: false });
+      if (flags.json) {
+        stdout(JSON.stringify(redact({
+          ok: true,
+          targetDir: res.targetDir,
+          scannedFiles: res.scannedFiles,
+          stats: res.stats,
+          envNames: res.envNames,
+          items: res.items,
+          keptJustifiedCount: res.keptJustified.length
+        }), null, 2));
+      } else {
+        stdout([
+          `Grave Shift $0 Scan — ${res.targetDir}`,
+          `Scanned ${res.scannedFiles} file(s) · Found ${res.stats.totalFindings} silencer(s): ${res.stats.queued} to autopsy, ${res.stats.keptJustified} kept justified`,
+          `By lane: A=${res.stats.byLane.A} A2(NOSONAR)=${res.stats.byLane.A2} B=${res.stats.byLane.B} C=${res.stats.byLane.C}`,
+          `By risk: HIGH=${res.stats.byRisk.HIGH} MEDIUM=${res.stats.byRisk.MEDIUM} LOW=${res.stats.byRisk.LOW}`,
+          res.envNames.length > 0 ? `Env names referenced (values never read): ${res.envNames.join(', ')}` : 'Env names referenced: none'
+        ].join('\n'));
+        if (res.items.length > 0) {
+          stdout('\nTop items:');
+          for (const item of res.items.slice(0, 15)) {
+            stdout(`  [${item.risk}] (${item.lane}) ${item.kind} — ${item.file}:${item.line}`);
+          }
+          if (res.items.length > 15) {
+            stdout(`  ...and ${res.items.length - 15} more (pass --json for full list)`);
+          }
+        }
+      }
       return 0;
     }
 
@@ -132,6 +222,9 @@ export async function runCli(argv = process.argv.slice(2), io = {}) {
         shiftId: typeof flags['shift-id'] === 'string' ? flags['shift-id'] : null
       });
       stdout(`Generated:\n  HTML: ${res.htmlPath}\n  MD:   ${res.mdPath}`);
+      if (flags.open) {
+        openBrowserUrl(res.htmlPath);
+      }
       return 0;
     }
 
@@ -179,13 +272,43 @@ export async function runCli(argv = process.argv.slice(2), io = {}) {
     }
 
     if (command === 'demo:resume') {
-      const demoDir = path.resolve(cwd, 'demo-target');
-      const hasFixture = fs.existsSync(path.join(demoDir, 'package.json'));
-      if (!hasFixture) {
-        stderr('demo-target/ fixture is not initialized yet (scheduled for M9).');
-        return 2;
+      const res = await runDemoResume({ cwd, runsDir, reportsDir });
+      if (flags.json) {
+        stdout(JSON.stringify(res, null, 2));
+      } else {
+        stdout([
+          `Grave Shift Offline Pull-the-Plug Demo — ${res.ok ? 'PASS' : 'FAIL'}`,
+          `  Shift ID: ${res.shiftId} (mode: demo, zero API tokens)`,
+          `  Items: ${res.totalItems} total (${res.terminalBeforeCount} terminal before kill, ${res.pendingBeforeCount} resumed after restart)`,
+          `  Assertions: terminalUntouched=${res.assertions.terminalUntouched} resumeEventSeen=${res.assertions.resumeEventSeen} allTerminalAfter=${res.assertions.allTerminalAfter} zeroRepeatedWork=${res.assertions.zeroRepeatedWork}`,
+          `  Event log: ${res.eventsPath}`,
+          `  Demo report: ${res.htmlReport}`
+        ].join('\n'));
       }
-      stdout('demo-target/ detected. Use `node src/cli.js start --mode demo --target demo-target` to run.');
+      return res.ok ? 0 : 1;
+    }
+
+    if (command === 'mcp') {
+      startMcpServer({ cwd, stateDir, runsDir, reportsDir });
+      return 0;
+    }
+
+    if (command === 'ui') {
+      const port = flags.port !== undefined ? Number(flags.port) : 4319;
+      const srv = await startUiServer({
+        cwd,
+        stateDir,
+        runsDir,
+        reportsDir,
+        port: Number.isInteger(port) && port >= 0 ? port : 4319,
+        open: Boolean(flags.open)
+      });
+      stdout(`Grave Shift UI running at ${srv.url} (127.0.0.1 only). Press Ctrl+C to stop.`);
+      await new Promise((resolve) => {
+        const stop = () => srv.close().then(resolve);
+        process.once('SIGINT', stop);
+        process.once('SIGTERM', stop);
+      });
       return 0;
     }
 
