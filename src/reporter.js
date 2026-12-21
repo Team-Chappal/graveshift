@@ -126,6 +126,8 @@ export function collectReportData({
         status: i.status,
         raw: redact(i.raw || ''),
         beforeError: redact(i.check?.summary || ''),
+        beforeCmd: redact(receipt?.before?.check?.cmd || i.check?.cmd || ''),
+        afterCmd: redact(receipt?.after?.check?.cmd || ''),
         diffStat: receipt?.after?.diffStat || null,
         receiptSha256: receipt?.receiptSha256 || i.receipt?.sha256 || null,
         receiptVerified: receipt ? receipt._verified : false,
@@ -204,6 +206,15 @@ export function collectReportData({
       file: i.file || '',
       line: i.line ?? null,
       kind: i.kind || '',
+      raw: redact(i.raw || '')
+    })),
+    keptJustifiedList: keptJustified.map((i) => ({
+      id: i.id,
+      lane: i.lane || 'A',
+      file: i.file || '',
+      line: i.line ?? null,
+      kind: i.kind || '',
+      evidence: redact(i.justification?.evidence || ''),
       raw: redact(i.raw || '')
     })),
     issues: {
@@ -353,37 +364,158 @@ export function renderHtml(data) {
   const d = data;
   const e = escapeHtml;
 
+  const totalForBar = Math.max(
+    1,
+    Number(d.kpis.provenFixes || 0) +
+    Number(d.kpis.deadRemoved || 0) +
+    Number(d.kpis.keptJustified || 0) +
+    Number(d.kpis.parked || 0) +
+    Number(d.kpis.deadLetters || 0) +
+    Number(d.kpis.openRemaining || 0)
+  );
+  const pct = (n) => `${((Math.max(0, Number(n || 0)) / totalForBar) * 100).toFixed(2)}%`;
+
+  const outcomeSegments = [
+    { key: 'fix', label: 'Proven fixes', count: d.kpis.provenFixes, cls: 'seg-fix' },
+    { key: 'clean', label: 'Dead removed', count: d.kpis.deadRemoved, cls: 'seg-clean' },
+    { key: 'kept', label: 'Justified', count: d.kpis.keptJustified, cls: 'seg-kept' },
+    { key: 'parked', label: 'Needs call', count: d.kpis.parked, cls: 'seg-parked' },
+    { key: 'dead', label: 'Dead letter', count: d.kpis.deadLetters, cls: 'seg-dead' },
+    { key: 'open', label: 'Unfinished', count: d.kpis.openRemaining, cls: 'seg-open' }
+  ];
+
+  const stackedBarHtml = outcomeSegments
+    .filter((s) => Number(s.count) > 0)
+    .map((s) => `<span class="seg ${s.cls}" style="width:${pct(s.count)}" title="${e(s.label)}: ${e(s.count)}"></span>`)
+    .join('') || '<span class="seg seg-open" style="width:100%"></span>';
+
+  const legendHtml = outcomeSegments
+    .map((s) => `<span class="leg-item"><span class="dot ${s.cls}"></span>${e(s.label)} <strong>${e(s.count || 0)}</strong></span>`)
+    .join('');
+
+  const reasonLabel = (r) => String(r || 'unknown').replace(/_/g, ' ');
+
   const needsRows = d.needsUser.length === 0
-    ? '<tr><td colspan="5" class="muted">No items parked in the approval inbox.</td></tr>'
+    ? '<tr class="empty-row"><td colspan="5">No items parked in the approval inbox. Every item resolved cleanly.</td></tr>'
     : d.needsUser.map((n) => `
       <tr>
-        <td><code>${e(n.itemId)}</code></td>
-        <td><span class="badge warn">${e(n.reason)}</span></td>
-        <td><span class="badge ${n.risk === 'HIGH' ? 'danger' : 'neutral'}">${e(n.risk)}</span></td>
-        <td><code>${e(n.file)}${n.line ? `:${e(n.line)}` : ''}</code></td>
-        <td>${e(n.suggestedAction || n.snippetRedacted)}</td>
+        <td class="mono nowrap">
+          <span>${e(n.itemId)}</span>
+          <button class="copy-btn" type="button" data-copy="${e(n.itemId)}" title="Copy item ID">copy</button>
+        </td>
+        <td><span class="tag tag-warn">${e(reasonLabel(n.reason))}</span></td>
+        <td><span class="sev sev-${e(String(n.risk || 'MEDIUM').toLowerCase())}">${e(n.risk)}</span></td>
+        <td class="mono">${e(n.file)}${n.line ? `:${e(n.line)}` : ''}${n.snippetRedacted ? `<div class="cell-sub">${e(n.snippetRedacted)}</div>` : ''}</td>
+        <td>${e(n.suggestedAction || (n.reason === 'sonar_proof_unavailable' ? 'Configure SonarQube PR analysis or review manually.' : 'Inspect worktree and resolve before re-running.'))}</td>
       </tr>`).join('\n');
 
   const fixRows = d.provenFixes.length === 0
-    ? '<tr><td colspan="6" class="muted">No fixes have passed Gate yet.</td></tr>'
-    : d.provenFixes.map((f) => `
-      <tr data-lane="${e(f.lane)}">
-        <td><code>${e(f.id)}</code></td>
-        <td><span class="badge info">${e(f.lane)}</span></td>
-        <td><code>${e(f.file)}${f.line ? `:${e(f.line)}` : ''}</code><div class="sub">${e(f.raw)}</div></td>
-        <td>${e(f.diffStat || 'n/a')}<div class="sub">Before: ${e(f.beforeError || 'n/a')}</div></td>
-        <td><code>${e(f.receiptSha256 ? f.receiptSha256.slice(0, 12) : 'n/a')}</code> <span class="badge ${f.receiptVerified ? 'ok' : 'danger'}">${f.receiptVerified ? 'verified' : 'invalid'}</span></td>
-        <td>${f.prUrl ? `<a href="${e(f.prUrl)}">PR #${e(f.prNumber || '')}</a>` : e(f.status)}<div class="sub">${e(f.model || 'n/a')} · ${e(f.sessionId || 'n/a')}</div></td>
+    ? '<tr class="empty-row"><td colspan="6">No fixes have passed Gate yet.</td></tr>'
+    : d.provenFixes.map((f, idx) => {
+      const prCell = f.prUrl
+        ? `<a href="${e(f.prUrl)}" rel="noopener noreferrer">Draft PR #${e(f.prNumber || '')}</a>`
+        : `<span class="muted">${d.mode === 'demo' ? 'Gated (offline demo)' : e(f.status)}</span>`;
+      const hashShort = f.receiptSha256 ? f.receiptSha256.slice(0, 12) : 'n/a';
+      const detailId = `fix-detail-${idx}`;
+      return `
+      <tr class="fix-row" data-lane="${e(f.lane)}" data-search="${e(`${f.id} ${f.file} ${f.kind} ${f.raw} ${f.model || ''}`.toLowerCase())}">
+        <td class="mono nowrap">
+          <button class="expand-btn" type="button" aria-expanded="false" aria-controls="${detailId}" data-toggle="${detailId}">+</button>
+          ${e(f.id)}
+        </td>
+        <td><span class="lane-tag">${e(f.lane)}</span></td>
+        <td>
+          <span class="mono">${e(f.file)}${f.line ? `:${e(f.line)}` : ''}</span>
+          <div class="cell-sub mono">${e(f.raw)}</div>
+        </td>
+        <td>
+          <span>${e(f.diffStat || 'n/a')}</span>
+          ${f.beforeError ? `<div class="cell-sub">${e(f.beforeError)}</div>` : ''}
+        </td>
+        <td class="mono nowrap">
+          <span>${e(hashShort)}</span>
+          <span class="check-label ${f.receiptVerified ? 'is-ok' : 'is-bad'}">${f.receiptVerified ? 'verified' : 'invalid'}</span>
+        </td>
+        <td>
+          ${prCell}
+          <div class="cell-sub mono">${e(f.model || 'n/a')} · ${e(f.sessionId || 'n/a')}</div>
+        </td>
+      </tr>
+      <tr class="detail-row" id="${detailId}" data-lane="${e(f.lane)}" hidden>
+        <td colspan="6">
+          <div class="detail-grid">
+            <div><span class="dk">Silencer removed</span><div class="dv mono">${e(f.kind)} — ${e(f.raw || 'n/a')}</div></div>
+            <div><span class="dk">Before check</span><div class="dv mono">${e(f.beforeCmd || 'n/a')}</div></div>
+            <div><span class="dk">After check</span><div class="dv mono">${e(f.afterCmd || 'n/a')}${f.flakeRuns ? ` (${e(f.flakeRuns.passes)}/${e(f.flakeRuns.total)} flake passes)` : ''}</div></div>
+            <div><span class="dk">Tirion duration</span><div class="dv">${f.durationMs != null ? `${e(f.durationMs)} ms` : 'n/a'}</div></div>
+            <div class="detail-span">
+              <span class="dk">Full Receipt SHA-256</span>
+              <div class="dv mono">${e(f.receiptSha256 || 'n/a')} ${f.receiptSha256 ? `<button class="copy-btn" type="button" data-copy="${e(f.receiptSha256)}">copy hash</button>` : ''}</div>
+            </div>
+          </div>
+        </td>
+      </tr>`;
+    }).join('\n');
+
+  const cleanList = Array.isArray(d.provenClean) ? d.provenClean : [];
+  const cleanRows = cleanList.length === 0
+    ? '<tr class="empty-row"><td colspan="4">No obsolete silencers removed cleanly in this shift.</td></tr>'
+    : cleanList.map((c) => `
+      <tr>
+        <td class="mono nowrap">${e(c.id)}</td>
+        <td><span class="lane-tag">${e(c.lane)}</span></td>
+        <td class="mono">${e(c.file)}${c.line ? `:${e(c.line)}` : ''}</td>
+        <td class="mono cell-sub-inline">${e(c.kind)} · ${e(c.raw)}</td>
       </tr>`).join('\n');
 
-  const deadRows = d.issues.deadLetters.length === 0
-    ? '<p class="muted">No dead letters recorded.</p>'
-    : `<ul>${d.issues.deadLetters.map((dl) => `<li><code>${e(dl.id)}</code> (<code>${e(dl.file)}:${e(dl.line ?? '?')}</code>, ${e(dl.kind)}) — ${e(dl.reason)}</li>`).join('')}</ul>`;
+  const keptList = Array.isArray(d.keptJustifiedList) ? d.keptJustifiedList : [];
+  const keptSection = keptList.length === 0
+    ? ''
+    : `
+      <details class="sub-disclosure">
+        <summary>Kept justified (${e(keptList.length)} item${keptList.length === 1 ? '' : 's'} intentionally skipped)</summary>
+        <table class="tbl tbl-compact">
+          <thead><tr><th>Item</th><th>Location</th><th>Rationale</th></tr></thead>
+          <tbody>
+            ${keptList.map((k) => `<tr><td class="mono nowrap">${e(k.id)}</td><td class="mono">${e(k.file)}${k.line ? `:${e(k.line)}` : ''}</td><td><span class="tag">${e(k.evidence || 'documented')}</span> <span class="mono muted">${e(k.raw)}</span></td></tr>`).join('\n')}
+          </tbody>
+        </table>
+      </details>`;
 
-  const timelineText = d.timeline.map((ev) => {
-    const tr = ev.from || ev.to ? ` ${ev.from || '∅'} -> ${ev.to || '∅'}` : '';
-    return `${ev.ts} [${ev.event}]${ev.itemId ? ` ${ev.itemId}` : ''}${tr}${ev.summary ? ` — ${ev.summary}` : ''}`;
-  }).join('\n');
+  const deadRows = d.issues.deadLetters.length === 0
+    ? '<p class="muted empty-note">No dead letters recorded.</p>'
+    : `<ul class="plain-list">${d.issues.deadLetters.map((dl) => `<li><code class="mono">${e(dl.id)}</code> · <code class="mono">${e(dl.file)}:${e(dl.line ?? '?')}</code> · ${e(dl.kind)} — ${e(dl.reason)}</li>`).join('')}</ul>`;
+
+  const eventCategory = (evName) => {
+    if (evName === 'item.transition') return 'transition';
+    if (evName === 'tirion.call') return 'tirion';
+    if (evName === 'guard.block') return 'guard';
+    return 'shift';
+  };
+  const fmtTime = (ts) => {
+    if (!ts) return '—';
+    const m = String(ts).match(/T(\d{2}:\d{2}:\d{2}(?:\.\d{3})?)/);
+    return m ? m[1] : String(ts);
+  };
+  const timelineRows = d.timeline.length === 0
+    ? '<tr class="empty-row"><td colspan="4">No events recorded yet.</td></tr>'
+    : d.timeline.map((ev) => {
+      const cat = eventCategory(ev.event);
+      const isResume = ev.event === 'shift.resume';
+      const transition = ev.from || ev.to
+        ? `<span class="muted">${e(ev.from || '∅')}</span> → <strong>${e(ev.to || '∅')}</strong>`
+        : '';
+      const resumeBanner = isResume
+        ? '<tr class="resume-divider"><td colspan="4">Process restarted — resumed from atomic checkpoint without repeating completed items</td></tr>'
+        : '';
+      return `${resumeBanner}
+      <tr class="ev-row" data-cat="${e(cat)}">
+        <td class="mono muted nowrap">${e(fmtTime(ev.ts))}</td>
+        <td class="nowrap"><span class="ev-name ev-${e(cat)}">${e(ev.event)}</span></td>
+        <td class="mono nowrap">${e(ev.itemId || '—')}</td>
+        <td>${transition}${ev.summary ? `${transition ? ' · ' : ''}<span class="muted">${e(ev.summary)}</span>` : ''}</td>
+      </tr>`;
+    }).join('\n');
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -392,109 +524,628 @@ export function renderHtml(data) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${e(d.title)}</title>
 <style>
-  :root { color-scheme: dark; --bg:#0d1117; --card:#161b22; --border:#30363d; --text:#e6edf3; --muted:#8b949e; --ok:#2ea043; --warn:#d29922; --danger:#f85149; --info:#58a6ff; }
+  :root {
+    --bg: #f8f7f3;
+    --surface: #ffffff;
+    --surface-2: #f1efe9;
+    --ink: #171614;
+    --ink-2: #44423c;
+    --muted: #6e6a61;
+    --line: #e2dfd7;
+    --line-strong: #cfc9bd;
+    --accent: #b5452a;
+    --ok: #266349;
+    --ok-soft: #e9f3ee;
+    --warn: #9a5b13;
+    --warn-soft: #faf1e4;
+    --bad: #a62b2b;
+    --bad-soft: #f9eaea;
+    --info: #2e5378;
+    --info-soft: #ebf1f7;
+    --sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+    --serif: Georgia, "Iowan Old Style", "Palatino Linotype", "Book Antiqua", serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  }
+  [data-theme="dark"] {
+    --bg: #121110;
+    --surface: #1a1917;
+    --surface-2: #22211e;
+    --ink: #ece9e2;
+    --ink-2: #c9c4ba;
+    --muted: #8f8a80;
+    --line: #2d2b27;
+    --line-strong: #403d37;
+    --accent: #d96b4e;
+    --ok: #5ea984;
+    --ok-soft: rgba(94, 169, 132, 0.14);
+    --warn: #d89b4f;
+    --warn-soft: rgba(216, 155, 79, 0.14);
+    --bad: #de6c6c;
+    --bad-soft: rgba(222, 108, 108, 0.14);
+    --info: #7aa3cc;
+    --info-soft: rgba(122, 163, 204, 0.14);
+  }
   * { box-sizing: border-box; }
-  body { margin:0; font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background:var(--bg); color:var(--text); line-height:1.45; }
-  .wrap { max-width:1160px; margin:0 auto; padding:24px; }
-  header { border-bottom:1px solid var(--border); padding-bottom:16px; margin-bottom:20px; display:flex; justify-content:space-between; flex-wrap:wrap; gap:12px; align-items:flex-end; }
-  h1 { margin:0; font-size:24px; }
-  h2 { margin:28px 0 12px; font-size:17px; border-bottom:1px solid var(--border); padding-bottom:6px; }
-  .meta { color:var(--muted); font-size:13px; margin-top:4px; }
-  .pills { display:flex; gap:8px; flex-wrap:wrap; }
-  .badge { display:inline-block; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:600; background:#21262d; color:var(--text); border:1px solid var(--border); }
-  .badge.ok { background:rgba(46,160,67,.2); border-color:var(--ok); color:#7ee787; }
-  .badge.warn { background:rgba(210,153,34,.2); border-color:var(--warn); color:#e3b341; }
-  .badge.danger { background:rgba(248,81,73,.2); border-color:var(--danger); color:#ffa198; }
-  .badge.info { background:rgba(88,166,255,.2); border-color:var(--info); color:#79c0ff; }
-  .kpis { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:12px; }
-  .kpi { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:14px; }
-  .kpi .num { font-size:26px; font-weight:700; }
-  .kpi .label { font-size:12px; color:var(--muted); margin-top:2px; }
-  table { width:100%; border-collapse:collapse; background:var(--card); border:1px solid var(--border); border-radius:10px; overflow:hidden; font-size:13px; }
-  th, td { padding:10px 12px; border-bottom:1px solid var(--border); text-align:left; vertical-align:top; }
-  th { background:#1c2128; color:var(--muted); font-weight:600; }
-  tr:last-child td { border-bottom:none; }
-  code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size:12px; }
-  pre { background:#090c10; border:1px solid var(--border); padding:12px; border-radius:8px; overflow:auto; max-height:320px; }
-  .sub { color:var(--muted); font-size:11px; margin-top:3px; word-break:break-word; }
-  .muted { color:var(--muted); }
-  .panel { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:14px; font-size:13px; }
-  .filters { display:flex; gap:8px; margin-bottom:10px; }
-  .filters button { background:#21262d; color:var(--text); border:1px solid var(--border); border-radius:6px; padding:4px 10px; cursor:pointer; font-size:12px; }
-  .filters button.active { border-color:var(--info); color:#79c0ff; }
-  a { color:var(--info); }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 13.5px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  .page { max-width: 1080px; margin: 0 auto; padding: 36px 28px 64px; }
+  .masthead {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 20px;
+    padding-bottom: 20px;
+    border-bottom: 2px solid var(--ink);
+  }
+  .eyebrow {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 6px;
+    font-weight: 600;
+  }
+  h1 {
+    margin: 0;
+    font-family: var(--serif);
+    font-size: 32px;
+    font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: -0.015em;
+  }
+  .meta-line {
+    margin-top: 10px;
+    color: var(--muted);
+    font-size: 12.5px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+    align-items: center;
+  }
+  .meta-line code { font-family: var(--mono); color: var(--ink-2); font-size: 12px; }
+  .masthead-right { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; flex-shrink: 0; }
+  .status-strip { display: flex; gap: 6px; flex-wrap: nowrap; justify-content: flex-end; }
+  .pill {
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    border: 1px solid var(--line-strong);
+    color: var(--ink-2);
+    background: var(--surface);
+    white-space: nowrap;
+  }
+  .pill-ok { border-color: var(--ok); color: var(--ok); background: var(--ok-soft); }
+  .pill-warn { border-color: var(--warn); color: var(--warn); background: var(--warn-soft); }
+  .pill-info { border-color: var(--info); color: var(--info); background: var(--info-soft); }
+  .actions { display: flex; gap: 6px; }
+  .btn {
+    font-family: var(--sans);
+    font-size: 12px;
+    background: var(--surface);
+    color: var(--ink-2);
+    border: 1px solid var(--line-strong);
+    border-radius: 6px;
+    padding: 4px 10px;
+    cursor: pointer;
+  }
+  .btn:hover { border-color: var(--ink); color: var(--ink); }
+
+  .toc {
+    display: flex;
+    gap: 18px;
+    flex-wrap: wrap;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--line);
+    font-size: 12px;
+  }
+  .toc a { color: var(--muted); text-decoration: none; font-family: var(--mono); }
+  .toc a:hover { color: var(--ink); }
+
+  .ledger {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 14px;
+  }
+  .stat { padding: 18px 14px 16px 0; border-right: 1px solid var(--line); margin-right: 14px; }
+  .stat:last-child { border-right: none; margin-right: 0; }
+  .stat-val {
+    font-size: 28px;
+    font-weight: 600;
+    letter-spacing: -0.025em;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.1;
+  }
+  .stat-lbl { font-size: 11.5px; color: var(--muted); margin-top: 4px; }
+  .stat-sub { font-size: 11px; color: var(--muted); font-family: var(--mono); margin-top: 2px; }
+
+  .dist { padding: 10px 0 6px; margin-bottom: 24px; }
+  .bar-track {
+    display: flex;
+    height: 10px;
+    border-radius: 3px;
+    overflow: hidden;
+    background: var(--surface-2);
+    gap: 1px;
+  }
+  .seg { display: block; height: 100%; }
+  .seg-fix { background: var(--ok); }
+  .seg-clean { background: #5a8f7b; }
+  .seg-kept { background: var(--info); }
+  .seg-parked { background: var(--warn); }
+  .seg-dead { background: var(--bad); }
+  .seg-open { background: var(--line-strong); }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 18px;
+    margin-top: 10px;
+    font-size: 12px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .leg-item { display: inline-flex; align-items: center; gap: 6px; }
+  .leg-item strong { color: var(--ink); font-weight: 600; }
+  .dot { width: 8px; height: 8px; border-radius: 2px; display: inline-block; }
+
+  section { margin-top: 36px; }
+  .sec-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--ink);
+    margin-bottom: 14px;
+  }
+  .sec-title { display: flex; align-items: baseline; gap: 10px; margin: 0; font-size: 16px; font-weight: 600; letter-spacing: -0.01em; }
+  .sec-num { font-family: var(--mono); font-size: 12px; color: var(--accent); font-weight: 600; }
+  .sec-count { font-family: var(--mono); font-size: 11.5px; color: var(--muted); }
+
+  .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+  .seg-filters { display: flex; gap: 4px; flex-wrap: wrap; }
+  .seg-filters button {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    padding: 4px 10px;
+    cursor: pointer;
+  }
+  .seg-filters button:hover { color: var(--ink); border-color: var(--line-strong); }
+  .seg-filters button.active { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .search-input {
+    font-family: var(--mono);
+    font-size: 12px;
+    background: var(--surface);
+    color: var(--ink);
+    border: 1px solid var(--line-strong);
+    border-radius: 5px;
+    padding: 5px 10px;
+    min-width: 210px;
+  }
+  .search-input:focus { outline: none; border-color: var(--accent); }
+
+  .tbl-wrap { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; overflow-x: auto; }
+  table.tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .tbl th {
+    text-align: left;
+    font-family: var(--mono);
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    padding: 9px 12px;
+    border-bottom: 1px solid var(--line);
+    background: var(--surface-2);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .tbl td { padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .tbl tr:last-child td { border-bottom: none; }
+  .tbl-compact td, .tbl-compact th { padding: 7px 10px; font-size: 12px; }
+  .empty-row td { color: var(--muted); font-style: italic; padding: 16px 12px; }
+  .cell-sub { font-size: 11.5px; color: var(--muted); margin-top: 3px; word-break: break-word; }
+  .cell-sub-inline { font-size: 12px; color: var(--ink-2); }
+  .mono { font-family: var(--mono); font-size: 12px; }
+  .muted { color: var(--muted); }
+  .nowrap { white-space: nowrap; }
+  a { color: var(--info); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  .tag {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 2px 7px;
+    border-radius: 4px;
+    background: var(--surface-2);
+    color: var(--ink-2);
+    border: 1px solid var(--line);
+  }
+  .tag-warn { background: var(--warn-soft); color: var(--warn); border-color: transparent; }
+  .lane-tag {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    min-width: 24px;
+    text-align: center;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: var(--surface-2);
+    color: var(--ink);
+    border: 1px solid var(--line);
+  }
+  .sev { font-family: var(--mono); font-size: 11px; font-weight: 600; }
+  .sev::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 5px; vertical-align: middle; }
+  .sev-high { color: var(--bad); }
+  .sev-high::before { background: var(--bad); }
+  .sev-medium { color: var(--warn); }
+  .sev-medium::before { background: var(--warn); }
+  .sev-low { color: var(--info); }
+  .sev-low::before { background: var(--info); }
+  .check-label { font-size: 10.5px; margin-left: 5px; font-weight: 600; }
+  .check-label.is-ok { color: var(--ok); }
+  .check-label.is-bad { color: var(--bad); }
+
+  .expand-btn {
+    width: 18px;
+    height: 18px;
+    line-height: 15px;
+    text-align: center;
+    padding: 0;
+    margin-right: 6px;
+    font-family: var(--mono);
+    font-size: 12px;
+    background: var(--surface-2);
+    color: var(--ink-2);
+    border: 1px solid var(--line-strong);
+    border-radius: 3px;
+    cursor: pointer;
+  }
+  .copy-btn {
+    font-family: var(--mono);
+    font-size: 10px;
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    padding: 1px 5px;
+    margin-left: 5px;
+    cursor: pointer;
+  }
+  .copy-btn:hover { color: var(--ink); border-color: var(--ink); }
+  .detail-row td { background: var(--surface-2); padding: 14px 18px; }
+  .detail-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px 20px; }
+  .detail-span { grid-column: 1 / -1; }
+  .dk { font-family: var(--mono); font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+  .dv { font-size: 12px; margin-top: 2px; word-break: break-all; }
+
+  .sub-disclosure { margin-top: 12px; }
+  .sub-disclosure summary { cursor: pointer; font-size: 12.5px; color: var(--muted); padding: 6px 0; }
+  .sub-disclosure summary:hover { color: var(--ink); }
+
+  .exc-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    margin-bottom: 12px;
+  }
+  .exc-cell { padding: 12px 14px; border-right: 1px solid var(--line); }
+  .exc-cell:last-child { border-right: none; }
+  .exc-num { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .exc-lbl { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .plain-list { margin: 8px 0 0; padding-left: 18px; font-size: 12.5px; }
+  .empty-note { margin: 4px 0 0; font-size: 12.5px; }
+
+  .sec-note {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--accent);
+    border-radius: 0 6px 6px 0;
+    padding: 12px 16px;
+    font-size: 12.5px;
+    color: var(--ink-2);
+    margin-top: 12px;
+  }
+  .sec-note strong { color: var(--ink); }
+
+  .ev-name { font-family: var(--mono); font-size: 11.5px; font-weight: 500; }
+  .ev-transition { color: var(--info); }
+  .ev-tirion { color: var(--ok); }
+  .ev-guard { color: var(--bad); }
+  .ev-shift { color: var(--ink-2); }
+  .resume-divider td {
+    background: var(--warn-soft);
+    color: var(--warn);
+    font-family: var(--mono);
+    font-size: 11px;
+    text-align: center;
+    padding: 5px 12px;
+    font-weight: 600;
+  }
+
+  footer {
+    margin-top: 48px;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  @media (max-width: 780px) {
+    .page { padding: 20px 16px 40px; }
+    .masthead { flex-direction: column; }
+    .masthead-right { align-items: flex-start; }
+    .status-strip { justify-content: flex-start; }
+    .ledger { grid-template-columns: repeat(3, 1fr); }
+    .stat { border-bottom: 1px solid var(--line); }
+    .exc-grid { grid-template-columns: repeat(3, 1fr); }
+    .exc-cell { border-bottom: 1px solid var(--line); }
+    .detail-grid { grid-template-columns: 1fr; }
+  }
+  @media print {
+    body { background: #fff; color: #000; }
+    .page { max-width: none; padding: 0; }
+    .actions, .toc, .toolbar, .copy-btn, .expand-btn { display: none !important; }
+    .detail-row { display: table-row !important; }
+    .tbl-wrap, .exc-grid, .sec-note { break-inside: avoid; }
+  }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header>
+<div class="page">
+  <header class="masthead">
     <div>
+      <div class="eyebrow">Grave Shift · Suppression Autopsy Ledger</div>
       <h1>${e(d.title)}</h1>
-      <div class="meta">Shift <code>${e(d.shiftId)}</code> · Target <code>${e(d.target.repo || d.target.dir || 'n/a')}</code> · SHA <code>${e(d.target.baseSha || 'n/a')}</code> · Duration ${e(d.durationLabel)}</div>
+      <div class="meta-line">
+        <span>Shift <code>${e(d.shiftId)}</code></span>
+        <span>Target <code>${e(d.target.repo || d.target.dir || 'n/a')}</code></span>
+        <span>Base SHA <code>${e(d.target.baseSha || 'none')}</code></span>
+        <span>Duration <code>${e(d.durationLabel)}</code></span>
+      </div>
     </div>
-    <div class="pills">
-      <span class="badge info">mode: ${e(d.mode)}</span>
-      <span class="badge ${d.sonarGate === 'OK' ? 'ok' : 'warn'}">Sonar: ${e(d.sonarGate)}</span>
-      <span class="badge ${d.crashedAndResumed ? 'warn' : 'ok'}">${d.crashedAndResumed ? `Resumed (${e(d.resumeCount)}x)` : 'Uninterrupted'}</span>
+    <div class="masthead-right">
+      <div class="status-strip">
+        <span class="pill pill-info">mode: ${e(d.mode)}</span>
+        <span class="pill ${d.sonarGate === 'OK' ? 'pill-ok' : 'pill-warn'}">sonar: ${e(d.sonarGate)}</span>
+        <span class="pill ${d.crashedAndResumed ? 'pill-warn' : 'pill-ok'}">${d.crashedAndResumed ? `resumed ${e(d.resumeCount)}×` : 'uninterrupted'}</span>
+      </div>
+      <div class="actions">
+        <button class="btn" id="theme-toggle" type="button">Ink / Paper</button>
+        <button class="btn" type="button" onclick="window.print()">Print / PDF</button>
+      </div>
     </div>
   </header>
 
-  <section class="kpis">
-    <div class="kpi"><div class="num">${e(d.kpis.autopsied)}</div><div class="label">Autopsied</div></div>
-    <div class="kpi"><div class="num">${e(d.kpis.deadRemoved)}</div><div class="label">Dead silencers removed</div></div>
-    <div class="kpi"><div class="num">${e(d.kpis.provenFixes)}</div><div class="label">Proven fixes (${e(d.kpis.prsOpened)} PRs)</div></div>
-    <div class="kpi"><div class="num">${e(d.kpis.parked)}</div><div class="label">Parked for review</div></div>
-    <div class="kpi"><div class="num">${e(d.kpis.antiCheatCatches)}</div><div class="label">Anti-cheat catches</div></div>
-    <div class="kpi"><div class="num">${e(d.kpis.spentLabel)}</div><div class="label">Spent (ref saved: ${e(d.kpis.savingsLabel)})</div></div>
+  <nav class="toc" aria-label="Sections">
+    <a href="#sec-call">01 Morning Call</a>
+    <a href="#sec-fixes">02 Proven Fixes</a>
+    <a href="#sec-clean">03 Dead Silencers</a>
+    <a href="#sec-issues">04 Exceptions</a>
+    <a href="#sec-security">05 Security</a>
+    <a href="#sec-timeline">06 Timeline</a>
+  </nav>
+
+  <div class="ledger">
+    <div class="stat"><div class="stat-val">${e(d.kpis.autopsied)}</div><div class="stat-lbl">Autopsied</div><div class="stat-sub">of ${e(d.kpis.totalItems)} discovered</div></div>
+    <div class="stat"><div class="stat-val">${e(d.kpis.deadRemoved)}</div><div class="stat-lbl">Dead removed</div><div class="stat-sub">passed cleanly</div></div>
+    <div class="stat"><div class="stat-val">${e(d.kpis.provenFixes)}</div><div class="stat-lbl">Fixes proven</div><div class="stat-sub">${e(d.kpis.prsOpened)} gated/PR</div></div>
+    <div class="stat"><div class="stat-val">${e(d.kpis.parked)}</div><div class="stat-lbl">Needs review</div><div class="stat-sub">${e(d.needsUser.length)} inbox item${d.needsUser.length === 1 ? '' : 's'}</div></div>
+    <div class="stat"><div class="stat-val">${e(d.kpis.antiCheatCatches)}</div><div class="stat-lbl">Anti-cheat blocks</div><div class="stat-sub">guard interventions</div></div>
+    <div class="stat"><div class="stat-val">${e(d.kpis.spentLabel)}</div><div class="stat-lbl">Actual spend</div><div class="stat-sub">est. saved ${e(d.kpis.savingsLabel)}</div></div>
+  </div>
+
+  <div class="dist">
+    <div class="bar-track" aria-label="Outcome distribution">${stackedBarHtml}</div>
+    <div class="legend">${legendHtml}</div>
+  </div>
+
+  <section id="sec-call">
+    <div class="sec-head">
+      <h2 class="sec-title"><span class="sec-num">01</span>Needs Your Morning Call</h2>
+      <span class="sec-count">${e(d.needsUser.length)} item${d.needsUser.length === 1 ? '' : 's'}</span>
+    </div>
+    <div class="tbl-wrap">
+      <table class="tbl">
+        <thead><tr><th>Item</th><th>Reason</th><th>Risk</th><th>Location &amp; Snippet</th><th>Recommended Action</th></tr></thead>
+        <tbody>${needsRows}</tbody>
+      </table>
+    </div>
   </section>
 
-  <h2>Needs Your Morning Call</h2>
-  <table>
-    <thead><tr><th>Item</th><th>Reason</th><th>Risk</th><th>Location</th><th>Action / Snippet</th></tr></thead>
-    <tbody>${needsRows}</tbody>
-  </table>
+  <section id="sec-fixes">
+    <div class="sec-head">
+      <h2 class="sec-title"><span class="sec-num">02</span>Proven Fixes</h2>
+      <span class="sec-count">${e(d.provenFixes.length)} fix${d.provenFixes.length === 1 ? '' : 'es'}</span>
+    </div>
+    <div class="toolbar">
+      <div class="seg-filters" id="lane-filters">
+        <button class="active" type="button" data-filter="ALL">All</button>
+        <button type="button" data-filter="A">Lane A</button>
+        <button type="button" data-filter="B">Lane B</button>
+        <button type="button" data-filter="C">Lane C</button>
+      </div>
+      <input class="search-input" id="fix-search" type="search" placeholder="Filter by file, kind, model..." />
+    </div>
+    <div class="tbl-wrap">
+      <table class="tbl" id="fixes-table">
+        <thead><tr><th>Item</th><th>Lane</th><th>File &amp; Silencer</th><th>Diff / Error</th><th>Receipt</th><th>Outcome / Writer</th></tr></thead>
+        <tbody>${fixRows}</tbody>
+      </table>
+    </div>
+  </section>
 
-  <h2>Proven Fixes</h2>
-  <div class="filters">
-    <button class="active" data-filter="ALL">All</button>
-    <button data-filter="A">Lane A</button>
-    <button data-filter="B">Lane B</button>
-    <button data-filter="C">Lane C</button>
-  </div>
-  <table id="fixes-table">
-    <thead><tr><th>Item</th><th>Lane</th><th>File / Silencer</th><th>Diff / Reopened Error</th><th>Receipt</th><th>PR / Tirion</th></tr></thead>
-    <tbody>${fixRows}</tbody>
-  </table>
+  <section id="sec-clean">
+    <div class="sec-head">
+      <h2 class="sec-title"><span class="sec-num">03</span>Dead Silencers Removed</h2>
+      <span class="sec-count">${e(cleanList.length)} obsolete</span>
+    </div>
+    <div class="tbl-wrap">
+      <table class="tbl tbl-compact">
+        <thead><tr><th>Item</th><th>Lane</th><th>Location</th><th>Removed Suppression</th></tr></thead>
+        <tbody>${cleanRows}</tbody>
+      </table>
+    </div>
+    ${keptSection}
+  </section>
 
-  <h2>What Went Wrong &amp; Not Done</h2>
-  <div class="panel">
-    <p>Timeouts: <strong>${e(d.issues.timeouts)}</strong> · Exit-75 retries: <strong>${e(d.issues.exit75Retries)}</strong> · Quota pauses: <strong>${e(d.issues.quotaPauses)}</strong> · Unstabilized flakes: <strong>${e(d.issues.unstabilizedFlakes.length)}</strong> · Open/unfinished: <strong>${e(d.issues.openRemaining)}</strong> · Runtime errors: <strong>${e(d.issues.errorCount)}</strong></p>
+  <section id="sec-issues">
+    <div class="sec-head">
+      <h2 class="sec-title"><span class="sec-num">04</span>What Went Wrong &amp; Not Done</h2>
+      <span class="sec-count">${e(d.issues.deadLetters.length)} dead letter${d.issues.deadLetters.length === 1 ? '' : 's'}</span>
+    </div>
+    <div class="exc-grid">
+      <div class="exc-cell"><div class="exc-num">${e(d.issues.timeouts)}</div><div class="exc-lbl">Timeouts</div></div>
+      <div class="exc-cell"><div class="exc-num">${e(d.issues.exit75Retries)}</div><div class="exc-lbl">Exit-75 retries</div></div>
+      <div class="exc-cell"><div class="exc-num">${e(d.issues.quotaPauses)}</div><div class="exc-lbl">Quota pauses</div></div>
+      <div class="exc-cell"><div class="exc-num">${e(d.issues.unstabilizedFlakes.length)}</div><div class="exc-lbl">Unstable flakes</div></div>
+      <div class="exc-cell"><div class="exc-num">${e(d.issues.openRemaining)}</div><div class="exc-lbl">Unfinished</div></div>
+      <div class="exc-cell"><div class="exc-num">${e(d.issues.errorCount)}</div><div class="exc-lbl">Runtime errors</div></div>
+    </div>
     ${deadRows}
-  </div>
+  </section>
 
-  <h2>Sentinel Security Ledger</h2>
-  <div class="panel">
-    <p>Protected paths blocked: <strong>${e(d.security.protectedPathBlocks)}</strong> · Secret hits blocked: <strong>${e(d.security.secretBlocks)}</strong> · Total redactions: <strong>${e(d.security.totalRedactions)}</strong> · Receipts: <strong>${e(d.security.receiptsValid)} valid / ${e(d.security.receiptsInvalid)} invalid</strong></p>
-    <p class="muted">${e(d.security.windowsConfinementNote)}</p>
-  </div>
+  <section id="sec-security">
+    <div class="sec-head">
+      <h2 class="sec-title"><span class="sec-num">05</span>Sentinel Security Ledger</h2>
+      <span class="sec-count">${e(d.security.receiptsValid)} valid / ${e(d.security.receiptsInvalid)} invalid receipt${d.security.receiptsValid + d.security.receiptsInvalid === 1 ? '' : 's'}</span>
+    </div>
+    <div class="exc-grid" style="grid-template-columns: repeat(4, 1fr);">
+      <div class="exc-cell"><div class="exc-num">${e(d.security.protectedPathBlocks)}</div><div class="exc-lbl">Protected paths blocked</div></div>
+      <div class="exc-cell"><div class="exc-num">${e(d.security.secretBlocks)}</div><div class="exc-lbl">Secret hits blocked</div></div>
+      <div class="exc-cell"><div class="exc-num">${e(d.security.totalRedactions)}</div><div class="exc-lbl">Redactions applied</div></div>
+      <div class="exc-cell"><div class="exc-num">${e(d.security.receiptsValid)}/${e(d.security.receiptsValid + d.security.receiptsInvalid)}</div><div class="exc-lbl">Receipts verified</div></div>
+    </div>
+    <div class="sec-note"><strong>Honest confinement note:</strong> ${e(d.security.windowsConfinementNote)}</div>
+  </section>
 
-  <h2>Timeline &amp; Raw Evidence</h2>
-  <details open>
-    <summary class="muted">Source log: <code>${e(d.eventsFile)}</code> (${e(d.eventsCount)} events)</summary>
-    <pre>${e(timelineText || '(no events recorded)')}</pre>
-  </details>
+  <section id="sec-timeline">
+    <div class="sec-head">
+      <h2 class="sec-title"><span class="sec-num">06</span>Timeline &amp; Raw Evidence</h2>
+      <span class="sec-count">${e(d.eventsCount)} events · ${e(d.eventsFile)}</span>
+    </div>
+    <div class="toolbar">
+      <div class="seg-filters" id="ev-filters">
+        <button class="active" type="button" data-ev="ALL">All</button>
+        <button type="button" data-ev="transition">Transitions</button>
+        <button type="button" data-ev="tirion">Tirion</button>
+        <button type="button" data-ev="guard">Guard</button>
+        <button type="button" data-ev="shift">Shift</button>
+      </div>
+    </div>
+    <div class="tbl-wrap">
+      <table class="tbl tbl-compact" id="ev-table">
+        <thead><tr><th>UTC Time</th><th>Event</th><th>Item</th><th>Detail</th></tr></thead>
+        <tbody>${timelineRows}</tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer>
+    <span>Generated from verified ledger only · No external assets</span>
+    <span>${e(d.generatedAt)}</span>
+  </footer>
 </div>
 <script>
-document.querySelectorAll('.filters button').forEach(btn => {
-  btn.addEventListener('click', () => {
-    document.querySelectorAll('.filters button').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    const lane = btn.getAttribute('data-filter');
-    document.querySelectorAll('#fixes-table tbody tr[data-lane]').forEach(row => {
-      row.style.display = (lane === 'ALL' || row.getAttribute('data-lane') === lane) ? '' : 'none';
+(() => {
+  const root = document.documentElement;
+  const themeBtn = document.getElementById('theme-toggle');
+  if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+    root.setAttribute('data-theme', 'dark');
+  }
+  if (themeBtn) {
+    themeBtn.addEventListener('click', () => {
+      root.setAttribute('data-theme', root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+    });
+  }
+
+  let activeLane = 'ALL';
+  let searchText = '';
+  function applyFixFilters() {
+    document.querySelectorAll('#fixes-table tbody tr.fix-row').forEach((row) => {
+      const matchLane = activeLane === 'ALL' || row.getAttribute('data-lane') === activeLane;
+      const matchSearch = !searchText || (row.getAttribute('data-search') || '').includes(searchText);
+      const show = matchLane && matchSearch;
+      row.style.display = show ? '' : 'none';
+      const detail = row.nextElementSibling;
+      if (detail && detail.classList.contains('detail-row') && !show) {
+        detail.hidden = true;
+      }
+    });
+  }
+  document.querySelectorAll('#lane-filters button').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#lane-filters button').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      activeLane = btn.getAttribute('data-filter') || 'ALL';
+      applyFixFilters();
     });
   });
-});
+  const searchEl = document.getElementById('fix-search');
+  if (searchEl) {
+    searchEl.addEventListener('input', (ev) => {
+      searchText = String(ev.target.value || '').trim().toLowerCase();
+      applyFixFilters();
+    });
+  }
+
+  document.querySelectorAll('#ev-filters button').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#ev-filters button').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      const cat = btn.getAttribute('data-ev') || 'ALL';
+      document.querySelectorAll('#ev-table tbody tr.ev-row').forEach((row) => {
+        row.style.display = (cat === 'ALL' || row.getAttribute('data-cat') === cat) ? '' : 'none';
+      });
+    });
+  });
+
+  document.querySelectorAll('[data-toggle]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const target = document.getElementById(btn.getAttribute('data-toggle'));
+      if (!target) return;
+      const open = target.hidden;
+      target.hidden = !open;
+      btn.setAttribute('aria-expanded', String(open));
+      btn.textContent = open ? '−' : '+';
+    });
+  });
+
+  document.querySelectorAll('.copy-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const val = btn.getAttribute('data-copy') || '';
+      if (!navigator.clipboard) return;
+      navigator.clipboard.writeText(val).then(() => {
+        const orig = btn.textContent;
+        btn.textContent = 'copied';
+        setTimeout(() => { btn.textContent = orig; }, 1200);
+      }).catch((clipErr) => { console.debug('clipboard unavailable', clipErr); });
+    });
+  });
+})();
 </script>
 </body>
 </html>
