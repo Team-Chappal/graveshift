@@ -68,18 +68,21 @@ export async function atomicWriteJson(filePath, value) {
       }
       await dirHandle.close();
       dirHandle = null;
-    } catch {
+    } catch (dirErr) {
+      // Ignore failure to sync directory on platforms where directory fd open/sync is not supported
       if (dirHandle) {
-        try { await dirHandle.close(); } catch {}
+        try { await dirHandle.close(); } catch (closeErr) { /* ignore cleanup error */ }
       }
     }
   } catch (err) {
     if (fileHandle) {
-      try { await fileHandle.close(); } catch {}
+      try { await fileHandle.close(); } catch (closeErr) { /* ignore cleanup error */ }
     }
     try {
       await fsPromises.unlink(tmpFile);
-    } catch {}
+    } catch (unlinkErr) {
+      // Ignore unlinking non-existent tmp file
+    }
     throw err;
   }
 }
@@ -92,7 +95,7 @@ export async function appendJsonl(filePath, value) {
   const line = JSON.stringify(value) + '\n';
 
   let currentLock = appendLocks.get(filePath) || Promise.resolve();
-  let nextLock = currentLock.catch(() => {}).then(async () => {
+  let nextLock = currentLock.catch((lockErr) => { /* ignore previous lock error in chain */ }).then(async () => {
     let handle;
     let dirHandle;
     try {
@@ -109,14 +112,15 @@ export async function appendJsonl(filePath, value) {
         }
         await dirHandle.close();
         dirHandle = null;
-      } catch {
+      } catch (dirErr) {
+        // Ignore directory sync failure
         if (dirHandle) {
-          try { await dirHandle.close(); } catch {}
+          try { await dirHandle.close(); } catch (closeErr) { /* ignore cleanup error */ }
         }
       }
     } catch (err) {
       if (handle) {
-        try { await handle.close(); } catch {}
+        try { await handle.close(); } catch (closeErr) { /* ignore cleanup error */ }
       }
       throw err;
     }
@@ -487,7 +491,7 @@ export class ShiftStore {
       handle = null;
     } catch (err) {
       if (handle) {
-        try { await handle.close(); } catch {}
+        try { await handle.close(); } catch (closeErr) { /* ignore cleanup error */ }
       }
       throw new LockError(`File lock already held for ${file}: ${err.message}`);
     }
@@ -499,7 +503,7 @@ export class ShiftStore {
       await atomicWriteJson(stateFile, nextState);
       this.state = nextState;
     } catch (err) {
-      try { await fsPromises.unlink(lockPath); } catch {}
+      try { await fsPromises.unlink(lockPath); } catch (unlinkErr) { /* ignore cleanup error */ }
       throw new LockError(`Failed to save state during file lock acquisition: ${err.message}`);
     }
   }
@@ -519,7 +523,7 @@ export class ShiftStore {
     let lockContent;
     try {
       lockContent = JSON.parse(await fsPromises.readFile(lockPath, 'utf8'));
-    } catch {
+    } catch (readErr) {
       lockContent = {};
     }
 
@@ -558,7 +562,7 @@ export class ShiftStore {
       handle = null;
     } catch (err) {
       if (handle) {
-        try { await handle.close(); } catch {}
+        try { await handle.close(); } catch (closeErr) { /* ignore cleanup error */ }
       }
       throw new LockError(`Git lock already held: ${err.message}`);
     }
@@ -570,7 +574,7 @@ export class ShiftStore {
       await atomicWriteJson(stateFile, nextState);
       this.state = nextState;
     } catch (err) {
-      try { await fsPromises.unlink(lockPath); } catch {}
+      try { await fsPromises.unlink(lockPath); } catch (unlinkErr) { /* ignore cleanup error */ }
       throw new LockError(`Failed to save state during git lock acquisition: ${err.message}`);
     }
   }
@@ -589,7 +593,7 @@ export class ShiftStore {
     let lockContent;
     try {
       lockContent = JSON.parse(await fsPromises.readFile(lockPath, 'utf8'));
-    } catch {
+    } catch (readErr) {
       lockContent = {};
     }
 
@@ -676,9 +680,13 @@ export class ShiftStore {
             if (parsed.itemId === entry.itemId) {
               itemEntryCount++;
             }
-          } catch {}
+          } catch (parseErr) {
+            // Ignore malformed inbox json line
+          }
         }
-      } catch {}
+      } catch (readErr) {
+        // Ignore inbox read failure
+      }
     }
 
     const snippetRedacted = entry.snippetRedacted ? redact(entry.snippetRedacted) : null;
