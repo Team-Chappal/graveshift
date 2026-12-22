@@ -13,16 +13,29 @@ test('config: DEFAULTS is frozen', () => {
   assert.ok(Object.isFrozen(DEFAULTS.modelLanes));
 });
 
-test('config: committed config loads cleanly with all 4 model lanes in order and resolved absolute target dir', async () => {
+test('config: committed config loads cleanly with failover model lanes in order and resolved absolute target dir', async () => {
   const tmpDir = await fsPromises.mkdtemp(path.join(os.tmpdir(), 'gs-cfg-'));
   try {
     const config = loadConfig({ cwd: process.cwd() });
-    assert.strictEqual(config.modelLanes.length, 4);
-    assert.strictEqual(config.modelLanes[0].model, 'gemini-3.5-flash');
-    assert.strictEqual(config.modelLanes[1].model, 'gemini-3.5-flash-lite');
-    assert.strictEqual(config.modelLanes[2].model, 'nvidia/nemotron-3.5-lightning:free');
-    assert.strictEqual(config.modelLanes[3].model, 'openai/gpt-oss-120b');
+    assert.strictEqual(config.modelLanes.length, 5);
+    assert.strictEqual(config.modelLanes[0].model, 'openai/gpt-oss-120b');
+    assert.strictEqual(config.modelLanes[1].profile, 'freepi');
+    assert.strictEqual(config.modelLanes[1].model, 'deepseek-v4.1-flash');
+    assert.strictEqual(config.modelLanes[2].model, 'gemini-3.5-flash');
+    assert.strictEqual(config.modelLanes[3].model, 'gemini-3.5-flash-lite');
+    assert.strictEqual(config.modelLanes[4].model, 'nvidia/nemotron-3.5-lightning:free');
     assert.ok(path.isAbsolute(config.target.dir));
+    assert.equal(config.target.dir, path.resolve(process.cwd()));
+  } finally {
+    await fsPromises.rm(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('config: a repo with no graveshift config uses the current folder as target', async () => {
+  const tmpDir = await fsPromises.mkdtemp(path.join(os.tmpdir(), 'gs-cfg-cwd-'));
+  try {
+    const config = loadConfig({ cwd: tmpDir });
+    assert.equal(config.target.dir, path.resolve(tmpDir));
   } finally {
     await fsPromises.rm(tmpDir, { recursive: true, force: true });
   }

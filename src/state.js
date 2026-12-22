@@ -290,16 +290,17 @@ export function redact(value, options = {}) {
 }
 
 export class ShiftStore {
-  constructor({ stateDir, runsDir, shiftId, state, now }) {
+  constructor({ stateDir, runsDir, shiftId, state, now, onEvent = null }) {
     this.stateDir = stateDir;
     this.runsDir = runsDir;
     this.shiftId = shiftId;
     this.state = state;
     this.now = now;
+    this.onEvent = typeof onEvent === 'function' ? onEvent : null;
     this.eventsPath = path.join(runsDir, `${shiftId}.jsonl`);
   }
 
-  static async open({ stateDir, runsDir, shiftId, fresh = false, now = () => new Date().toISOString() } = {}) {
+  static async open({ stateDir, runsDir, shiftId, fresh = false, now = () => new Date().toISOString(), onEvent = null } = {}) {
     if (!shiftId || typeof shiftId !== 'string' || !shiftId.trim()) {
       throw new StateError('ShiftStore.open requires a non-empty shiftId');
     }
@@ -352,7 +353,8 @@ export class ShiftStore {
       runsDir: resolvedRunsDir,
       shiftId,
       state: loadedState,
-      now
+      now,
+      onEvent
     });
   }
 
@@ -497,6 +499,13 @@ export class ShiftStore {
     redactedPayload.redactions = redactions;
 
     await appendJsonl(this.eventsPath, redactedPayload);
+    if (this.onEvent) {
+      try {
+        this.onEvent(redactedPayload, this.state);
+      } catch {
+        // live UI must never fail the shift
+      }
+    }
     return redactedPayload;
   }
 

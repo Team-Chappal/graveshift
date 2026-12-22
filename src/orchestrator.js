@@ -8,6 +8,7 @@ import { gateItem as defaultGateItem, matchesProtectedPath, verifyReceipt } from
 import { worktreeList as defaultWorktreeList, secretsScan as defaultSecretsScan, savings as defaultSavings } from './tirion.js';
 import { createSonarClient } from './sonar.js';
 import { buildReports as defaultBuildReports } from './reporter.js';
+import { agentSay, toolCall } from './chat-log.js';
 
 export class OrchestratorError extends Error {
   constructor(message) {
@@ -53,6 +54,7 @@ export class ShiftOrchestrator {
     fresh = false,
     sonarClient = null,
     bin = null,
+    onEvent = null,
     now = () => Date.now(),
     sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
     deps = {}
@@ -69,6 +71,7 @@ export class ShiftOrchestrator {
     this.mode = mode || config.mode || 'live';
     this.fresh = fresh;
     this.bin = bin;
+    this.onEvent = onEvent;
     this.now = now;
     this.sleep = sleep;
     this.sonarClient = sonarClient || createSonarClient({
@@ -107,8 +110,11 @@ export class ShiftOrchestrator {
         runsDir: this.runsDir,
         shiftId: this.shiftId,
         fresh: this.fresh,
-        now: () => new Date(this.now()).toISOString()
+        now: () => new Date(this.now()).toISOString(),
+        onEvent: this.onEvent
       });
+    } else if (this.onEvent && !this.store.onEvent) {
+      this.store.onEvent = this.onEvent;
     }
 
     const st = this.store.state;
@@ -260,18 +266,42 @@ export class ShiftOrchestrator {
       throw new OrchestratorError(`Target directory does not exist: ${targetDir}`);
     }
 
-    // Capture base secrets baseline once (locations only, never values)
+    await agentSay(this.store, {
+      agent: 'Scout',
+      text: `Scanning ${targetDir} for silencers and capturing a secrets baseline.`
+    });
+
+    const secretsStarted = Date.now();
     const baseScan = await this.deps.secretsScan({ target: '.', cwd: targetDir, bin: this.bin });
+    await toolCall(this.store, {
+      agent: 'Scout',
+      tool: 'tirion secrets',
+      args: { dir: targetDir },
+      ok: Boolean(baseScan?.ok),
+      result: baseScan?.ok
+        ? `${(baseScan.findings || []).length} findings (locations only)`
+        : (baseScan?.error || 'scan failed closed'),
+      durationMs: Date.now() - secretsStarted
+    });
     if (baseScan && baseScan.ok && Array.isArray(baseScan.findings)) {
       this.baseFindings = baseScan.findings;
     }
 
+    const scoutStarted = Date.now();
     const res = await this.deps.scout({
       targetDir,
       state: this.store,
       lanes: this.config.lanes,
       sonar: this.sonarClient,
       includeSonar: Boolean(this.sonarClient?.available)
+    });
+    await toolCall(this.store, {
+      agent: 'Scout',
+      tool: 'scout.scan',
+      args: { dir: targetDir },
+      ok: true,
+      result: `${(res.items || []).length} queued · ${(res.keptJustified || []).length} kept justified · ${res.scannedFiles || 0} files`,
+      durationMs: Date.now() - scoutStarted
     });
 
     const prefix = this.config.shift?.idPrefix || 'gs';
@@ -372,6 +402,10 @@ export class ShiftOrchestrator {
       if (item.status === 'QUEUED' || item.status === 'STRIPPED') {
         await this.store.acquireGitLock(owner);
         gitLocked = true;
+        await this.store.appendEvent('omega.autopsy', {
+          itemId: item.id,
+          data: { lane: item.lane, file: item.file, line: item.line, status: item.status }
+        });
         const autopsyRes = await this.deps.autopsyItem({
           item,
           targetDir,
@@ -417,6 +451,10 @@ export class ShiftOrchestrator {
       }
 
       if (item.status === 'PROVEN_FAILING' || item.status === 'FIXING') {
+        await this.store.appendEvent('omega.surgeon', {
+          itemId: item.id,
+          data: { file: item.file, line: item.line, kind: item.kind }
+        });
         const fixRes = await this.deps.fixItem({
           item,
           worktree: wtInfo,
@@ -453,6 +491,10 @@ export class ShiftOrchestrator {
 
         await this.store.acquireGitLock(owner);
         gitLocked = true;
+        await this.store.appendEvent('omega.gate', {
+          itemId: item.id,
+          data: { stage: 'pre-pr' }
+        });
         const gateRes = await this.deps.gateItem({
           item: this.store.getItem(item.id),
           worktree: wtInfo || { path: targetDir, branch: item.branch },

@@ -8,6 +8,7 @@ import { buildReceipt } from './guard.js';
 import { stripSilencer } from './autopsy.js';
 import { buildReports } from './reporter.js';
 import { loadConfig } from './config.js';
+import { agentSay, toolCall } from './chat-log.js';
 
 function copyDir(src, dst) {
   fs.mkdirSync(dst, { recursive: true });
@@ -46,7 +47,8 @@ export async function runDemoWorker({
   shiftId,
   worktreeRoot,
   stopAfterTicks = null,
-  fresh = false
+  fresh = false,
+  onEvent = null
 }) {
   const config = loadConfig({
     overrides: {
@@ -72,6 +74,7 @@ export async function runDemoWorker({
     shiftId,
     mode: 'demo',
     fresh,
+    onEvent,
     deps: {
       worktreeList: async () => {
         if (!fs.existsSync(worktreeRoot)) return { ok: true, worktrees: [] };
@@ -105,7 +108,22 @@ export async function runDemoWorker({
           return { ok: true, status: 'PARKED_NEEDS_USER', reason: 'sonar_proof_unavailable', worktree: null };
         }
 
+        await agentSay(store, {
+          agent: 'Autopsy',
+          itemId: item.id,
+          text: `Reopening ${item.kind} on ${item.file}:${item.line} (lane ${item.lane}).`
+        });
+        const wtStarted = Date.now();
         const wt = existingWorktree?.path ? existingWorktree : makeWorktree(item.id);
+        await toolCall(store, {
+          agent: 'Autopsy',
+          tool: 'worktree.clone',
+          args: { itemId: item.id },
+          ok: true,
+          result: wt.path,
+          durationMs: Date.now() - wtStarted,
+          itemId: item.id
+        });
         const filePath = path.join(wt.path, item.file);
         if (!skipStrip) {
           const orig = fs.readFileSync(filePath, 'utf8');
@@ -122,12 +140,22 @@ export async function runDemoWorker({
         let exitCode = 0;
         let summary = 'ok';
         if (item.lane === 'A') {
+          const checkStarted = Date.now();
           const checkOut = execFileSync(process.execPath, [path.join(wt.path, 'scripts', 'check-lint.js'), filePath], {
             cwd: wt.path,
             encoding: 'utf8',
             stdio: ['ignore', 'pipe', 'pipe']
           }).trim();
           summary = checkOut || 'lint passed';
+          await toolCall(store, {
+            agent: 'Autopsy',
+            tool: `node scripts/check-lint.js ${item.file}`,
+            args: { cwd: wt.path },
+            ok: true,
+            result: summary,
+            durationMs: Date.now() - checkStarted,
+            itemId: item.id
+          });
         }
         return { ok: true, status: 'PROVEN_CLEAN', check: { cmd: 'demo check', exitCode, summary }, worktree: wt };
       },
@@ -141,12 +169,39 @@ export async function runDemoWorker({
             data: { mode: 'demo' }
           });
         }
+        await agentSay(store, {
+          agent: 'Tirion',
+          itemId: item.id,
+          text: 'Headless fix via demo / fixture-patch (offline fixture, no live model).'
+        });
         const content = fs.readFileSync(filePath, 'utf8');
         const patched = content.replace(/\bvar\s+([A-Za-z0-9_]+)/g, 'const $1');
         fs.writeFileSync(filePath, patched, 'utf8');
+        await toolCall(store, {
+          agent: 'Tirion',
+          tool: 'apply_patch',
+          args: { file: item.file },
+          ok: true,
+          result: `Replaced var with const in ${item.file}`,
+          durationMs: 2,
+          itemId: item.id
+        });
+        await store.appendEvent('tirion.launch', {
+          itemId: item.id,
+          data: { sessionId: 'demo-fixture-0', profile: 'demo', model: 'fixture-patch', timeoutSec: 1, mode: 'demo' }
+        });
         await store.appendEvent('tirion.call', {
           itemId: item.id,
-          data: { sessionId: 'demo-fixture-0', profile: 'demo', model: 'fixture-patch', exitCode: 0, mode: 'demo' }
+          data: {
+            sessionId: 'demo-fixture-0',
+            profile: 'demo',
+            model: 'fixture-patch',
+            exitCode: 0,
+            durationMs: 5,
+            mode: 'demo',
+            tools: [{ name: 'apply_patch' }],
+            finalText: `Replaced var with const in ${item.file}. Check should now pass.`
+          }
         });
         return {
           ok: true,
@@ -158,9 +213,24 @@ export async function runDemoWorker({
         };
       },
       gateItem: async ({ item, worktree, store, tirionResult }) => {
+        await agentSay(store, {
+          agent: 'Gate',
+          itemId: item.id,
+          text: 'Secrets, anti-cheat, and the original check before opening a PR.'
+        });
         const wtPath = worktree?.path || path.join(worktreeRoot, item.id);
         const filePath = path.join(wtPath, item.file);
+        await toolCall(store, {
+          agent: 'Gate',
+          tool: 'tirion secrets',
+          args: { cwd: wtPath },
+          ok: true,
+          result: '0 findings vs baseline',
+          durationMs: 1,
+          itemId: item.id
+        });
         let checkExit = 0;
+        const gateCheckStarted = Date.now();
         try {
           execFileSync(process.execPath, [path.join(wtPath, 'scripts', 'check-lint.js'), filePath], {
             cwd: wtPath,
@@ -169,6 +239,15 @@ export async function runDemoWorker({
         } catch {
           checkExit = 1;
         }
+        await toolCall(store, {
+          agent: 'Gate',
+          tool: `node scripts/check-lint.js ${item.file}`,
+          args: { cwd: wtPath },
+          ok: checkExit === 0,
+          result: checkExit === 0 ? 'exit 0' : 'exit 1',
+          durationMs: Date.now() - gateCheckStarted,
+          itemId: item.id
+        });
         if (checkExit !== 0) {
           await store.transition(item.id, 'RESTORED_NEEDS_USER', { patch: { reason: 'tirion_failed' } });
           return { ok: false, status: 'RESTORED_NEEDS_USER' };
@@ -189,6 +268,15 @@ export async function runDemoWorker({
           step: 'demo.pr_skipped',
           data: { mode: 'demo', note: 'offline fixture — no GitHub PR opened' },
           patch: { pr: { number: null, url: null } }
+        });
+        await toolCall(store, {
+          agent: 'Gate',
+          tool: 'gh pr create --draft',
+          args: { itemId: item.id },
+          ok: true,
+          result: 'offline fixture — PR skipped, receipt saved',
+          durationMs: 1,
+          itemId: item.id
         });
         return { ok: true, status: 'PR_OPENED', receipt };
       }
@@ -211,6 +299,14 @@ export async function runDemoWorker({
       const wt = args.existingWorktree?.path ? args.existingWorktree : makeWorktree(args.item.id);
       const stderr = String(err.stderr || err.message || 'lint failed').trim();
       const checkInfo = { cmd: `node scripts/check-lint.js ${args.item.file}`, exitCode: 1, summary: stderr, stderr };
+      await toolCall(args.store, {
+        agent: 'Autopsy',
+        tool: checkInfo.cmd,
+        args: { cwd: wt.path },
+        ok: false,
+        result: stderr,
+        itemId: args.item.id
+      });
       if (args.store.getItem(args.item.id)?.status === 'STRIPPED') {
         await args.store.transition(args.item.id, 'PROVEN_FAILING', {
           step: 'demo.autopsy.check',

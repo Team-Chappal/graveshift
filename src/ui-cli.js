@@ -187,9 +187,10 @@ export function renderHelpVisual(p = createPalette()) {
   lines.push(`    ${p.cyan('graveshift demo:resume')} ${p.dim('[--json]')}             Offline pull-the-plug recovery demo`);
   lines.push(`    ${p.cyan('graveshift ui')} ${p.dim('[--port 4319] [--open]')}        Live local dashboard (127.0.0.1)`);
   lines.push(`    ${p.cyan('graveshift mcp')}                              Start stdio MCP server for AI tools`);
+  lines.push(`    ${p.cyan('graveshift')} / ${p.cyan('graveshift-tui')}           Slash-command TUI (same flags as CLI)`);
   lines.push('');
   lines.push(p.bold('  Shift Lifecycle'));
-  lines.push(`    ${p.cyan('graveshift start')} ${p.dim('[--target <dir>] [--hours <n>] [--mode live|demo]')}`);
+  lines.push(`    ${p.cyan('graveshift start')} ${p.dim('[--hours <n>] [--mode live|demo]   (this folder, unless --target)')}`);
   lines.push(`    ${p.cyan('graveshift resume')} ${p.dim('[--shift-id <id>] [--state-dir <dir>]')}`);
   lines.push(`    ${p.cyan('graveshift status')} ${p.dim('[--json] [--state-dir <dir>]')}`);
   lines.push(`    ${p.cyan('graveshift report')} ${p.dim('[--open] [--shift-id <id>]')}`);

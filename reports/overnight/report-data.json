@@ -1,0 +1,2314 @@
+{
+  "title": "Grave Shift — Mermaid overnight",
+  "mode": "live",
+  "shiftId": "gs-20261222-060508",
+  "phase": "ENDED",
+  "generatedAt": "2026-12-22T12:39:59.862Z",
+  "startedAt": "2026-12-22T06:05:08.347Z",
+  "endedAt": "2026-12-22T12:39:29.784Z",
+  "durationMs": 23661437,
+  "durationLabel": "6h 34m 21s",
+  "target": {
+    "dir": "C:\\rishabh\\Hackathons\\graveshift-target",
+    "repo": "Team-Chappal_graveshift",
+    "baseSha": "bee40e84"
+  },
+  "sonarGate": "NOT_AVAILABLE",
+  "crashedAndResumed": false,
+  "resumeCount": 0,
+  "kpis": {
+    "totalItems": 1191,
+    "autopsied": 48,
+    "deadRemoved": 0,
+    "provenFixes": 0,
+    "prsOpened": 0,
+    "parked": 25,
+    "keptJustified": 142,
+    "deadLetters": 23,
+    "openRemaining": 1001,
+    "antiCheatCatches": 0,
+    "spentUsd": 0,
+    "spentLabel": "$0.00",
+    "estimatedSavingsUsd": 0,
+    "savingsLabel": "$0.00"
+  },
+  "needsUser": [
+    {
+      "id": "inbox-gs-b-0450-1",
+      "itemId": "gs-b-0450",
+      "reason": "needs_secret",
+      "risk": "HIGH",
+      "file": "packages/core/src/svg/security.spec.ts",
+      "line": 124,
+      "snippetRedacted": "packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name)",
+      "suggestedAction": "Review item gs-b-0450 (needs_secret) and resolve manually.",
+      "status": "OPEN"
+    },
+    {
+      "id": "inbox-gs-b-0452-1",
+      "itemId": "gs-b-0452",
+      "reason": "needs_secret",
+      "risk": "HIGH",
+      "file": "packages/core/src/svg/security.spec.ts",
+      "line": 375,
+      "snippetRedacted": "packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name)",
+      "suggestedAction": "Review item gs-b-0452 (needs_secret) and resolve manually.",
+      "status": "OPEN"
+    },
+    {
+      "id": "inbox-gs-c-0001-1",
+      "itemId": "gs-c-0001",
+      "reason": "needs_secret",
+      "risk": "HIGH",
+      "file": "e2e/browser/fonts.spec.ts",
+      "line": 70,
+      "snippetRedacted": "packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name)",
+      "suggestedAction": "Review item gs-c-0001 (needs_secret) and resolve manually.",
+      "status": "OPEN"
+    },
+    {
+      "id": "inbox-gs-c-0004-1",
+      "itemId": "gs-c-0004",
+      "reason": "needs_secret",
+      "risk": "HIGH",
+      "file": "e2e/browser/fonts.spec.ts",
+      "line": 118,
+      "snippetRedacted": "packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name)",
+      "suggestedAction": "Review item gs-c-0004 (needs_secret) and resolve manually.",
+      "status": "OPEN"
+    },
+    {
+      "id": "inbox-gs-c-0005-1",
+      "itemId": "gs-c-0005",
+      "reason": "needs_secret",
+      "risk": "HIGH",
+      "file": "e2e/browser/fonts.spec.ts",
+      "line": 125,
+      "snippetRedacted": "packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name)",
+      "suggestedAction": "Review item gs-c-0005 (needs_secret) and resolve manually.",
+      "status": "OPEN"
+    },
+    {
+      "id": "inbox-gs-c-0006-1",
+      "itemId": "gs-c-0006",
+      "reason": "needs_secret",
+      "risk": "HIGH",
+      "file": "e2e/browser/hand-drawn.spec.ts",
+      "line": 48,
+      "snippetRedacted": "packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name)",
+      "suggestedAction": "Review item gs-c-0006 (needs_secret) and resolve manually.",
+      "status": "OPEN"
+    },
+    {
+      "id": "inbox-gs-c-0007-1",
+      "itemId": "gs-c-0007",
+      "reason": "needs_secret",
+      "risk": "HIGH",
+      "file": "e2e/browser/math-a11y.spec.ts",
+      "line": 8,
+      "snippetRedacted": "packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name)",
+      "suggestedAction": "Review item gs-c-0007 (needs_secret) and resolve manually.",
+      "status": "OPEN"
+    },
+    {
+      "id": "inbox-gs-c-0008-1",
+      "itemId": "gs-c-0008",
+      "reason": "needs_secret",
+      "risk": "HIGH",
+      "file": "e2e/browser/math-a11y.spec.ts",
+      "line": 20,
+      "snippetRedacted": "packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name)",
+      "suggestedAction": "Review item gs-c-0008 (needs_secret) and resolve manually.",
+      "status": "OPEN"
+    },
+    {
+      "id": "inbox-gs-c-0009-1",
+      "itemId": "gs-c-0009",
+      "reason": "needs_secret",
+      "risk": "HIGH",
+      "file": "e2e/browser/math-a11y.spec.ts",
+      "line": 31,
+      "snippetRedacted": "packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name)",
+      "suggestedAction": "Review item gs-c-0009 (needs_secret) and resolve manually.",
+      "status": "OPEN"
+    },
+    {
+      "id": "inbox-gs-c-0010-1",
+      "itemId": "gs-c-0010",
+      "reason": "needs_secret",
+      "risk": "HIGH",
+      "file": "e2e/browser/measurer.spec.ts",
+      "line": 38,
+      "snippetRedacted": "packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name)",
+      "suggestedAction": "Review item gs-c-0010 (needs_secret) and resolve manually.",
+      "status": "OPEN"
+    },
+    {
+      "id": "inbox-gs-c-0011-1",
+      "itemId": "gs-c-0011",
+      "reason": "needs_secret",
+      "risk": "HIGH",
+      "file": "e2e/browser/measurer.spec.ts",
+      "line": 54,
+      "snippetRedacted": "packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name)",
+      "suggestedAction": "Review item gs-c-0011 (needs_secret) and resolve manually.",
+      "status": "OPEN"
+    },
+    {
+      "id": "inbox-gs-c-0012-1",
+      "itemId": "gs-c-0012",
+      "reason": "needs_secret",
+      "risk": "HIGH",
+      "file": "e2e/browser/node-browser.spec.ts",
+      "line": 12,
+      "snippetRedacted": "packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name)",
+      "suggestedAction": "Review item gs-c-0012 (needs_secret) and resolve manually.",
+      "status": "OPEN"
+    },
+    {
+      "id": "inbox-gs-c-0013-1",
+      "itemId": "gs-c-0013",
+      "reason": "needs_secret",
+      "risk": "HIGH",
+      "file": "e2e/browser/theme.spec.ts",
+      "line": 25,
+      "snippetRedacted": "packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name)",
+      "suggestedAction": "Review item gs-c-0013 (needs_secret) and resolve manually.",
+      "status": "OPEN"
+    },
+    {
+      "id": "inbox-gs-c-0014-1",
+      "itemId": "gs-c-0014",
+      "reason": "needs_secret",
+      "risk": "HIGH",
+      "file": "e2e/browser/theme.spec.ts",
+      "line": 44,
+      "snippetRedacted": "packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name)",
+      "suggestedAction": "Review item gs-c-0014 (needs_secret) and resolve manually.",
+      "status": "OPEN"
+    },
+    {
+      "id": "inbox-gs-c-0015-1",
+      "itemId": "gs-c-0015",
+      "reason": "needs_secret",
+      "risk": "HIGH",
+      "file": "e2e/browser/theme.spec.ts",
+      "line": 70,
+      "snippetRedacted": "packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name)",
+      "suggestedAction": "Review item gs-c-0015 (needs_secret) and resolve manually.",
+      "status": "OPEN"
+    },
+    {
+      "id": "inbox-gs-c-0016-1",
+      "itemId": "gs-c-0016",
+      "reason": "needs_secret",
+      "risk": "HIGH",
+      "file": "e2e/browser/theme.spec.ts",
+      "line": 135,
+      "snippetRedacted": "packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name)",
+      "suggestedAction": "Review item gs-c-0016 (needs_secret) and resolve manually.",
+      "status": "OPEN"
+    },
+    {
+      "id": "inbox-gs-c-0017-1",
+      "itemId": "gs-c-0017",
+      "reason": "needs_secret",
+      "risk": "HIGH",
+      "file": "e2e/browser/theme.spec.ts",
+      "line": 167,
+      "snippetRedacted": "packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name)",
+      "suggestedAction": "Review item gs-c-0017 (needs_secret) and resolve manually.",
+      "status": "OPEN"
+    },
+    {
+      "id": "inbox-gs-c-0018-1",
+      "itemId": "gs-c-0018",
+      "reason": "needs_secret",
+      "risk": "HIGH",
+      "file": "e2e/browser/theme.spec.ts",
+      "line": 240,
+      "snippetRedacted": "packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name)",
+      "suggestedAction": "Review item gs-c-0018 (needs_secret) and resolve manually.",
+      "status": "OPEN"
+    },
+    {
+      "id": "inbox-gs-c-0019-1",
+      "itemId": "gs-c-0019",
+      "reason": "needs_secret",
+      "risk": "HIGH",
+      "file": "e2e/browser/theme.spec.ts",
+      "line": 291,
+      "snippetRedacted": "packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name)",
+      "suggestedAction": "Review item gs-c-0019 (needs_secret) and resolve manually.",
+      "status": "OPEN"
+    },
+    {
+      "id": "inbox-gs-c-0020-1",
+      "itemId": "gs-c-0020",
+      "reason": "needs_secret",
+      "risk": "HIGH",
+      "file": "e2e/browser/theme.spec.ts",
+      "line": 339,
+      "snippetRedacted": "packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name)",
+      "suggestedAction": "Review item gs-c-0020 (needs_secret) and resolve manually.",
+      "status": "OPEN"
+    },
+    {
+      "id": "inbox-gs-c-0021-1",
+      "itemId": "gs-c-0021",
+      "reason": "needs_secret",
+      "risk": "HIGH",
+      "file": "e2e/browser/theme.spec.ts",
+      "line": 371,
+      "snippetRedacted": "packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name)",
+      "suggestedAction": "Review item gs-c-0021 (needs_secret) and resolve manually.",
+      "status": "OPEN"
+    },
+    {
+      "id": "inbox-gs-c-0022-1",
+      "itemId": "gs-c-0022",
+      "reason": "needs_secret",
+      "risk": "HIGH",
+      "file": "e2e/browser/web-worker.spec.ts",
+      "line": 122,
+      "snippetRedacted": "packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name)",
+      "suggestedAction": "Review item gs-c-0022 (needs_secret) and resolve manually.",
+      "status": "OPEN"
+    },
+    {
+      "id": "inbox-gs-c-0023-1",
+      "itemId": "gs-c-0023",
+      "reason": "needs_secret",
+      "risk": "HIGH",
+      "file": "e2e/browser/web-worker.spec.ts",
+      "line": 149,
+      "snippetRedacted": "packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name)",
+      "suggestedAction": "Review item gs-c-0023 (needs_secret) and resolve manually.",
+      "status": "OPEN"
+    },
+    {
+      "id": "inbox-gs-c-0024-1",
+      "itemId": "gs-c-0024",
+      "reason": "needs_secret",
+      "risk": "HIGH",
+      "file": "e2e/dev/ascii-tab.spec.ts",
+      "line": 26,
+      "snippetRedacted": "packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name)",
+      "suggestedAction": "Review item gs-c-0024 (needs_secret) and resolve manually.",
+      "status": "OPEN"
+    },
+    {
+      "id": "inbox-gs-c-0035-1",
+      "itemId": "gs-c-0035",
+      "reason": "needs_secret",
+      "risk": "HIGH",
+      "file": "e2e/dev/diagram-tab.spec.ts",
+      "line": 52,
+      "snippetRedacted": "packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name)",
+      "suggestedAction": "Review item gs-c-0035 (needs_secret) and resolve manually.",
+      "status": "OPEN"
+    }
+  ],
+  "provenFixes": [],
+  "provenClean": [],
+  "keptJustifiedList": [
+    {
+      "id": "gs-a-1050",
+      "lane": "A",
+      "file": "packages/core/src/layout/swimlane/direction/detourSimplification.ts",
+      "line": 4,
+      "kind": "ESLINT_DISABLE",
+      "evidence": "upstream",
+      "raw": "/* eslint-disable complexity, max-depth, max-lines-per-function -- v12's file kept whole so upstream fixes port by hand (D532) */"
+    },
+    {
+      "id": "gs-a-1051",
+      "lane": "A",
+      "file": "packages/core/src/layout/swimlane/direction/geometry.ts",
+      "line": 4,
+      "kind": "ESLINT_DISABLE",
+      "evidence": "upstream",
+      "raw": "/* eslint-disable complexity -- v12's file kept whole so upstream fixes port by hand (D532) */"
+    },
+    {
+      "id": "gs-a-1052",
+      "lane": "A",
+      "file": "packages/core/src/layout/swimlane/direction/labelAnchoring.ts",
+      "line": 4,
+      "kind": "ESLINT_DISABLE",
+      "evidence": "upstream",
+      "raw": "/* eslint-disable complexity, max-lines-per-function -- v12's file kept whole so upstream fixes port by hand (D532) */"
+    },
+    {
+      "id": "gs-a-1053",
+      "lane": "A",
+      "file": "packages/core/src/layout/swimlane/direction/materializedGeometry.ts",
+      "line": 7,
+      "kind": "ESLINT_DISABLE",
+      "evidence": "upstream",
+      "raw": "/* eslint-disable complexity, max-depth, max-lines, max-lines-per-function, no-nested-ternary -- v12's file kept whole so upstream fixes port by hand (D532) */"
+    },
+    {
+      "id": "gs-a-1054",
+      "lane": "A",
+      "file": "packages/core/src/layout/swimlane/direction/portSwap.ts",
+      "line": 4,
+      "kind": "ESLINT_DISABLE",
+      "evidence": "upstream",
+      "raw": "/* eslint-disable complexity -- v12's file kept whole so upstream fixes port by hand (D532) */"
+    },
+    {
+      "id": "gs-a-1055",
+      "lane": "A",
+      "file": "packages/core/src/layout/swimlane/direction/sharedTrackNudging.ts",
+      "line": 4,
+      "kind": "ESLINT_DISABLE",
+      "evidence": "upstream",
+      "raw": "/* eslint-disable max-depth, max-lines-per-function -- v12's file kept whole so upstream fixes port by hand (D532) */"
+    },
+    {
+      "id": "gs-a-1056",
+      "lane": "A",
+      "file": "packages/core/src/layout/swimlane/direction/terminalStub.ts",
+      "line": 4,
+      "kind": "ESLINT_DISABLE",
+      "evidence": "upstream",
+      "raw": "/* eslint-disable complexity, max-depth, max-lines-per-function -- v12's file kept whole so upstream fixes port by hand (D532) */"
+    },
+    {
+      "id": "gs-a-1057",
+      "lane": "A",
+      "file": "packages/core/src/layout/swimlane/orthogonalRouter/router.ts",
+      "line": 6,
+      "kind": "ESLINT_DISABLE",
+      "evidence": "upstream",
+      "raw": "/* eslint-disable complexity, max-depth, max-lines, max-lines-per-function, no-nested-ternary -- v12's file kept whole so upstream fixes port by hand (D532) */"
+    },
+    {
+      "id": "gs-a-1058",
+      "lane": "A",
+      "file": "packages/core/src/layout/swimlane/phase2.crossCounts.ts",
+      "line": 13,
+      "kind": "ESLINT_DISABLE",
+      "evidence": "upstream",
+      "raw": "// eslint-disable-next-line max-lines-per-function, complexity -- v12's function kept whole so upstream fixes port by hand (D532)"
+    },
+    {
+      "id": "gs-a-1059",
+      "lane": "A",
+      "file": "packages/core/src/layout/swimlane/phase4.coordinates.ts",
+      "line": 183,
+      "kind": "ESLINT_DISABLE",
+      "evidence": "upstream",
+      "raw": "// eslint-disable-next-line max-lines-per-function, complexity -- v12's function kept whole so upstream fixes port by hand (D532)"
+    },
+    {
+      "id": "gs-b-1060",
+      "lane": "B",
+      "file": "packages/diagram-agentflow/src/v12-specs/agentflow-attachment-mapping.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1061",
+      "lane": "B",
+      "file": "packages/diagram-agentflow/src/v12-specs/agentflow-blank-line-fold.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1062",
+      "lane": "B",
+      "file": "packages/diagram-agentflow/src/v12-specs/agentflow-comments.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1063",
+      "lane": "B",
+      "file": "packages/diagram-agentflow/src/v12-specs/agentflow-containment-cycle.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1064",
+      "lane": "B",
+      "file": "packages/diagram-agentflow/src/v12-specs/agentflow-diagnostics-lifecycle.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1065",
+      "lane": "B",
+      "file": "packages/diagram-agentflow/src/v12-specs/agentflow-diagnostics.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1066",
+      "lane": "B",
+      "file": "packages/diagram-agentflow/src/v12-specs/agentflow-edge-instruction.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1067",
+      "lane": "B",
+      "file": "packages/diagram-agentflow/src/v12-specs/agentflow-edge-semantic.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1068",
+      "lane": "B",
+      "file": "packages/diagram-agentflow/src/v12-specs/agentflow-empty-metadata.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1069",
+      "lane": "B",
+      "file": "packages/diagram-agentflow/src/v12-specs/agentflow-flow-metadata.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1070",
+      "lane": "B",
+      "file": "packages/diagram-agentflow/src/v12-specs/agentflow-flow-self-reference.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1071",
+      "lane": "B",
+      "file": "packages/diagram-agentflow/src/v12-specs/agentflow-global.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1072",
+      "lane": "B",
+      "file": "packages/diagram-agentflow/src/v12-specs/agentflow-inline-metadata-mapping.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1073",
+      "lane": "B",
+      "file": "packages/diagram-agentflow/src/v12-specs/agentflow-link-style.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1074",
+      "lane": "B",
+      "file": "packages/diagram-agentflow/src/v12-specs/agentflow-mappings.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1075",
+      "lane": "B",
+      "file": "packages/diagram-agentflow/src/v12-specs/agentflow-metadata-no-validation.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1076",
+      "lane": "B",
+      "file": "packages/diagram-agentflow/src/v12-specs/agentflow-metadata-prototype-keys.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1077",
+      "lane": "B",
+      "file": "packages/diagram-agentflow/src/v12-specs/agentflow-metadata-trailing-comma.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1078",
+      "lane": "B",
+      "file": "packages/diagram-agentflow/src/v12-specs/agentflow-semantic-model.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1079",
+      "lane": "B",
+      "file": "packages/diagram-agentflow/src/v12-specs/agentflow-shape-catalogue.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1080",
+      "lane": "B",
+      "file": "packages/diagram-agentflow/src/v12-specs/agentflow-subgraph-span.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1081",
+      "lane": "B",
+      "file": "packages/diagram-agentflow/src/v12-specs/agentflow-tool-validators.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1082",
+      "lane": "B",
+      "file": "packages/diagram-agentflow/src/v12-specs/agentflow-yaml-error-position.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1083",
+      "lane": "B",
+      "file": "packages/diagram-agentflow/src/v12-specs/agentflow.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1084",
+      "lane": "B",
+      "file": "packages/diagram-agentflow/src/v12-specs/diagnostics.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1085",
+      "lane": "B",
+      "file": "packages/diagram-architecture/src/v12-specs/architecture.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1086",
+      "lane": "B",
+      "file": "packages/diagram-architecture/src/v12-specs/architectureSeed.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1087",
+      "lane": "B",
+      "file": "packages/diagram-architecture/src/v12-specs/langium-architecture.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1088",
+      "lane": "B",
+      "file": "packages/diagram-block/src/v12-specs/block.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1089",
+      "lane": "B",
+      "file": "packages/diagram-block/src/v12-specs/blockColorIndex.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1090",
+      "lane": "B",
+      "file": "packages/diagram-block/src/v12-specs/blockDB.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1091",
+      "lane": "B",
+      "file": "packages/diagram-c4/src/v12-specs/c4Boundary.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1092",
+      "lane": "B",
+      "file": "packages/diagram-c4/src/v12-specs/c4Component.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1093",
+      "lane": "B",
+      "file": "packages/diagram-c4/src/v12-specs/c4Container.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1094",
+      "lane": "B",
+      "file": "packages/diagram-c4/src/v12-specs/c4Diagram.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1095",
+      "lane": "B",
+      "file": "packages/diagram-c4/src/v12-specs/c4NamedAttributes.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1096",
+      "lane": "B",
+      "file": "packages/diagram-c4/src/v12-specs/c4Person.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1097",
+      "lane": "B",
+      "file": "packages/diagram-c4/src/v12-specs/c4PersonExt.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1098",
+      "lane": "B",
+      "file": "packages/diagram-c4/src/v12-specs/c4System.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1099",
+      "lane": "B",
+      "file": "packages/diagram-class/src/v12-specs/class.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1100",
+      "lane": "B",
+      "file": "packages/diagram-class/src/v12-specs/classDiagram-styles.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1101",
+      "lane": "B",
+      "file": "packages/diagram-class/src/v12-specs/classDiagram.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1102",
+      "lane": "B",
+      "file": "packages/diagram-class/src/v12-specs/classTypes.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1103",
+      "lane": "B",
+      "file": "packages/diagram-cynefin/src/v12-specs/cynefin.integration.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1104",
+      "lane": "B",
+      "file": "packages/diagram-cynefin/src/v12-specs/cynefin.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1105",
+      "lane": "B",
+      "file": "packages/diagram-er/src/v12-specs/erDiagram.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1106",
+      "lane": "B",
+      "file": "packages/diagram-er/src/v12-specs/subgraph.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1107",
+      "lane": "B",
+      "file": "packages/diagram-eventmodeling/src/v12-specs/eventmodeling.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1108",
+      "lane": "B",
+      "file": "packages/diagram-eventmodeling/src/v12-specs/langium-eventmodeling.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1109",
+      "lane": "B",
+      "file": "packages/diagram-eventmodeling/src/v12-specs/parser.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1110",
+      "lane": "B",
+      "file": "packages/diagram-flowchart/src/v12-specs/flow-arrows.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1111",
+      "lane": "B",
+      "file": "packages/diagram-flowchart/src/v12-specs/flow-comments.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1112",
+      "lane": "B",
+      "file": "packages/diagram-flowchart/src/v12-specs/flow-direction.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1113",
+      "lane": "B",
+      "file": "packages/diagram-flowchart/src/v12-specs/flow-edges.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1114",
+      "lane": "B",
+      "file": "packages/diagram-flowchart/src/v12-specs/flow-huge.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-c-1115",
+      "lane": "C",
+      "file": "packages/diagram-flowchart/src/v12-specs/flow-huge.spec.ts",
+      "line": 22,
+      "kind": "TEST_SKIP",
+      "evidence": "because",
+      "raw": "it.skip('it should handle huge diagrams', function () {"
+    },
+    {
+      "id": "gs-b-1116",
+      "lane": "B",
+      "file": "packages/diagram-flowchart/src/v12-specs/flow-interactions.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1117",
+      "lane": "B",
+      "file": "packages/diagram-flowchart/src/v12-specs/flow-lines.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1118",
+      "lane": "B",
+      "file": "packages/diagram-flowchart/src/v12-specs/flow-md-string.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1119",
+      "lane": "B",
+      "file": "packages/diagram-flowchart/src/v12-specs/flow-node-data.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1120",
+      "lane": "B",
+      "file": "packages/diagram-flowchart/src/v12-specs/flow-singlenode.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1121",
+      "lane": "B",
+      "file": "packages/diagram-flowchart/src/v12-specs/flow-style.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1122",
+      "lane": "B",
+      "file": "packages/diagram-flowchart/src/v12-specs/flow-text.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1123",
+      "lane": "B",
+      "file": "packages/diagram-flowchart/src/v12-specs/flow-vertice-chaining.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1124",
+      "lane": "B",
+      "file": "packages/diagram-flowchart/src/v12-specs/flow.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1125",
+      "lane": "B",
+      "file": "packages/diagram-flowchart/src/v12-specs/subgraph.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1126",
+      "lane": "B",
+      "file": "packages/diagram-gantt/src/v12-specs/gantt.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1127",
+      "lane": "B",
+      "file": "packages/diagram-gitgraph/src/v12-specs/gitGraph.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1128",
+      "lane": "B",
+      "file": "packages/diagram-gitgraph/src/v12-specs/langium-gitGraph.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1129",
+      "lane": "B",
+      "file": "packages/diagram-ishikawa/src/v12-specs/ishikawa.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1130",
+      "lane": "B",
+      "file": "packages/diagram-journey/src/v12-specs/journey.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1131",
+      "lane": "B",
+      "file": "packages/diagram-kanban/src/v12-specs/kanban.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1132",
+      "lane": "B",
+      "file": "packages/diagram-mindmap/src/v12-specs/mindmap.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1133",
+      "lane": "B",
+      "file": "packages/diagram-mindmap/src/v12-specs/mindmapColors.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1134",
+      "lane": "B",
+      "file": "packages/diagram-packet/src/v12-specs/langium-packet.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1135",
+      "lane": "B",
+      "file": "packages/diagram-packet/src/v12-specs/packet.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1136",
+      "lane": "B",
+      "file": "packages/diagram-packet/src/v12-specs/renderer.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1137",
+      "lane": "B",
+      "file": "packages/diagram-pie/src/v12-specs/langium-pie.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1138",
+      "lane": "B",
+      "file": "packages/diagram-pie/src/v12-specs/pie.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1139",
+      "lane": "B",
+      "file": "packages/diagram-pie/src/v12-specs/pieRenderer.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1140",
+      "lane": "B",
+      "file": "packages/diagram-quadrant/src/v12-specs/quadrant.jison.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1141",
+      "lane": "B",
+      "file": "packages/diagram-quadrant/src/v12-specs/quadrantDb.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1142",
+      "lane": "B",
+      "file": "packages/diagram-radar/src/v12-specs/langium-radar.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1143",
+      "lane": "B",
+      "file": "packages/diagram-radar/src/v12-specs/radar.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1144",
+      "lane": "B",
+      "file": "packages/diagram-railroad/src/v12-specs/abnfDetector.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1145",
+      "lane": "B",
+      "file": "packages/diagram-railroad/src/v12-specs/abnfDiagram.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1146",
+      "lane": "B",
+      "file": "packages/diagram-railroad/src/v12-specs/ebnfDetector.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1147",
+      "lane": "B",
+      "file": "packages/diagram-railroad/src/v12-specs/ebnfDiagram.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1148",
+      "lane": "B",
+      "file": "packages/diagram-railroad/src/v12-specs/langium-railroad.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1149",
+      "lane": "B",
+      "file": "packages/diagram-railroad/src/v12-specs/pegDetector.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1150",
+      "lane": "B",
+      "file": "packages/diagram-railroad/src/v12-specs/pegDiagram.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1151",
+      "lane": "B",
+      "file": "packages/diagram-railroad/src/v12-specs/railroadDb.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1152",
+      "lane": "B",
+      "file": "packages/diagram-railroad/src/v12-specs/railroadDetector.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1153",
+      "lane": "B",
+      "file": "packages/diagram-railroad/src/v12-specs/railroadDiagram.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1154",
+      "lane": "B",
+      "file": "packages/diagram-railroad/src/v12-specs/railroadRenderer.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1155",
+      "lane": "B",
+      "file": "packages/diagram-railroad/src/v12-specs/styles.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-c-1156",
+      "lane": "C",
+      "file": "packages/diagram-railroad/src/v12-specs/styles.spec.ts",
+      "line": 10,
+      "kind": "TEST_SKIP",
+      "evidence": "SEC-2",
+      "raw": "describe.skip('Railroad Styles', () => {"
+    },
+    {
+      "id": "gs-b-1157",
+      "lane": "B",
+      "file": "packages/diagram-requirement/src/v12-specs/requirementDiagram.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1158",
+      "lane": "B",
+      "file": "packages/diagram-sankey/src/v12-specs/sankey.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1159",
+      "lane": "B",
+      "file": "packages/diagram-sequence/src/v12-specs/keywordActors.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1160",
+      "lane": "B",
+      "file": "packages/diagram-sequence/src/v12-specs/sequenceDiagram.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1161",
+      "lane": "B",
+      "file": "packages/diagram-state/src/v12-specs/state-parser.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1162",
+      "lane": "B",
+      "file": "packages/diagram-state/src/v12-specs/state-style.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1163",
+      "lane": "B",
+      "file": "packages/diagram-state/src/v12-specs/stateDb.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1164",
+      "lane": "B",
+      "file": "packages/diagram-state/src/v12-specs/stateDiagram-colorIndex.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1165",
+      "lane": "B",
+      "file": "packages/diagram-state/src/v12-specs/stateDiagram-v2.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1166",
+      "lane": "B",
+      "file": "packages/diagram-state/src/v12-specs/stateDiagram.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1167",
+      "lane": "B",
+      "file": "packages/diagram-state/src/v12-specs/stateNoteEdge.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1168",
+      "lane": "B",
+      "file": "packages/diagram-state/src/v12-specs/stateNoteNode.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1169",
+      "lane": "B",
+      "file": "packages/diagram-timeline/src/v12-specs/timeline.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1170",
+      "lane": "B",
+      "file": "packages/diagram-treemap/src/v12-specs/langium-treemap.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1171",
+      "lane": "B",
+      "file": "packages/diagram-treemap/src/v12-specs/utils.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1172",
+      "lane": "B",
+      "file": "packages/diagram-treeview/src/v12-specs/boxDrawingPreprocessor.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1173",
+      "lane": "B",
+      "file": "packages/diagram-treeview/src/v12-specs/db.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1174",
+      "lane": "B",
+      "file": "packages/diagram-treeview/src/v12-specs/icons.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1175",
+      "lane": "B",
+      "file": "packages/diagram-treeview/src/v12-specs/langium-treeView.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1176",
+      "lane": "B",
+      "file": "packages/diagram-treeview/src/v12-specs/langium-value-converter.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1177",
+      "lane": "B",
+      "file": "packages/diagram-treeview/src/v12-specs/parser.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1178",
+      "lane": "B",
+      "file": "packages/diagram-usecase/src/v12-specs/usecase-colorIndex.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1179",
+      "lane": "B",
+      "file": "packages/diagram-usecase/src/v12-specs/usecase.grammar.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1180",
+      "lane": "B",
+      "file": "packages/diagram-usecase/src/v12-specs/usecase.lexer.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1181",
+      "lane": "B",
+      "file": "packages/diagram-usecase/src/v12-specs/usecase.parser.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1182",
+      "lane": "B",
+      "file": "packages/diagram-usecase/src/v12-specs/usecase.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1183",
+      "lane": "B",
+      "file": "packages/diagram-usecase/src/v12-specs/usecaseDb.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1184",
+      "lane": "B",
+      "file": "packages/diagram-usecase/src/v12-specs/usecaseJson.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1185",
+      "lane": "B",
+      "file": "packages/diagram-venn/src/v12-specs/venn.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1186",
+      "lane": "B",
+      "file": "packages/diagram-wardley/src/v12-specs/wardleyBuilder.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1187",
+      "lane": "B",
+      "file": "packages/diagram-wardley/src/v12-specs/wardleyParser.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1188",
+      "lane": "B",
+      "file": "packages/diagram-xychart/src/v12-specs/chartTitle.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1189",
+      "lane": "B",
+      "file": "packages/diagram-xychart/src/v12-specs/legend.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1190",
+      "lane": "B",
+      "file": "packages/diagram-xychart/src/v12-specs/xychart.jison.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    },
+    {
+      "id": "gs-b-1191",
+      "lane": "B",
+      "file": "packages/diagram-xychart/src/v12-specs/xychartDb.spec.ts",
+      "line": 5,
+      "kind": "TS_NOCHECK",
+      "evidence": "Generated",
+      "raw": "// @ts-nocheck"
+    }
+  ],
+  "issues": {
+    "timeouts": 96,
+    "exit75Retries": 0,
+    "antiCheatCatches": 0,
+    "quotaPauses": 0,
+    "deadLetters": [
+      {
+        "id": "gs-c-0002",
+        "file": "e2e/browser/fonts.spec.ts",
+        "line": 110,
+        "kind": "HOLLOW_TEST",
+        "reason": "exit_1"
+      },
+      {
+        "id": "gs-c-0003",
+        "file": "e2e/browser/fonts.spec.ts",
+        "line": 114,
+        "kind": "HOLLOW_TEST",
+        "reason": "exit_1"
+      },
+      {
+        "id": "gs-c-0025",
+        "file": "e2e/dev/compare-tab.spec.ts",
+        "line": 55,
+        "kind": "TEST_SKIP",
+        "reason": "exit_1"
+      },
+      {
+        "id": "gs-c-0026",
+        "file": "e2e/dev/compare-tab.spec.ts",
+        "line": 72,
+        "kind": "HOLLOW_TEST",
+        "reason": "quota_exhausted"
+      },
+      {
+        "id": "gs-c-0027",
+        "file": "e2e/dev/compare-tab.spec.ts",
+        "line": 83,
+        "kind": "HOLLOW_TEST",
+        "reason": "exit_1"
+      },
+      {
+        "id": "gs-c-0028",
+        "file": "e2e/dev/compare-tab.spec.ts",
+        "line": 97,
+        "kind": "HOLLOW_TEST",
+        "reason": "quota_exhausted"
+      },
+      {
+        "id": "gs-c-0029",
+        "file": "e2e/dev/compare-tab.spec.ts",
+        "line": 130,
+        "kind": "HOLLOW_TEST",
+        "reason": "exit_1"
+      },
+      {
+        "id": "gs-c-0030",
+        "file": "e2e/dev/compare-tab.spec.ts",
+        "line": 139,
+        "kind": "HOLLOW_TEST",
+        "reason": "timeout"
+      },
+      {
+        "id": "gs-c-0031",
+        "file": "e2e/dev/compare-tab.spec.ts",
+        "line": 168,
+        "kind": "HOLLOW_TEST",
+        "reason": "exit_1"
+      },
+      {
+        "id": "gs-c-0032",
+        "file": "e2e/dev/compare-tab.spec.ts",
+        "line": 176,
+        "kind": "HOLLOW_TEST",
+        "reason": "quota_exhausted"
+      },
+      {
+        "id": "gs-c-0033",
+        "file": "e2e/dev/compare-tab.spec.ts",
+        "line": 189,
+        "kind": "HOLLOW_TEST",
+        "reason": "exit_1"
+      },
+      {
+        "id": "gs-c-0034",
+        "file": "e2e/dev/compare-tab.spec.ts",
+        "line": 211,
+        "kind": "HOLLOW_TEST",
+        "reason": "exit_1"
+      },
+      {
+        "id": "gs-c-0036",
+        "file": "e2e/dev/diagram-tab.spec.ts",
+        "line": 62,
+        "kind": "HOLLOW_TEST",
+        "reason": "timeout"
+      },
+      {
+        "id": "gs-c-0037",
+        "file": "e2e/dev/diagram-tab.spec.ts",
+        "line": 82,
+        "kind": "HOLLOW_TEST",
+        "reason": "timeout"
+      },
+      {
+        "id": "gs-c-0038",
+        "file": "e2e/dev/diagram-tab.spec.ts",
+        "line": 89,
+        "kind": "HOLLOW_TEST",
+        "reason": "timeout"
+      },
+      {
+        "id": "gs-c-0039",
+        "file": "e2e/dev/diagram-tab.spec.ts",
+        "line": 97,
+        "kind": "HOLLOW_TEST",
+        "reason": "timeout"
+      },
+      {
+        "id": "gs-c-0040",
+        "file": "e2e/dev/diagram-tab.spec.ts",
+        "line": 119,
+        "kind": "HOLLOW_TEST",
+        "reason": "timeout"
+      },
+      {
+        "id": "gs-c-0041",
+        "file": "e2e/dev/diagram-tab.spec.ts",
+        "line": 126,
+        "kind": "HOLLOW_TEST",
+        "reason": "timeout"
+      },
+      {
+        "id": "gs-c-0042",
+        "file": "e2e/dev/diagram-tab.spec.ts",
+        "line": 140,
+        "kind": "HOLLOW_TEST",
+        "reason": "quota_exhausted"
+      },
+      {
+        "id": "gs-c-0043",
+        "file": "e2e/dev/diagram-tab.spec.ts",
+        "line": 172,
+        "kind": "HOLLOW_TEST",
+        "reason": "timeout"
+      },
+      {
+        "id": "gs-c-0044",
+        "file": "e2e/dev/diagram-tab.spec.ts",
+        "line": 184,
+        "kind": "HOLLOW_TEST",
+        "reason": "timeout"
+      },
+      {
+        "id": "gs-c-0045",
+        "file": "e2e/dev/diagram-tab.spec.ts",
+        "line": 199,
+        "kind": "HOLLOW_TEST",
+        "reason": "timeout"
+      },
+      {
+        "id": "gs-c-0046",
+        "file": "e2e/dev/diagram-tab.spec.ts",
+        "line": 221,
+        "kind": "HOLLOW_TEST",
+        "reason": "timeout"
+      }
+    ],
+    "unstabilizedFlakes": [],
+    "errorCount": 0,
+    "openRemaining": 1001
+  },
+  "security": {
+    "protectedPathBlocks": 0,
+    "secretBlocks": 25,
+    "secretFindings": [
+      {
+        "itemId": "gs-b-0450",
+        "detail": "New secret-shaped finding(s): packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name)"
+      },
+      {
+        "itemId": "gs-b-0452",
+        "detail": "New secret-shaped finding(s): packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name)"
+      },
+      {
+        "itemId": "gs-c-0001",
+        "detail": "New secret-shaped finding(s): packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name)"
+      },
+      {
+        "itemId": "gs-c-0004",
+        "detail": "New secret-shaped finding(s): packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name)"
+      },
+      {
+        "itemId": "gs-c-0005",
+        "detail": "New secret-shaped finding(s): packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name)"
+      },
+      {
+        "itemId": "gs-c-0006",
+        "detail": "New secret-shaped finding(s): packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name)"
+      },
+      {
+        "itemId": "gs-c-0007",
+        "detail": "New secret-shaped finding(s): packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name)"
+      },
+      {
+        "itemId": "gs-c-0008",
+        "detail": "New secret-shaped finding(s): packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name)"
+      },
+      {
+        "itemId": "gs-c-0009",
+        "detail": "New secret-shaped finding(s): packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name)"
+      },
+      {
+        "itemId": "gs-c-0010",
+        "detail": "New secret-shaped finding(s): packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name)"
+      },
+      {
+        "itemId": "gs-c-0011",
+        "detail": "New secret-shaped finding(s): packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name)"
+      },
+      {
+        "itemId": "gs-c-0012",
+        "detail": "New secret-shaped finding(s): packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name)"
+      },
+      {
+        "itemId": "gs-c-0013",
+        "detail": "New secret-shaped finding(s): packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name)"
+      },
+      {
+        "itemId": "gs-c-0014",
+        "detail": "New secret-shaped finding(s): packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name)"
+      },
+      {
+        "itemId": "gs-c-0015",
+        "detail": "New secret-shaped finding(s): packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name)"
+      },
+      {
+        "itemId": "gs-c-0016",
+        "detail": "New secret-shaped finding(s): packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name)"
+      },
+      {
+        "itemId": "gs-c-0017",
+        "detail": "New secret-shaped finding(s): packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name)"
+      },
+      {
+        "itemId": "gs-c-0018",
+        "detail": "New secret-shaped finding(s): packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name)"
+      },
+      {
+        "itemId": "gs-c-0019",
+        "detail": "New secret-shaped finding(s): packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name)"
+      },
+      {
+        "itemId": "gs-c-0020",
+        "detail": "New secret-shaped finding(s): packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name)"
+      },
+      {
+        "itemId": "gs-c-0021",
+        "detail": "New secret-shaped finding(s): packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name)"
+      },
+      {
+        "itemId": "gs-c-0022",
+        "detail": "New secret-shaped finding(s): packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name)"
+      },
+      {
+        "itemId": "gs-c-0023",
+        "detail": "New secret-shaped finding(s): packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name)"
+      },
+      {
+        "itemId": "gs-c-0024",
+        "detail": "New secret-shaped finding(s): packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name)"
+      },
+      {
+        "itemId": "gs-c-0035",
+        "detail": "New secret-shaped finding(s): packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:376 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:678 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1028 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1435 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name), packages/conformance/captured/v12/class.jsonl:1695 (tirion:env_name)"
+      }
+    ],
+    "totalRedactions": 0,
+    "receiptsValid": 0,
+    "receiptsInvalid": 0,
+    "windowsConfinementNote": "On Windows (win32), Omega LocalSandbox does not enforce OS-level network or filesystem confinement. Grave Shift enforces inheritEnv:false, fail-on-ask, tirion secrets scan, protected-path deny lists, regex redaction, anti-cheat diff guards, and draft PRs only. Use WSL2 (Linux) or Docker for OS-level isolation."
+  },
+  "quota": {
+    "groq-oss-120b": {
+      "attempts": 0,
+      "successes": 0,
+      "failures": 0,
+      "lastRateLimitAt": "2026-12-22T11:38:17.167Z",
+      "cooldownUntil": "2026-12-22T11:53:17.167Z",
+      "exhaustedUntil": null
+    },
+    "freepi-deepseek": {
+      "attempts": 25,
+      "successes": 25,
+      "failures": 0,
+      "lastRateLimitAt": null,
+      "cooldownUntil": null,
+      "exhaustedUntil": null
+    },
+    "gemini-3.5-flash": {
+      "attempts": 0,
+      "successes": 0,
+      "failures": 0,
+      "lastRateLimitAt": "2026-12-22T08:42:36.662Z",
+      "cooldownUntil": "2026-12-23T08:00:04.988Z",
+      "exhaustedUntil": null
+    },
+    "gemini-3.5-flash-lite": {
+      "attempts": 0,
+      "successes": 0,
+      "failures": 0,
+      "lastRateLimitAt": "2026-12-22T09:18:06.034Z",
+      "cooldownUntil": "2026-12-22T09:33:06.034Z",
+      "exhaustedUntil": null
+    }
+  },
+  "timeline": [
+    {
+      "ts": "2026-12-22T12:12:11.706Z",
+      "event": "agent.say",
+      "itemId": "gs-c-0045",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-22T12:12:11.708Z",
+      "event": "tirion.launch",
+      "itemId": "gs-c-0045",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-22T12:15:11.728Z",
+      "event": "tirion.call",
+      "itemId": "gs-c-0045",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-22T12:15:11.733Z",
+      "event": "tool.call",
+      "itemId": "gs-c-0045",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-22T12:15:11.736Z",
+      "event": "agent.say",
+      "itemId": "gs-c-0045",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-22T12:15:11.739Z",
+      "event": "tirion.launch",
+      "itemId": "gs-c-0045",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-22T12:18:11.778Z",
+      "event": "tirion.call",
+      "itemId": "gs-c-0045",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-22T12:18:11.782Z",
+      "event": "tool.call",
+      "itemId": "gs-c-0045",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-22T12:18:11.785Z",
+      "event": "agent.say",
+      "itemId": "gs-c-0045",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-22T12:18:11.788Z",
+      "event": "tirion.launch",
+      "itemId": "gs-c-0045",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-22T12:21:11.810Z",
+      "event": "tirion.call",
+      "itemId": "gs-c-0045",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-22T12:21:11.815Z",
+      "event": "tool.call",
+      "itemId": "gs-c-0045",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-22T12:21:11.817Z",
+      "event": "agent.say",
+      "itemId": "gs-c-0045",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-22T12:21:11.820Z",
+      "event": "tirion.launch",
+      "itemId": "gs-c-0045",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-22T12:24:11.851Z",
+      "event": "tirion.call",
+      "itemId": "gs-c-0045",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-22T12:24:11.855Z",
+      "event": "tool.call",
+      "itemId": "gs-c-0045",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-22T12:24:11.884Z",
+      "event": "item.transition",
+      "itemId": "gs-c-0045",
+      "from": "FIXING",
+      "to": "DEAD_LETTER",
+      "summary": "timeout"
+    },
+    {
+      "ts": "2026-12-22T12:24:11.920Z",
+      "event": "shift.heartbeat",
+      "itemId": null,
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-22T12:24:11.975Z",
+      "event": "omega.autopsy",
+      "itemId": "gs-c-0046",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-22T12:24:11.978Z",
+      "event": "agent.say",
+      "itemId": "gs-c-0046",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-22T12:24:19.400Z",
+      "event": "tool.call",
+      "itemId": "gs-c-0046",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-22T12:24:19.421Z",
+      "event": "item.transition",
+      "itemId": "gs-c-0046",
+      "from": "QUEUED",
+      "to": "STRIPPED",
+      "summary": "autopsy.strip"
+    },
+    {
+      "ts": "2026-12-22T12:24:29.366Z",
+      "event": "tool.call",
+      "itemId": "gs-c-0046",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-22T12:24:29.410Z",
+      "event": "item.transition",
+      "itemId": "gs-c-0046",
+      "from": "STRIPPED",
+      "to": "PROVEN_FAILING",
+      "summary": "autopsy.check"
+    },
+    {
+      "ts": "2026-12-22T12:24:29.483Z",
+      "event": "omega.surgeon",
+      "itemId": "gs-c-0046",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-22T12:24:29.507Z",
+      "event": "item.transition",
+      "itemId": "gs-c-0046",
+      "from": "PROVEN_FAILING",
+      "to": "FIXING",
+      "summary": "surgeon.start"
+    },
+    {
+      "ts": "2026-12-22T12:24:29.510Z",
+      "event": "agent.say",
+      "itemId": "gs-c-0046",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-22T12:24:29.515Z",
+      "event": "tirion.launch",
+      "itemId": "gs-c-0046",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-22T12:27:29.559Z",
+      "event": "tirion.call",
+      "itemId": "gs-c-0046",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-22T12:27:29.563Z",
+      "event": "tool.call",
+      "itemId": "gs-c-0046",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-22T12:27:29.565Z",
+      "event": "agent.say",
+      "itemId": "gs-c-0046",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-22T12:27:29.568Z",
+      "event": "tirion.launch",
+      "itemId": "gs-c-0046",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-22T12:30:29.599Z",
+      "event": "tirion.call",
+      "itemId": "gs-c-0046",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-22T12:30:29.604Z",
+      "event": "tool.call",
+      "itemId": "gs-c-0046",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-22T12:30:29.607Z",
+      "event": "agent.say",
+      "itemId": "gs-c-0046",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-22T12:30:29.609Z",
+      "event": "tirion.launch",
+      "itemId": "gs-c-0046",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-22T12:33:29.651Z",
+      "event": "tirion.call",
+      "itemId": "gs-c-0046",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-22T12:33:29.655Z",
+      "event": "tool.call",
+      "itemId": "gs-c-0046",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-22T12:33:29.658Z",
+      "event": "agent.say",
+      "itemId": "gs-c-0046",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-22T12:33:29.660Z",
+      "event": "tirion.launch",
+      "itemId": "gs-c-0046",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-22T12:36:29.688Z",
+      "event": "tirion.call",
+      "itemId": "gs-c-0046",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-22T12:36:29.691Z",
+      "event": "tool.call",
+      "itemId": "gs-c-0046",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-22T12:36:29.694Z",
+      "event": "agent.say",
+      "itemId": "gs-c-0046",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-22T12:36:29.697Z",
+      "event": "tirion.launch",
+      "itemId": "gs-c-0046",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-22T12:39:29.723Z",
+      "event": "tirion.call",
+      "itemId": "gs-c-0046",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-22T12:39:29.727Z",
+      "event": "tool.call",
+      "itemId": "gs-c-0046",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-22T12:39:29.757Z",
+      "event": "item.transition",
+      "itemId": "gs-c-0046",
+      "from": "FIXING",
+      "to": "DEAD_LETTER",
+      "summary": "timeout"
+    },
+    {
+      "ts": "2026-12-22T12:39:29.782Z",
+      "event": "shift.heartbeat",
+      "itemId": null,
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-22T12:39:29.803Z",
+      "event": "shift.drain",
+      "itemId": null,
+      "from": null,
+      "to": null,
+      "summary": "time_limit_reached"
+    },
+    {
+      "ts": "2026-12-22T12:39:29.806Z",
+      "event": "shift.end",
+      "itemId": null,
+      "from": null,
+      "to": null,
+      "summary": "time_limit_reached"
+    }
+  ],
+  "eventsCount": 2575,
+  "eventsFile": "runs/gs-20261222-060508.jsonl"
+}

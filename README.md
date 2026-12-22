@@ -11,7 +11,7 @@ An overnight, crash-safe **Omega** agent crew — built with and powered by **Ti
 | Sponsors | **Sonar** (Tirion + SonarQube) · **Future AGI** (Omega) |
 | User guide | [GUIDE.md](GUIDE.md) (CLI, MCP, Dashboard, Morning Report) |
 | Full design | [ARCHITECTURE.md](ARCHITECTURE.md) |
-| Submission tracker | [SUBMISSION_CHECKLIST.md](SUBMISSION_CHECKLIST.md) |
+| Submission tracker | [SUBMISSION_CHECKLIST.md](SUBMISSION_CHECKLIST.md) · **paste-ready fields:** [docs/SUBMISSION.md](docs/SUBMISSION.md) |
 | License | [MIT](LICENSE) |
 
 ## Why this exists
@@ -65,7 +65,31 @@ npm run status
 npm run report -- --open
 ```
 
-Optional global CLI bin: run `npm link` once, then use `graveshift scan .`, `graveshift doctor`, `graveshift start`, `graveshift ui --open`, `graveshift mcp`.
+Install the TUI once (`npm link` from this repo, or `npm install -g .`):
+
+```powershell
+npm link
+graveshift          # or graveshift-tui — slash-command shell
+```
+
+Open **any** repo folder and run `graveshift`. That folder is the target — no `--target` needed.
+
+```powershell
+cd C:\dev\my-api
+graveshift
+```
+
+```text
+/scan
+/doctor
+/start
+/resume
+/status
+/report --open
+/quit
+```
+
+`/start` runs a 6.5h live shift on the current directory. Pass `--target` only to point at some other folder. Direct CLI is the same: `graveshift start`, `graveshift scan`, `graveshift doctor`.
 
 ### Use as an MCP server (Tirion / Claude / Cursor / OpenCode)
 
@@ -84,7 +108,7 @@ Add Grave Shift as a zero-dependency stdio MCP server:
 
 Tools exposed: `graveshift_scan`, `graveshift_doctor`, `graveshift_status`, `graveshift_inbox`, `graveshift_report`.
 
-Point `target.dir` in `graveshift.config.json` (or `graveshift.config.local.json`) at the repository you want autopsied. Model lanes are free-tier only; no paid profile can be selected.
+The folder you run `graveshift` in is the repo it autopsies. Override with `--target` or `GRAVESHIFT_TARGET_DIR` only when you need to. Model lanes are free-tier only; no paid profile can be selected.
 
 ## Folder layout
 
@@ -105,6 +129,28 @@ graveshift/
 ## Honest Windows security note
 
 On Windows (`win32`), Omega's `LocalSandbox` cannot enforce OS-level network or filesystem confinement (`omega doctor sandbox`). Overnight safety relies on `inheritEnv: false`, `tirion --prompt-permission-mode fail-on-ask`, `tirion secrets scan`, explicit path deny-lists, secret redaction, anti-cheat `git diff -U0` checks, and draft PRs only (no auto-merge). For OS-level isolation, run the shift in **WSL2 (Linux) or Docker**.
+
+## Overnight evidence (6h 34m live, 22 Dec 2026)
+
+Judges: this is the unattended Omega run log (not the 6-hour screen recording).
+
+| | |
+|---|---|
+| Shift | `gs-20261222-060508` · mermaid fork · **live** · `time_limit_reached` |
+| Window | `2026-12-22T06:05:08Z` → `2026-12-22T12:39:29Z` (**6h 34m 21s**) |
+| JSONL ledger | [runs/gs-20261222-060508.jsonl](runs/gs-20261222-060508.jsonl) |
+| Morning report | [reports/overnight/morning-report.html](reports/overnight/morning-report.html) · [MORNING_REPORT.md](reports/overnight/MORNING_REPORT.md) |
+| KPIs | 1191 queued · 48 autopsied · 142 kept justified · 25 parked · 23 dead letters · **0 draft PRs** (fail-closed) |
+
+How to run the same CLI the recording used:
+
+```powershell
+npm install
+npm link
+cd <target-repo>
+graveshift
+# /start --hours 6.5 --mode live
+```
 
 ## Pull-the-plug test
 

@@ -243,6 +243,22 @@ test('fixItem handles exit 75 same-lane retry, exit 1 lane switch, DEAD_LETTER, 
   assert.equal(quotaModels[1], testLanes[1].model);
   assert.ok(cooldowns[testLanes[0].name] > Date.now());
 
+  const modelsTimeout = [];
+  const resTimeout = await fixItem({
+    item: { id: 'i4b', file: 'src/a.js', line: 1, kind: 'AS_ANY' },
+    config: { modelLanes: testLanes, limits: { maxAttemptsPerItem: 2 } },
+    runner: async ({ model }) => {
+      modelsTimeout.push(model);
+      if (modelsTimeout.length === 1) {
+        return { exitCode: 1, timedOut: true, stdout: '', stderr: 'timed out' };
+      }
+      return { exitCode: 0, stdout: JSON.stringify({ session_id: 's-timeout', outcome: { status: 'completed' }, exit_code: 0 }), stderr: '' };
+    }
+  });
+  assert.equal(resTimeout.ok, true);
+  assert.equal(modelsTimeout[0], testLanes[0].model);
+  assert.equal(modelsTimeout[1], testLanes[1].model);
+
   const paidCalls = [];
   const resPoison = await fixItem({
     item: { id: 'i5', file: 'src/a.js', line: 1, kind: 'AS_ANY' },

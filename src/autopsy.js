@@ -4,6 +4,7 @@ import { spawn } from 'node:child_process';
 import { redact, redactWithCount } from './state.js';
 import { maskSource } from './scout.js';
 import { worktreeAdd } from './tirion.js';
+import { agentSay, toolCall } from './chat-log.js';
 
 export class AutopsyError extends Error {
   constructor(message) {
@@ -594,6 +595,12 @@ export async function autopsyItem({ item, targetDir, baseBranch = 'main', shiftI
 
   const checkTimeoutMs = checkTimeoutSec * 1000;
 
+  await agentSay(store, {
+    agent: 'Autopsy',
+    itemId: item.id,
+    text: `Reopening ${item.kind} on ${item.file}:${item.line} (lane ${lane}).`
+  });
+
   if (lane === 'A2') {
     if (store && item.status === 'QUEUED') {
       await store.transition(item.id, 'PARKED_NEEDS_USER', { step: 'autopsy.sonar', data: { reason: 'sonar_proof_unavailable' }, patch: { reason: 'sonar_proof_unavailable' } });
@@ -634,7 +641,17 @@ export async function autopsyItem({ item, targetDir, baseBranch = 'main', shiftI
     wtPath = existingWorktree.path;
     wtBranch = existingWorktree.branch || item.branch || branch;
   } else {
+    const wtStarted = Date.now();
     const wt = await worktreeAdd({ slug, branch, from: baseBranch, cwd: resolvedTarget, bin });
+    await toolCall(store, {
+      agent: 'Autopsy',
+      tool: 'git worktree add',
+      args: { slug, branch, from: baseBranch },
+      ok: Boolean(wt.ok && wt.path),
+      result: wt.path || wt.error || 'worktree add failed',
+      durationMs: Date.now() - wtStarted,
+      itemId: item.id
+    });
     if (!wt.ok || !wt.path) {
       return {
         ok: false,
@@ -766,6 +783,16 @@ export async function autopsyItem({ item, targetDir, baseBranch = 'main', shiftI
       durationMs: res.durationMs
     };
   }
+
+  await toolCall(store, {
+    agent: 'Autopsy',
+    tool: cmdLine,
+    args: { cwd: wtPath, timeoutMs: checkTimeoutMs },
+    ok: check.exitCode === 0 && !check.timedOut,
+    result: check.summary || check.stderr || `exit ${check.exitCode}`,
+    durationMs: check.durationMs,
+    itemId: item.id
+  });
 
   if (store) {
     const currentItem = store.getItem(item.id);

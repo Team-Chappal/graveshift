@@ -1,4 +1,5 @@
 import { canonicalJson, redact, sha256Hex } from './state.js';
+import { agentSay, toolCall } from './chat-log.js';
 import { secretsScan } from './tirion.js';
 import { runCommand } from './autopsy.js';
 
@@ -510,8 +511,26 @@ export async function gateItem({
   const baseBranch = config?.target?.baseBranch || 'main';
   const shiftId = store?.shiftId || config?.shift?.id || 'shift';
 
+  await agentSay(store, {
+    agent: 'Gate',
+    itemId: item.id,
+    text: 'Checking secrets, protected paths, and the original failing check before any PR.'
+  });
+
   // 1. Secrets scan compared to base
+  const scanStarted = Date.now();
   const scanRes = await secretsScanImpl({ target: '.', cwd: worktreePath, untracked: true, bin });
+  await toolCall(store, {
+    agent: 'Gate',
+    tool: 'tirion secrets',
+    args: { cwd: worktreePath, untracked: true },
+    ok: Boolean(scanRes?.ok),
+    result: scanRes?.ok
+      ? `${(scanRes.findings || []).length} findings vs baseline`
+      : (scanRes?.error || 'scan failed closed'),
+    durationMs: Date.now() - scanStarted,
+    itemId: item.id
+  });
   if (!scanRes || !scanRes.ok) {
     return blockItem({
       store, item,
@@ -614,6 +633,15 @@ export async function gateItem({
     } else {
       const res = await runCommandImpl({ cmd: checkCmd.cmd, args: checkCmd.args, cwd: worktreePath, timeoutMs: checkTimeoutMs });
       afterCheckResult.exitCode = res.exitCode;
+      await toolCall(store, {
+        agent: 'Gate',
+        tool: [checkCmd.cmd, ...checkCmd.args].join(' '),
+        args: { cwd: worktreePath },
+        ok: res.exitCode === 0 && !res.timedOut,
+        result: (res.output || res.stderr || res.stdout || `exit ${res.exitCode}`).split('\n').find((l) => l.trim()) || `exit ${res.exitCode}`,
+        durationMs: res.durationMs,
+        itemId: item.id
+      });
       if (res.exitCode !== 0 || res.timedOut) {
         return blockItem({
           store, item,
@@ -757,6 +785,7 @@ export async function gateItem({
   const prBody = buildPrBody({ item, before: beforeInfo, after: afterInfo, receipt, tirionResult, sonar: sonarStatus });
   const commitMessage = `${prTitle}\n\nItem: ${item.id}\nTirion-Session: ${tirionInfo.sessionId || 'none'}\nReceipt: ${receipt.receiptSha256}`;
 
+  const prStarted = Date.now();
   const prRes = await openDraftPrImpl({
     worktreePath,
     branch: branch || `graveshift/${shiftId}/${item.id}`,
@@ -765,6 +794,15 @@ export async function gateItem({
     body: prBody,
     commitMessage,
     runCommandImpl
+  });
+  await toolCall(store, {
+    agent: 'Gate',
+    tool: 'gh pr create --draft',
+    args: { title: prTitle, branch },
+    ok: Boolean(prRes?.ok),
+    result: prRes?.ok ? (prRes.url || `#${prRes.number}`) : (prRes?.error || 'PR create failed'),
+    durationMs: Date.now() - prStarted,
+    itemId: item.id
   });
 
   if (!prRes || !prRes.ok) {

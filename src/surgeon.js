@@ -2,6 +2,7 @@ import { CommandSubagentRunner, LocalSandbox, createShellSubagentProfile } from 
 import { FREE_LANE_ALLOWLIST } from './config.js';
 import { redact } from './state.js';
 import { parseJsonLoose, summarizeUsage, tirionBin } from './tirion.js';
+import { agentSay, clipChat, toolCall } from './chat-log.js';
 
 export class SurgeonError extends Error {
   constructor(message) {
@@ -174,6 +175,7 @@ export function parseResultJson(text) {
     exitCode: null,
     exitClassification: null,
     finalText: null,
+    tools: null,
     usage: null,
     parsed: null
   };
@@ -206,6 +208,7 @@ export function parseResultJson(text) {
     exitCode,
     exitClassification: parsed.exit_classification || parsed.exitClassification || null,
     finalText: parsed.final_text ?? parsed.finalText ?? null,
+    tools: Array.isArray(parsed.tools) ? parsed.tools : null,
     usage: usageRaw ? (summarizeUsage(usageRaw) || usageRaw) : null,
     parsed
   };
@@ -381,7 +384,9 @@ export async function fixItem({
     };
   }
 
-  const effectiveMaxAttempts = maxAttempts ?? config?.limits?.maxAttemptsPerItem ?? 2;
+  const effectiveMaxAttempts = maxAttempts
+    ?? config?.limits?.maxAttemptsPerItem
+    ?? Math.max(2, allowedLanes.length);
   const effectiveTimeoutSec = timeoutSec ?? config?.limits?.tirionTimeoutSec ?? 300;
   const activeCooldowns = cooldowns || {};
   const prompt = buildFixPrompt({ item, check, conventions });
@@ -434,6 +439,23 @@ export async function fixItem({
 
     let runRes;
     const callStart = nowFn();
+    if (store && item.id) {
+      await agentSay(store, {
+        agent: 'Tirion',
+        itemId: item.id,
+        text: `Headless fix via ${lane.profile} / ${lane.model} (attempt ${attempts}, timeout ${effectiveTimeoutSec}s).`
+      });
+      await store.appendEvent('tirion.launch', {
+        itemId: item.id,
+        attempt: attempts,
+        data: {
+          profile: lane.profile,
+          model: lane.model,
+          lane: lane.name || laneCooldownKey(lane),
+          timeoutSec: effectiveTimeoutSec
+        }
+      });
+    }
     try {
       runRes = await execRunner({
         prompt,
@@ -469,6 +491,19 @@ export async function fixItem({
     const errorText = [stderr, runRes.error || '', exitCode !== 0 ? stdout : ''].filter(Boolean).join('\n');
 
     if (store && item.id) {
+      const tools = Array.isArray(parsedRes.tools) ? parsedRes.tools : [];
+      for (const t of tools) {
+        await toolCall(store, {
+          agent: 'Tirion',
+          tool: t.name || t.tool || 'tool',
+          args: t.args || t.input || t.arguments || null,
+          ok: t.ok !== false && t.error == null,
+          result: t.result || t.output || t.error || '',
+          durationMs: t.durationMs ?? null,
+          itemId: item.id
+        });
+      }
+      const finalText = parsedRes.finalText ? clipChat(parsedRes.finalText, 800) : '';
       await store.appendEvent('tirion.call', {
         itemId: item.id,
         attempt: attempts,
@@ -480,8 +515,19 @@ export async function fixItem({
           exitCode,
           timedOut,
           durationMs,
-          usage
+          usage,
+          tools: tools.map((t) => ({ name: t.name || t.tool || 'tool' })),
+          finalText
         }
+      });
+      await toolCall(store, {
+        agent: 'Tirion',
+        tool: 'tirion',
+        args: `${lane.profile}/${lane.model}`,
+        ok: exitCode === 0 && !timedOut,
+        result: finalText || `exit ${exitCode}${timedOut ? ' timed out' : ''}`,
+        durationMs,
+        itemId: item.id
       });
     }
 
@@ -538,6 +584,7 @@ export async function fixItem({
 
     if (timedOut) {
       lastReason = 'timeout';
+      laneCursor = (laneCursor + 1) % allowedLanes.length;
       continue;
     }
 

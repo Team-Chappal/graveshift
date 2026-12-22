@@ -78,7 +78,7 @@ export function runDoctor({ cwd = process.cwd(), targetDir = null, env = process
   });
 
   // 6. Free provider key names (NEVER values!)
-  const providerKeys = ['GEMINI_API_KEY', 'GROQ_API_KEY', 'OPENROUTER_API_KEY'];
+  const providerKeys = ['GEMINI_API_KEY', 'GROQ_API_KEY', 'OPENROUTER_API_KEY', 'OPENAI_API_KEY'];
   const configuredProviders = providerKeys.filter((k) => typeof env[k] === 'string' && env[k].trim().length > 0);
   checks.push({
     name: 'provider.keys',
@@ -107,7 +107,7 @@ export function runDoctor({ cwd = process.cwd(), targetDir = null, env = process
       required: true,
       ok: exists,
       detail: exists ? resolvedTarget : `missing: ${resolvedTarget}`,
-      hint: exists ? null : 'Pass a valid directory with --target <dir>'
+      hint: exists ? null : 'Open the repo folder and run graveshift there, or pass --target <dir>'
     });
   }
 

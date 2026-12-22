@@ -40,7 +40,34 @@ Copy-Item .env.example .env
 
 ---
 
-## 2. Visual CLI
+## 2. Grave Shift TUI (slash commands)
+
+After `npm link` (or `npm install -g .`), **open the repo you want autopsied**, then run **`graveshift`** or **`graveshift-tui`**. The current folder is the target. You do not pass `--target`.
+
+```powershell
+cd C:\dev\my-api
+graveshift
+```
+
+Then type `/scan`, `/doctor`, `/start`. Slash flags still match the CLI if you need them.
+
+| Slash | Same as |
+|---|---|
+| `/scan [dir] [--json]` | `graveshift scan` (this folder if no dir) |
+| `/doctor [--json]` | `graveshift doctor` |
+| `/init [--force]` | `graveshift init` |
+| `/start [--hours <n>] [--mode live]` | `graveshift start` (this folder) |
+| `/resume [--shift-id <id>]` | `graveshift resume` |
+| `/status [--json]` | `graveshift status` |
+| `/report [--open]` | `graveshift report` |
+| `/demo [--json]` | `graveshift demo:resume` |
+| `/ui [--port] [--open]` | `graveshift ui` |
+| `/mcp` | `graveshift mcp` |
+| `/help` `/clear` `/quit` | TUI only |
+
+Tab completes slash names. `Ctrl+C` or `/quit` leaves.
+
+## 3. Visual CLI
 
 Every command renders colored boxes, badges, and Unicode lane/risk bars on TTYs.
 - Pass `--json` for pure machine-readable JSON (zero ANSI codes).
@@ -63,14 +90,14 @@ graveshift demo:resume
 
 ### Run an unattended overnight shift
 ```powershell
-# 1. Create a local config file (gitignored)
-graveshift init --target ..\my-repo-fork
+cd C:\dev\my-repo-fork
+graveshift          # TUI — then type /start
 
-# 2. Start the shift (6.5h default; draft PRs only, never auto-merges)
-graveshift start --target ..\my-repo-fork --hours 6.5 --mode live
+# or from CLI in that folder (6.5h default; draft PRs only)
+graveshift start --hours 6.5 --mode live
 
 # Quick dry smoke run (stops after 5 ticks)
-graveshift start --target ..\my-repo-fork --max-ticks 5
+graveshift start --max-ticks 5
 
 # 3. Check progress from another terminal
 graveshift status
@@ -85,7 +112,7 @@ graveshift report --open
 
 ---
 
-## 3. MCP Server (`graveshift-mcp`)
+## 4. MCP Server (`graveshift-mcp`)
 
 Grave Shift ships a **zero-dependency stdio MCP server** (`src/mcp.js`) so AI coding tools can call Grave Shift directly with natural language.
 
@@ -140,7 +167,7 @@ Add this entry to your MCP config file (`.mcp.json`, `claude_desktop_config.json
 
 ---
 
-## 4. Local Live Web Dashboard & Offline HTML Report
+## 5. Local Live Web Dashboard & Offline HTML Report
 
 ### Live Control Dashboard (`graveshift ui`)
 Launch the built-in local dashboard (binds strictly to `127.0.0.1`, zero external CDN requests):
@@ -167,7 +194,7 @@ Generated automatically at shift end or anytime via `graveshift report --open`:
 
 ---
 
-## 5. Configuration (`graveshift.config.local.json`)
+## 6. Configuration (`graveshift.config.local.json`)
 
 Never edit the committed `graveshift.config.json` just for local overrides. Create `graveshift.config.local.json` (gitignored) — or run `graveshift init`:
 
@@ -188,7 +215,7 @@ Model lanes are **free-tier only** (`google/gemini-3.5-flash`, `google/gemini-3.
 
 ---
 
-## 6. Troubleshooting & Honest Security Notes
+## 7. Troubleshooting & Honest Security Notes
 
 - **Windows confinement:** On `win32`, Omega's `LocalSandbox` does not provide OS-level network/filesystem confinement. Grave Shift enforces `inheritEnv: false`, `fail-on-ask`, `tirion secrets scan`, protected-path deny lists, anti-cheat diff checks, regex redaction, and draft PRs only. Use **WSL2 (Linux) or Docker** for OS-level isolation.
 - **`tirion` not found:** Set `TIRION_BIN` in `.env` or add Tirion to `PATH`. Note that `scan`, `doctor`, `demo:resume`, `report`, and `ui` work without Tirion.

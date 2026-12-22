@@ -264,7 +264,16 @@ export function startMcpServer(ctx = {}) {
   return rl;
 }
 
-const isMain = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
-if (isMain) {
+function isMainModule() {
+  const argv1 = process.argv[1];
+  if (!argv1) return false;
+  try {
+    return fs.realpathSync(argv1) === fs.realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return path.resolve(argv1) === path.resolve(fileURLToPath(import.meta.url));
+  }
+}
+
+if (isMainModule()) {
   startMcpServer();
 }

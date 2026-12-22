@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { loadDotEnv } from './env.js';
+import { graveshiftHome, loadDotEnv } from './env.js';
 import { loadConfig } from './config.js';
 import { runDoctor } from './doctor.js';
 import { scout } from './scout.js';
@@ -19,6 +19,7 @@ import {
   renderStatusVisual,
   renderDemoVisual
 } from './ui-cli.js';
+import { isInteractive, runTui } from './tui.js';
 import { redact } from './state.js';
 
 export function parseArgs(argv = []) {
@@ -86,6 +87,10 @@ export async function runCli(argv = process.argv.slice(2), io = {}) {
 
   if (!io.skipDotEnv) {
     loadDotEnv({ cwd });
+    const home = graveshiftHome();
+    if (path.resolve(home) !== path.resolve(cwd)) {
+      loadDotEnv({ cwd: home });
+    }
   }
 
   const { command, flags, positionals } = parseArgs(argv);
@@ -93,6 +98,20 @@ export async function runCli(argv = process.argv.slice(2), io = {}) {
   const stateDir = flags['state-dir'] ? path.resolve(cwd, String(flags['state-dir'])) : path.resolve(cwd, 'state');
   const runsDir = flags['runs-dir'] ? path.resolve(cwd, String(flags['runs-dir'])) : path.resolve(cwd, 'runs');
   const reportsDir = flags['reports-dir'] ? path.resolve(cwd, String(flags['reports-dir'])) : path.resolve(cwd, 'reports');
+
+  const launchTui = command === 'tui' || command === 'menu' || argv.length === 0;
+  if (launchTui) {
+    return runTui({
+      ...io,
+      stdout,
+      palette,
+      cwd,
+      stateDir,
+      runsDir,
+      reportsDir,
+      dispatch: (nextArgv, extra = {}) => runCli(nextArgv, { ...io, stdout, stderr, cwd, skipDotEnv: true, ...extra })
+    });
+  }
 
   try {
     if (command === 'help' || command === '--help' || command === '-h') {
@@ -106,7 +125,7 @@ export async function runCli(argv = process.argv.slice(2), io = {}) {
         stderr(`Already exists: ${localPath} (pass --force to overwrite)`);
         return 2;
       }
-      const targetDir = typeof flags.target === 'string' ? flags.target : (positionals[0] || '../my-target-repo');
+      const targetDir = typeof flags.target === 'string' ? flags.target : (positionals[0] || '.');
       const starter = {
         target: { dir: targetDir, baseBranch: typeof flags.branch === 'string' ? flags.branch : 'main' },
         limits: { maxDraftPrs: 10 },
@@ -118,7 +137,7 @@ export async function runCli(argv = process.argv.slice(2), io = {}) {
     }
 
     if (command === 'doctor') {
-      const targetDir = typeof flags.target === 'string' ? flags.target : (positionals[0] || null);
+      const targetDir = typeof flags.target === 'string' ? flags.target : (positionals[0] || '.');
       const res = runDoctor({ cwd, targetDir });
       if (flags.json) {
         stdout(JSON.stringify(res, null, 2));
@@ -218,7 +237,8 @@ export async function runCli(argv = process.argv.slice(2), io = {}) {
         reportsDir,
         shiftId,
         mode: config.mode,
-        fresh: command === 'start' && !flags.keep
+        fresh: command === 'start' && !flags.keep,
+        onEvent: typeof io.onEvent === 'function' ? io.onEvent : null
       });
 
       const controller = new AbortController();
@@ -280,8 +300,17 @@ export async function runCli(argv = process.argv.slice(2), io = {}) {
   }
 }
 
-const isMain = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
-if (isMain) {
+function isMainModule() {
+  const argv1 = process.argv[1];
+  if (!argv1) return false;
+  try {
+    return fs.realpathSync(argv1) === fs.realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return path.resolve(argv1) === path.resolve(fileURLToPath(import.meta.url));
+  }
+}
+
+if (isMainModule()) {
   runCli()
     .then((code) => {
       process.exitCode = code;

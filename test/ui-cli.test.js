@@ -24,6 +24,7 @@ test('visual renderers produce clean boxes, bars, and strip cleanly when color d
 
   assert.equal(bar(2, 4, 8, (s) => s, plain), '████░░░░');
   assert.match(renderHelpVisual(plain), /GRAVE SHIFT/);
+  assert.match(renderHelpVisual(plain), /graveshift-tui/);
   assert.match(renderHelpVisual(color), /\u001b\[/);
 
   const scan = renderScanVisual({

@@ -5,9 +5,11 @@
   "type": "module",
   "main": "src/cli.js",
   "bin": {
-    "graveshift": "./src/cli.js"
+    "graveshift": "./src/cli.js",
+    "graveshift-tui": "./src/tui-bin.js"
   },
   "scripts": {
+    "tui": "node src/cli.js tui",
     "start": "node src/cli.js start",
     "resume": "node src/cli.js resume",
     "status": "node src/cli.js status",

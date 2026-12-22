@@ -9,15 +9,16 @@ export class ConfigError extends Error {
 }
 
 export const FREE_LANE_ALLOWLIST = Object.freeze([
+  Object.freeze({ profile: 'groq', model: 'openai/gpt-oss-120b' }),
+  Object.freeze({ profile: 'freepi', model: 'deepseek-v4.1-flash' }),
   Object.freeze({ profile: 'google', model: 'gemini-3.5-flash' }),
   Object.freeze({ profile: 'google', model: 'gemini-3.5-flash-lite' }),
-  Object.freeze({ profile: 'openrouter', model: 'nvidia/nemotron-3.5-lightning:free' }),
-  Object.freeze({ profile: 'groq', model: 'openai/gpt-oss-120b' })
+  Object.freeze({ profile: 'openrouter', model: 'nvidia/nemotron-3.5-lightning:free' })
 ]);
 
 export const DEFAULTS = Object.freeze({
   target: Object.freeze({
-    dir: '../graveshift-target',
+    dir: '.',
     baseBranch: 'main'
   }),
   shift: Object.freeze({
@@ -33,17 +34,18 @@ export const DEFAULTS = Object.freeze({
   }),
   limits: Object.freeze({
     maxConcurrentWriters: 1,
-    maxAttemptsPerItem: 2,
+    maxAttemptsPerItem: 5,
     maxDraftPrs: 10,
     tirionTimeoutSec: 300,
     checkTimeoutSec: 180,
     maxShiftCostUsd: 0.05
   }),
   modelLanes: Object.freeze([
+    Object.freeze({ name: 'groq-oss-120b', profile: 'groq', model: 'openai/gpt-oss-120b' }),
+    Object.freeze({ name: 'freepi-deepseek', profile: 'freepi', model: 'deepseek-v4.1-flash' }),
     Object.freeze({ name: 'gemini-3.5-flash', profile: 'google', model: 'gemini-3.5-flash' }),
     Object.freeze({ name: 'gemini-3.5-flash-lite', profile: 'google', model: 'gemini-3.5-flash-lite' }),
-    Object.freeze({ name: 'nemotron-lightning', profile: 'openrouter', model: 'nvidia/nemotron-3.5-lightning:free' }),
-    Object.freeze({ name: 'groq-oss-120b', profile: 'groq', model: 'openai/gpt-oss-120b' })
+    Object.freeze({ name: 'nemotron-lightning', profile: 'openrouter', model: 'nvidia/nemotron-3.5-lightning:free' })
   ]),
   sonar: Object.freeze({
     hostUrl: 'https://sonarcloud.io',
