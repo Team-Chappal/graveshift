@@ -25,3 +25,6 @@ notes/extract_text.py
 graveshift.config.local.json
 target/
 ../graveshift-target
+# Local preview + Tirion auth helper (never ship keys)
+tui-preview.html
+scripts/auth-groq-tirion.mjs

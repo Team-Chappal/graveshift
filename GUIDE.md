@@ -21,7 +21,7 @@ Everything you need to set up and use **Grave Shift** through the **Visual CLI**
 git clone https://github.com/Team-Chappal/graveshift.git
 cd graveshift
 npm install
-npm test          # 90/90 tests passing
+npm test          # 110 tests passing
 npm run doctor    # visual health check (never prints secret values)
 ```
 
@@ -130,8 +130,8 @@ Grave Shift ships a **zero-dependency stdio MCP server** (`src/mcp.js`) so AI co
 ```powershell
 tirion mcp add graveshift --user --transport stdio `
   --command node `
-  --arg C:/Rishabh/Hackathons/nightshift/src/mcp.js `
-  --cwd C:/Rishabh/Hackathons/nightshift
+  --arg <path-to-graveshift>/src/mcp.js `
+  --cwd <path-to-graveshift>
 
 # Verify connection and tool discovery
 tirion mcp test graveshift

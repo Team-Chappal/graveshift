@@ -1,54 +1,56 @@
-# Night Shift — what to submit (copy this)
+# Night Shift — paste this, then do the human steps
 
 Deadline: **Wednesday 23 December 2026, 11:59 PM IST**  
-Form: sign in at [wemakedevs.org/hackathons/nightshift](https://www.wemakedevs.org/hackathons/nightshift) → **Register now / Submit project** (same account as registration).
+Form: sign in at [wemakedevs.org/hackathons/nightshift](https://www.wemakedevs.org/hackathons/nightshift) → **Register now / Submit project**.
 
-## Paste these five fields
+## Five qualify fields
 
-| Form field | Paste this |
+| Form field | Paste |
 |---|---|
 | GitHub repo | https://github.com/Team-Chappal/graveshift |
 | SonarQube Cloud (gate on `main`) | https://sonarcloud.io/dashboard?id=Team-Chappal_graveshift |
 | 6-hour run log | https://github.com/Team-Chappal/graveshift/blob/main/runs/gs-20261222-060508.jsonl |
-| Morning report (bonus + demo end card) | https://github.com/Team-Chappal/graveshift/blob/main/reports/overnight/morning-report.html |
-| Demo video (≤ 3 min, YouTube unlisted) | *(your URL after you cut the tape)* |
-| Feedback form | fill on the same submit page (notes below) |
-| X post (Keychron bonus) | *(URL)* |
-| LinkedIn post (Keychron bonus) | *(URL)* |
+| Demo video (≤ 3 min, YouTube **unlisted**) | *(after you cut the tape — see [DEMO.md](DEMO.md))* |
+| Feedback | paste from [FEEDBACK.md](FEEDBACK.md) |
 
-## Proof already in this repo
+Bonus URLs (same form):
 
-- **Unattended live shift** `gs-20261222-060508` on the mermaid fork: **6h 34m 21s**  
-  `shift.start` `2026-12-22T06:05:08.449Z` → `shift.end` `2026-12-22T12:39:29.806Z` (`time_limit_reached`).
-- **Markdown twin:** [reports/overnight/MORNING_REPORT.md](../reports/overnight/MORNING_REPORT.md)
-- **Offline pull-the-plug for judges:** `npm run demo:resume` (zero tokens, ~2 min).
-- **Tirion build evidence:** `runs/build/`
-- **MIT LICENSE**, README, `.env.example` (no secrets).
+| Field | Paste |
+|---|---|
+| Morning report | https://github.com/Team-Chappal/graveshift/blob/main/reports/overnight/morning-report.html |
+| Markdown twin | https://github.com/Team-Chappal/graveshift/blob/main/reports/overnight/MORNING_REPORT.md |
+| X post | *(after you post [SOCIAL.md](SOCIAL.md))* |
+| LinkedIn post | *(after you post [SOCIAL.md](SOCIAL.md))* |
 
-## Demo (≤ 3:00) — do not upload the 6h file
+## You still must (this morning)
 
-Cut from the TUI recording + one extra plug take:
+Nothing below can be done from this machine without you.
 
-1. **0:00–0:35** Tirion in this repo (or a `runs/build/` session) + Sonar **Passed**.
-2. **0:35–1:25** TUI overnight: Scout → Autopsy → `tirion.launch` → result.
-3. **1:25–2:20** Kill mid-job → `graveshift` / `/resume` **or** `npm run demo:resume`.
-4. **2:20–2:55** Open `reports/overnight/morning-report.html` (6h 34m, parked items, what went wrong).
+1. **Cut the demo** — [DEMO.md](DEMO.md). Speed the 6h TUI tape to ~60s. Record Tirion + Sonar (~40s). Record `npm run demo:resume` (~50s). Open the overnight HTML report (~25s). Upload YouTube **unlisted**, ≤ 3:00. Paste the URL on the form.
+2. **Submit the form** — all teammates already registered on the same Night Shift page.
+3. **Post X + LinkedIn** — copy from [SOCIAL.md](SOCIAL.md). Tag Sonar, Future AGI, WeMakeDevs. Paste both URLs on the form.
+4. **Star** https://github.com/future-agi/omega (HomeView draw).
+5. Do **not** start another 6.5h mermaid shift. Do **not** invent PRs.
 
-Optional: unlisted full TUI video linked only in the README. Judges will not watch 6 hours.
+## Proof already in the repo
 
-## Feedback (honest)
+| Proof | Where |
+|---|---|
+| Unattended 6h 34m 21s live shift | `runs/gs-20261222-060508.jsonl` (`time_limit_reached`) |
+| Honest morning report (0 draft PRs) | `reports/overnight/` |
+| Pull-the-plug harness PASS | `npm run demo:resume` · `reports/demo/` · `runs/demo-*.jsonl` |
+| Tirion built the crew | `runs/build/` |
+| Sonar gate Passed on product `src/` | project `Team-Chappal_graveshift` |
+| MIT | `LICENSE` |
 
-**Worked:** Omega durable JSONL + resume; `CommandSubagentRunner` + `inheritEnv: false`; headless `tirion --prompt --fail-on-ask`; lane failover (Groq → Freepi → Gemini → OpenRouter); Sonar gate on real `src/`.
+Overnight window: `2026-12-22T06:05:08.449Z` → `12:39:29.806Z`.
 
-**Broke:** Gemini quota; OpenRouter 180s timeouts; mermaid worktrees missing `node_modules`/`vitest` so many Lane C items parked `needs_secret` or dead-lettered; **0 draft PRs** (Gate did not ship unproven diffs).
+## Scorecard map (so judges find Omega + Tirion)
 
-**Missing:** Tirion/Omega Windows sandbox is not OS-level (documented); cheaper/faster free lanes; worktree install/hoist so autopsy checks run.
-
-## Social (Keychron)
-
-Post on **both** X and LinkedIn before the deadline, Night Shift named, tags:
-
-- X: [@SonarSource](https://x.com/SonarSource) [@FutureAGI_](https://x.com/FutureAGI_) [@WeMakeDevs](https://x.com/WeMakeDevs)
-- LinkedIn: [Sonar](https://www.linkedin.com/company/sonarsource/) · [Future AGI](https://www.linkedin.com/company/futureagi/) · [WeMakeDevs](https://www.linkedin.com/company/wemakedevs)
-
-Star https://github.com/future-agi/omega (HomeView draw). Every teammate must be registered.
+| Criterion | Where they see it |
+|---|---|
+| Built with Tirion | Demo beat 1, `runs/build/`, README |
+| Omega crew (agents + durable) | Demo beat 2 (TUI), JSONL `agent.say` / `tool.call` / `tirion.launch` |
+| Pull the plug | Demo beat 3, `npm run demo:resume` |
+| ≥6h unattended | JSONL + report duration |
+| Fail-closed / honest | 0 PRs, **What went wrong**, parked `needs_secret` |

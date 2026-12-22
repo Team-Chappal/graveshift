@@ -1,10 +1,10 @@
 # Grave Shift — Offline Pull-the-Plug Demo Report
 
-- **Shift ID:** `demo-2026-12-21T17-41-15`
+- **Shift ID:** `demo-2026-12-22T17-57-24`
 - **Mode:** `demo`
 - **Phase:** `ENDED`
-- **Started:** 2026-12-21T17:41:21.126Z · **Ended:** 2026-12-21T17:41:28.466Z
-- **Duration:** 7s
+- **Started:** 2026-12-22T17:57:27.129Z · **Ended:** 2026-12-22T17:57:31.583Z
+- **Duration:** 4s
 - **Target:** Team-Chappal_graveshift (SHA: `n/a`)
 - **Sonar Quality Gate:** `NOT_AVAILABLE`
 - **Crash / Resume:** YES (1 resume event(s))
@@ -32,7 +32,7 @@
 
 | Item | Lane | File | Silencer | Diff | Receipt | PR | Model |
 |---|---|---|---|---|---|---|---|
-| `demo-a-0002` | A | `src/failing.js:1` | `ESLINT_DISABLE` | 1 file changed, 1 insertion(+), 1 deletion(-) | `08da015d5dd3` (verified) | PR_OPENED | `fixture-patch` |
+| `demo-a-0002` | A | `src/failing.js:1` | `ESLINT_DISABLE` | 1 file changed, 1 insertion(+), 1 deletion(-) | `4aab3d6f9b08` (verified) | PR_OPENED | `fixture-patch` |
 
 ## What Went Wrong & Not Done
 
@@ -54,27 +54,27 @@
 
 ## Timeline & Raw Evidence
 
-- **Event log:** `runs/demo-2026-12-21T17-41-15.jsonl` (21 events)
+- **Event log:** `runs/demo-2026-12-22T17-57-24.jsonl` (45 events)
 
 ```text
-2026-12-21T17:41:21.297Z [item.transition] demo-a-0001 ∅ -> QUEUED — scout
-2026-12-21T17:41:21.308Z [item.transition] demo-a-0002 ∅ -> QUEUED — scout
-2026-12-21T17:41:21.320Z [item.transition] demo-a2-0003 ∅ -> QUEUED — scout
-2026-12-21T17:41:21.330Z [item.transition] demo-c-0004 ∅ -> QUEUED — scout
-2026-12-21T17:41:21.341Z [item.transition] demo-a-0005 ∅ -> QUEUED — scout
-2026-12-21T17:41:21.348Z [item.transition] demo-a-0005 QUEUED -> KEPT_JUSTIFIED — scout.justified
-2026-12-21T17:41:21.389Z [item.transition] demo-a-0001 QUEUED -> STRIPPED — demo.autopsy.strip
-2026-12-21T17:41:21.538Z [item.transition] demo-a-0001 STRIPPED -> PROVEN_CLEAN — demo.autopsy.check
-2026-12-21T17:41:21.627Z [item.transition] demo-a-0002 QUEUED -> STRIPPED — demo.autopsy.strip
-2026-12-21T17:41:21.783Z [item.transition] demo-a-0002 STRIPPED -> PROVEN_FAILING — demo.autopsy.check
-2026-12-21T17:41:28.284Z [shift.resume]
-2026-12-21T17:41:28.298Z [item.transition] demo-a-0002 PROVEN_FAILING -> FIXING — demo.surgeon.start
-2026-12-21T17:41:28.302Z [tirion.call] demo-a-0002
-2026-12-21T17:41:28.386Z [item.transition] demo-a-0002 FIXING -> GATED
-2026-12-21T17:41:28.391Z [item.transition] demo-a-0002 GATED -> PR_OPENED — demo.pr_skipped
-2026-12-21T17:41:28.419Z [item.transition] demo-a2-0003 QUEUED -> PARKED_NEEDS_USER — demo.autopsy.sonar
-2026-12-21T17:41:28.453Z [item.transition] demo-c-0004 QUEUED -> STRIPPED — demo.autopsy.strip
-2026-12-21T17:41:28.458Z [item.transition] demo-c-0004 STRIPPED -> PROVEN_CLEAN — demo.autopsy.check
-2026-12-21T17:41:28.468Z [shift.drain] — queue_exhausted
-2026-12-21T17:41:28.471Z [shift.end] — queue_exhausted
+2026-12-22T17:57:31.345Z [agent.say] demo-a-0002
+2026-12-22T17:57:31.349Z [tool.call] demo-a-0002
+2026-12-22T17:57:31.353Z [tirion.launch] demo-a-0002
+2026-12-22T17:57:31.356Z [tirion.call] demo-a-0002
+2026-12-22T17:57:31.363Z [omega.gate] demo-a-0002
+2026-12-22T17:57:31.365Z [agent.say] demo-a-0002
+2026-12-22T17:57:31.366Z [tool.call] demo-a-0002
+2026-12-22T17:57:31.446Z [tool.call] demo-a-0002
+2026-12-22T17:57:31.462Z [item.transition] demo-a-0002 FIXING -> GATED
+2026-12-22T17:57:31.467Z [item.transition] demo-a-0002 GATED -> PR_OPENED — demo.pr_skipped
+2026-12-22T17:57:31.471Z [tool.call] demo-a-0002
+2026-12-22T17:57:31.496Z [omega.autopsy] demo-a2-0003
+2026-12-22T17:57:31.504Z [item.transition] demo-a2-0003 QUEUED -> PARKED_NEEDS_USER — demo.autopsy.sonar
+2026-12-22T17:57:31.536Z [omega.autopsy] demo-c-0004
+2026-12-22T17:57:31.539Z [agent.say] demo-c-0004
+2026-12-22T17:57:31.556Z [tool.call] demo-c-0004
+2026-12-22T17:57:31.564Z [item.transition] demo-c-0004 QUEUED -> STRIPPED — demo.autopsy.strip
+2026-12-22T17:57:31.572Z [item.transition] demo-c-0004 STRIPPED -> PROVEN_CLEAN — demo.autopsy.check
+2026-12-22T17:57:31.589Z [shift.drain] — queue_exhausted
+2026-12-22T17:57:31.591Z [shift.end] — queue_exhausted
 ```

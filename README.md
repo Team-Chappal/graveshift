@@ -1,166 +1,160 @@
 # Grave Shift
 
-> **Green gates that lie.**
-
-An overnight, crash-safe **Omega** agent crew — built with and powered by **Tirion** — that re-opens quality silencers (`NOSONAR`, `eslint-disable`, `@ts-ignore`, `as any`, skipped/hollow tests), proves each one in isolation, fixes real bugs honestly, blocks secrets and anti-cheat edits, gates draft PRs on tests + **SonarQube**, and leaves a brutally honest morning report.
+**Green gates that lie.** An overnight Omega crew, built with Tirion, that reopens fake-green silencers on a real repo, proves each one, and only ships a draft PR when Gate says so.
 
 | | |
 |---|---|
-| Event | [WeMakeDevs Night Shift](https://www.wemakedevs.org/hackathons/nightshift) (Dec 17–23, 2026 · Online) |
-| Deadline | **Wed, Dec 23, 11:59 PM IST** |
-| Sponsors | **Sonar** (Tirion + SonarQube) · **Future AGI** (Omega) |
-| User guide | [GUIDE.md](GUIDE.md) (CLI, MCP, Dashboard, Morning Report) |
-| Full design | [ARCHITECTURE.md](ARCHITECTURE.md) |
-| Submission tracker | [SUBMISSION_CHECKLIST.md](SUBMISSION_CHECKLIST.md) · **paste-ready fields:** [docs/SUBMISSION.md](docs/SUBMISSION.md) |
+| Hackathon | [WeMakeDevs Night Shift](https://www.wemakedevs.org/hackathons/nightshift) · Dec 17–23, 2026 |
+| Built with | **Tirion** (Sonar) |
+| Runs on | **Omega** (Future AGI) |
+| SonarQube `main` | **[Passed](https://sonarcloud.io/dashboard?id=Team-Chappal_graveshift)** |
 | License | [MIT](LICENSE) |
 
-## Why this exists
+**Judges — start here**
 
-People — and AI coding agents — routinely slap `// NOSONAR`, `// eslint-disable-next-line`, `// @ts-ignore`, `as any`, or `it.skip()` onto failing checks just to turn CI green and move on. The badge looks clean; the bug stays hidden.
+| Proof | Link |
+|---|---|
+| 6h 34m unattended ledger | [runs/gs-20261222-060508.jsonl](runs/gs-20261222-060508.jsonl) |
+| Morning report | [reports/overnight/morning-report.html](reports/overnight/morning-report.html) |
+| Pull-the-plug (offline, $0) | `npm run demo:resume` → [reports/demo/morning-report.html](reports/demo/morning-report.html) |
+| How we used Tirion | `runs/build/` session exports |
+| Paste-ready submit fields | [docs/SUBMISSION.md](docs/SUBMISSION.md) |
+| Demo shot list (≤3 min) | [docs/DEMO.md](docs/DEMO.md) |
 
-**Grave Shift** runs overnight on a real repository:
+Last reviewed: 22 Dec 2026.
 
-1. **Scout** scans source files directly for silencers + pulls active issues and gate status from SonarQube Cloud (filtering out documented/justified suppressions as `KEPT_JUSTIFIED`).
-2. **Autopsy Crew** (Omega parallel fan-out, Lanes A/B/C) creates isolated worktrees via `tirion worktree`, strips **one** silencer, and runs the real check at **$0 LLM cost** (including 3× runs to classify skipped tests as passing, broken, flaky, or env-dependent).
-3. **Surgeon** (headless **Tirion** via Omega `CommandSubagentRunner`) is the sole code writer — deleting obsolete comments or fixing real root causes, rate-limited to 1–2 concurrent writers with `--prompt-permission-mode fail-on-ask` and `--timeout 300`.
-4. **Gate + Sentinel** (deterministic, zero LLM self-grading) runs `tirion secrets scan`, enforces a protected-path deny list and `process.env.*` allowlist, blocks anti-cheat diffs (new silencers, `as any`, deleted assertions, weakened configs), re-verifies (5/5 green for flakes) + runs relevant tests + checks the SonarQube PR gate, emits a hashed proof receipt, and parks risky/secret-dependent items in a durable approval inbox without hanging overnight.
-5. **Reporter** builds **`reports/morning-report.html`** (offline forensic dashboard) and **`reports/MORNING_REPORT.md`** strictly from verified logs, receipts, audit records, and `tirion savings`.
+**Team — before the form:** cut the ≤3 min video ([docs/DEMO.md](docs/DEMO.md)), paste the five fields ([docs/SUBMISSION.md](docs/SUBMISSION.md)), post X + LinkedIn ([docs/SOCIAL.md](docs/SOCIAL.md)). Do not start another overnight shift.
 
-## The crew
+---
 
-| Role | What it does | Real tools |
-|---|---|---|
-| **Orchestrator** | Durable queue, atomic checkpoints, file/git mutexes, retries, dead-letter, budget cap, quota pause/resume | Omega durable workflow + fair work queue |
-| **Scout** | Read-only source scan, SonarQube issues/gate, justification filter, risk score | SonarQube Cloud API |
-| **Autopsy Crew** | Parallel lanes A (static), B (types), C (tests/flakes); strip one silencer; prove at $0 | `tirion worktree` |
-| **Surgeon** | Sole writer; fixes proven failures with headless Tirion; free model lanes | `tirion --prompt` + Omega subagent runner |
-| **Gate + Sentinel** | Secrets, protected paths, anti-cheat, re-checks, proof receipts, approval inbox, draft PRs | `tirion secrets scan`, Omega guardrails |
-| **Reporter** | Honest morning report from the verified ledger only | Deterministic report builder |
+## What it does
 
-## What the morning looks like
+People (and coding agents) hide failures with `eslint-disable`, `NOSONAR`, `@ts-ignore`, `as any`, `it.skip`, and hollow tests. CI stays green. The bug stays.
 
-- **Needs your morning call:** items parked because they need a secret, an undeclared env var, an auth/crypto decision, or they tripped the anti-cheat guard.
-- **Proven fixes:** before → after diffs, the original failing check, the 5× flake proof, a SHA-256 receipt, and a draft PR.
-- **What went wrong:** timeouts, rejected cheat attempts, dead letters, quota pauses, retries — all timestamped.
-- **Security ledger:** protected paths blocked, secret-shaped hits by `file:line` only, redaction counts, and the honest Windows confinement note.
+Grave Shift clocks in on a target folder and works the queue until the hour cap or the queue is empty:
 
-## Quick start
+1. **Scout** finds silencers (and Sonar issues). Justified ones stay `KEPT_JUSTIFIED`.
+2. **Autopsy** (Omega, lanes A/B/C) strips **one** silencer in a `tirion worktree` and runs the real check at **$0 LLM**.
+3. **Surgeon** is the only writer: headless `tirion --prompt --fail-on-ask` via Omega `CommandSubagentRunner` (`inheritEnv: false`). If a model dies (quota/timeout), the next free lane runs.
+4. **Gate** is fail-closed: `tirion secrets scan`, protected paths, anti-cheat diff, tests, Sonar. No auto-merge. Draft PRs only.
+5. **Reporter** builds the morning report **only** from the JSONL ledger.
 
-```powershell
-npm install
-npm test
-npm run scan -- demo-target    # instant $0 silencer audit (no API key needed)
-npm run doctor                 # checks Node, Git, Tirion, gh, and key names
-npm run demo:resume            # zero-token pull-the-plug harness (offline)
-npm run ui -- --open           # local live dashboard at http://127.0.0.1:4319
-```
+**Best-tier loop (Night Shift scorecard):** Omega schedules and recovers → Tirion patches → nothing is trusted until Gate + Sonar.
 
-To run against your own repository:
+---
 
-```powershell
-npm run init -- --target ..\my-repo   # writes graveshift.config.local.json
-Copy-Item .env.example .env           # auto-loaded at startup (names only)
-npm start -- --target ..\my-repo
-npm run status
-npm run report -- --open
-```
+## Overnight run (qualifying 6 hours)
 
-Install the TUI once (`npm link` from this repo, or `npm install -g .`):
-
-```powershell
-npm link
-graveshift          # or graveshift-tui — slash-command shell
-```
-
-Open **any** repo folder and run `graveshift`. That folder is the target — no `--target` needed.
-
-```powershell
-cd C:\dev\my-api
-graveshift
-```
-
-```text
-/scan
-/doctor
-/start
-/resume
-/status
-/report --open
-/quit
-```
-
-`/start` runs a 6.5h live shift on the current directory. Pass `--target` only to point at some other folder. Direct CLI is the same: `graveshift start`, `graveshift scan`, `graveshift doctor`.
-
-### Use as an MCP server (Tirion / Claude / Cursor / OpenCode)
-
-Add Grave Shift as a zero-dependency stdio MCP server:
-
-```json
-{
-  "mcpServers": {
-    "graveshift": {
-      "command": "node",
-      "args": ["C:/Rishabh/Hackathons/nightshift/src/mcp.js"]
-    }
-  }
-}
-```
-
-Tools exposed: `graveshift_scan`, `graveshift_doctor`, `graveshift_status`, `graveshift_inbox`, `graveshift_report`.
-
-The folder you run `graveshift` in is the repo it autopsies. Override with `--target` or `GRAVESHIFT_TARGET_DIR` only when you need to. Model lanes are free-tier only; no paid profile can be selected.
-
-## Folder layout
-
-```text
-graveshift/
-├── AGENTS.md                 ← auto-loaded by Tirion
-├── ARCHITECTURE.md           ← binding spec: contracts, state machine, security model
-├── LICENSE                   ← MIT (Team-Chappal, 2026)
-├── SUBMISSION_CHECKLIST.md   ← rules, scorecard, demo plan
-├── RESOURCES.md              ← verified Tirion / Omega / SonarQube links
-├── src/                      ← orchestrator, scout, autopsy, surgeon, guard, reporter
-├── demo-target/              ← zero-token fixture for judge pull-the-plug repro
-├── test/                     ← node:test unit + crash-resume tests
-├── runs/                     ← timestamped redacted JSONL (committed evidence)
-└── reports/                  ← generated morning report (committed evidence)
-```
-
-## Honest Windows security note
-
-On Windows (`win32`), Omega's `LocalSandbox` cannot enforce OS-level network or filesystem confinement (`omega doctor sandbox`). Overnight safety relies on `inheritEnv: false`, `tirion --prompt-permission-mode fail-on-ask`, `tirion secrets scan`, explicit path deny-lists, secret redaction, anti-cheat `git diff -U0` checks, and draft PRs only (no auto-merge). For OS-level isolation, run the shift in **WSL2 (Linux) or Docker**.
-
-## Overnight evidence (6h 34m live, 22 Dec 2026)
-
-Judges: this is the unattended Omega run log (not the 6-hour screen recording).
+Live shift on a [mermaid](https://github.com/mermaid-js/mermaid) fork. Nobody answered the agents.
 
 | | |
 |---|---|
-| Shift | `gs-20261222-060508` · mermaid fork · **live** · `time_limit_reached` |
-| Window | `2026-12-22T06:05:08Z` → `2026-12-22T12:39:29Z` (**6h 34m 21s**) |
-| JSONL ledger | [runs/gs-20261222-060508.jsonl](runs/gs-20261222-060508.jsonl) |
-| Morning report | [reports/overnight/morning-report.html](reports/overnight/morning-report.html) · [MORNING_REPORT.md](reports/overnight/MORNING_REPORT.md) |
-| KPIs | 1191 queued · 48 autopsied · 142 kept justified · 25 parked · 23 dead letters · **0 draft PRs** (fail-closed) |
+| Shift | `gs-20261222-060508` |
+| Mode | `live` |
+| Window | `2026-12-22T06:05:08Z` → `12:39:29Z` |
+| Duration | **6h 34m 21s** (`time_limit_reached`) |
+| Queued | 1191 |
+| Autopsied | 48 |
+| Kept justified | 142 |
+| Parked (needs you) | 25 |
+| Dead letters | 23 |
+| Draft PRs | **0** |
 
-How to run the same CLI the recording used:
+Zero PRs is not an empty night. Gate refused to open a draft for unproven work (quota, 180s Tirion timeouts, mermaid worktrees without `node_modules`/`vitest`). The ledger and the **What went wrong** section are the artifact.
+
+Raw first/last events:
+
+```text
+{"ts":"2026-12-22T06:05:08.449Z","event":"shift.start","data":{"mode":"live","hours":6.5}}
+{"ts":"2026-12-22T12:39:29.806Z","event":"shift.end","data":{"reason":"time_limit_reached"}}
+```
+
+---
+
+## Pull-the-plug (judges: run this)
+
+The 6h live shift did **not** crash. Resume is proven by the harness below (hard-kill after 2 ticks in a child process, then a new process continues). Four assertions must pass: terminal items untouched, `shift.resume` in the log, all items terminal after, **zero repeated** `item.transition`s.
+
+```powershell
+git clone https://github.com/Team-Chappal/graveshift.git
+cd graveshift
+npm install
+npm test                 # 110 passing
+npm run demo:resume      # ~15s, $0 tokens, no API keys
+```
+
+Expected: `Result: PASS` · `terminalUntouched` · `resumeEventSeen` · `allTerminalAfter` · `zeroRepeatedWork`.
+
+Verified on this machine 22 Dec 2026: **PASS** (5 items, 2 finished before kill, 3 resumed).
+
+---
+
+## Quick start (TUI — what the overnight tape shows)
 
 ```powershell
 npm install
 npm link
-cd <target-repo>
+cd <any-js-ts-repo>
 graveshift
-# /start --hours 6.5 --mode live
 ```
 
-## Pull-the-plug test
+That folder is the target. Type `/start` (or `/start --hours 6.5 --mode live`). `/` lists commands. `/report --open` is the morning report.
 
-Every item transition flushes atomically (`write temp → rename`) to disk. Killing the process mid-step and restarting resumes from the last saved step without repeating finished work. `npm run demo:resume` ships a zero-external-token fixture so finalist judges can verify crash recovery offline in about two minutes.
+| Slash | Same as |
+|---|---|
+| `/scan` | Audit silencers |
+| `/doctor` | Node, Git, Tirion, `gh`, key **names** |
+| `/start` | Overnight shift on this folder |
+| `/resume` | Continue last checkpoint |
+| `/report --open` | Morning report |
+| `/demo` | Pull-the-plug harness |
 
-## AI tools used (per hackathon FAQ)
+No API key needed for `scan`, `doctor`, `demo:resume`, or `ui`.
 
-- **Primary builder:** **Tirion** (Sonar) — M0–M4 (`config.js`, `state.js`, `tirion.js`, `sonar.js`, `scout.js`, `autopsy.js`, and tests) were authored in real Tirion sessions with exported session logs in `runs/build/`.
-- **Auxiliary tools:** **T3 Code / OpenCode** — hackathon research, architecture/spec writing, code review, test execution, documentation, M2–M4 bugfixes, and M5–M8 (`surgeon.js`, `guard.js`, `orchestrator.js`, `cli.js`, `reporter.js`, and tests) completed after free-tier provider limits blocked further Tirion build sessions.
-- **Agent runtime:** **Omega** (Future AGI) — durable workflow, queue, fan-out, subagent supervision (`CommandSubagentRunner` + `LocalSandbox`), guardrails, and recovery.
+Live shift needs Tirion on PATH plus at least one of Groq / Freepi / Gemini / OpenRouter. Failover order: Groq → Freepi DeepSeek → Gemini flash → Gemini lite → OpenRouter Nemotron.
+
+---
+
+## Crew
+
+| Role | Job | Tool |
+|---|---|---|
+| Orchestrator | Queue, checkpoints, locks, budget, quota pause | Omega durable workflow |
+| Scout | Silencers + Sonar issues | SonarQube Cloud API |
+| Autopsy | Strip one silencer, prove fail/clean | `tirion worktree` |
+| Surgeon | Only writer | `tirion --prompt` + Omega subagent |
+| Gate | Secrets, anti-cheat, tests, Sonar, draft PR | `tirion secrets scan` |
+| Reporter | Honest HTML/MD from JSONL only | Deterministic builder |
+
+---
+
+## Repo map
+
+```text
+src/           orchestrator, scout, autopsy, surgeon, guard, tui, reporter
+demo-target/   fixture for npm run demo:resume
+runs/          redacted JSONL (6h live + Tirion build sessions)
+reports/       overnight/ and demo/ morning reports
+docs/          SUBMISSION.md · DEMO.md · FEEDBACK.md · SOCIAL.md
+```
+
+More: [GUIDE.md](GUIDE.md) · [ARCHITECTURE.md](ARCHITECTURE.md)
+
+---
+
+## Windows confinement (honest)
+
+On Windows, Omega `LocalSandbox` is **not** OS-level isolation. Overnight safety is `inheritEnv: false`, Tirion `fail-on-ask`, secrets scan, path deny-lists, redaction, anti-cheat diffs, draft PRs only. Use WSL2 or Docker for OS-level isolation.
+
+---
+
+## AI tools (FAQ)
+
+- **Primary builder:** Tirion — M0–M4 in `runs/build/`.
+- **Runtime:** Omega — queue, fan-out, `CommandSubagentRunner`, recovery.
+- **Auxiliary:** T3 Code / OpenCode — research, docs, TUI, remaining modules after free-tier Tirion quota.
+
+---
 
 ## License
 
