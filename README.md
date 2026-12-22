@@ -7,7 +7,7 @@
 | Hackathon | [WeMakeDevs Night Shift](https://www.wemakedevs.org/hackathons/nightshift) · Dec 17–23, 2026 |
 | Built with | **Tirion** (Sonar) |
 | Runs on | **Omega** (Future AGI) |
-| SonarQube `main` | [Team-Chappal_graveshift](https://sonarcloud.io/dashboard?id=Team-Chappal_graveshift) |
+| SonarQube `main` | **[Passed](https://sonarcloud.io/dashboard?id=Team-Chappal_graveshift)** |
 | License | [MIT](LICENSE) |
 
 **Judges — start here**

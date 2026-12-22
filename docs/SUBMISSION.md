@@ -18,6 +18,7 @@ Bonus URLs (same form):
 | Field | Paste |
 |---|---|
 | Morning report | https://github.com/Team-Chappal/graveshift/blob/main/reports/overnight/morning-report.html |
+| Morning report (rendered) | https://raw.githack.com/Team-Chappal/graveshift/main/reports/overnight/morning-report.html |
 | Markdown twin | https://github.com/Team-Chappal/graveshift/blob/main/reports/overnight/MORNING_REPORT.md |
 | X post | *(after you post [SOCIAL.md](SOCIAL.md))* |
 | LinkedIn post | *(after you post [SOCIAL.md](SOCIAL.md))* |

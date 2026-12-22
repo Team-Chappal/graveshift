@@ -10,7 +10,7 @@ Operational paste + remaining human steps: **[docs/SUBMISSION.md](docs/SUBMISSIO
 | Built with Tirion | Done | `runs/build/` |
 | Auxiliary tools listed | Done | README (T3 Code / OpenCode) |
 | Public MIT repo | Done | https://github.com/Team-Chappal/graveshift |
-| SonarQube gate on `main` | Fix pushed (TUI promise + exclude generated reports) | https://sonarcloud.io/dashboard?id=Team-Chappal_graveshift |
+| SonarQube gate on `main` | **Passed** (`b3bd88b`, Green was Red) | https://sonarcloud.io/dashboard?id=Team-Chappal_graveshift |
 | ≥6h unattended Omega log | Done (6h 34m 21s) | [runs/gs-20261222-060508.jsonl](runs/gs-20261222-060508.jsonl) |
 | Pull-the-plug | Harness **PASS** | `npm run demo:resume` |
 | Demo ≤ 3 min | **You still cut + upload** | [docs/DEMO.md](docs/DEMO.md) |
