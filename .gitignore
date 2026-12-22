@@ -28,3 +28,4 @@ target/
 # Local preview + Tirion auth helper (never ship keys)
 tui-preview.html
 scripts/auth-groq-tirion.mjs
+scripts/preview-tui.mjs
