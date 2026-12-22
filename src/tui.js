@@ -813,7 +813,7 @@ async function runFramedTui(io) {
       }
       if (busy) return;
       if (s === '\r' || s === '\n') {
-        submit();
+        void submit();
         return;
       }
       if (s === '\u007f' || s === '\b') {

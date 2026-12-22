@@ -7,7 +7,7 @@
 | Hackathon | [WeMakeDevs Night Shift](https://www.wemakedevs.org/hackathons/nightshift) · Dec 17–23, 2026 |
 | Built with | **Tirion** (Sonar) |
 | Runs on | **Omega** (Future AGI) |
-| SonarQube `main` | **[Passed](https://sonarcloud.io/dashboard?id=Team-Chappal_graveshift)** |
+| SonarQube `main` | [Team-Chappal_graveshift](https://sonarcloud.io/dashboard?id=Team-Chappal_graveshift) |
 | License | [MIT](LICENSE) |
 
 **Judges — start here**
@@ -15,7 +15,7 @@
 | Proof | Link |
 |---|---|
 | 6h 34m unattended ledger | [runs/gs-20261222-060508.jsonl](runs/gs-20261222-060508.jsonl) |
-| Morning report | [reports/overnight/morning-report.html](reports/overnight/morning-report.html) |
+| Morning report | [reports/overnight/morning-report.html](reports/overnight/morning-report.html) · [live HTML](https://raw.githack.com/Team-Chappal/graveshift/main/reports/overnight/morning-report.html) |
 | Pull-the-plug (offline, $0) | `npm run demo:resume` → [reports/demo/morning-report.html](reports/demo/morning-report.html) |
 | How we used Tirion | `runs/build/` session exports |
 | Paste-ready submit fields | [docs/SUBMISSION.md](docs/SUBMISSION.md) |
