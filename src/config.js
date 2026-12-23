@@ -25,7 +25,8 @@ export const DEFAULTS = Object.freeze({
     hours: 6.5,
     minHours: 6,
     heartbeatMinutes: 5,
-    idPrefix: 'gs'
+    idPrefix: 'gs',
+    keepAliveUntilCap: false
   }),
   lanes: Object.freeze({
     A: true,
@@ -36,6 +37,7 @@ export const DEFAULTS = Object.freeze({
     maxConcurrentWriters: 1,
     maxAttemptsPerItem: 5,
     maxDraftPrs: 10,
+    maxQueueItems: 120,
     tirionTimeoutSec: 300,
     checkTimeoutSec: 180,
     maxShiftCostUsd: 0.05
@@ -194,7 +196,7 @@ export function loadConfig({ cwd = process.cwd(), overrides = {} } = {}) {
 
   const sectionKeys = {
     target: new Set(['dir', 'baseBranch']),
-    shift: new Set(['hours', 'minHours', 'heartbeatMinutes', 'idPrefix']),
+    shift: new Set(['hours', 'minHours', 'heartbeatMinutes', 'idPrefix', 'keepAliveUntilCap']),
     lanes: new Set(['A', 'B', 'C']),
     limits: new Set([
       'maxConcurrentWriters',
@@ -249,6 +251,9 @@ export function loadConfig({ cwd = process.cwd(), overrides = {} } = {}) {
   }
   if (typeof shift.idPrefix !== 'string' || !shift.idPrefix.trim()) {
     throw new ConfigError('shift.idPrefix must be a non-empty string');
+  }
+  if (shift.keepAliveUntilCap !== undefined && typeof shift.keepAliveUntilCap !== 'boolean') {
+    throw new ConfigError('shift.keepAliveUntilCap must be a boolean');
   }
 
   // Lanes validation
