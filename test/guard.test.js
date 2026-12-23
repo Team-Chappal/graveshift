@@ -473,3 +473,58 @@ test('gateItem opens draft PR before polling Sonar, parks sonar_gate_failed / so
     fs.rmSync(runsDir, { recursive: true, force: true });
   }
 });
+
+test('gateItem re-checks using exact argv with spaced executable path', async () => {
+  const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gs-guard-sp-state-'));
+  const runsDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gs-guard-sp-runs-'));
+  try {
+    const store = await ShiftStore.open({ stateDir, runsDir, shiftId: 'gs-sp', fresh: true });
+    await store.addItem({ id: 'gs-sp-1', lane: 'C', file: 'test/sp.test.js', line: 1, kind: 'TEST_SKIP', raw: "test.skip('x', () => {});" });
+    await store.transition('gs-sp-1', 'STRIPPED');
+    await store.transition('gs-sp-1', 'PROVEN_FAILING');
+    await store.transition('gs-sp-1', 'FIXING');
+    const item = store.getItem('gs-sp-1');
+
+    const nodeCalls = [];
+    const runCommandImpl = async ({ cmd, args }) => {
+      if (cmd === 'git' && args[0] === 'diff' && args[1] === '--name-only') return { ok: true, exitCode: 0, stdout: 'test/sp.test.js\n', stderr: '' };
+      if (cmd === 'git' && args[0] === 'status') return { ok: true, exitCode: 0, stdout: ' M test/sp.test.js\n', stderr: '' };
+      if (cmd === 'git' && args[1] === '-U0') return { ok: true, exitCode: 0, stdout: '--- a/test/sp.test.js\n+++ b/test/sp.test.js\n@@ -1,1 +1,1 @@\n-test.skip(\'x\', () => {});\n+test(\'x\', () => { assert.equal(1, 1); });\n', stderr: '' };
+      if (cmd === 'git' && args[1] === '--shortstat') return { ok: true, exitCode: 0, stdout: '1 file changed\n', stderr: '' };
+      if (cmd === 'git' && args[0] === 'rev-parse') return { ok: true, exitCode: 0, stdout: 'abc123\n', stderr: '' };
+      if (cmd === 'git') return { ok: true, exitCode: 0, stdout: '', stderr: '' };
+
+      if (cmd === 'C:\\Program Files\\nodejs\\node.exe') {
+        nodeCalls.push({ cmd, args });
+        return { ok: true, exitCode: 0, stdout: 'ok', stderr: '' };
+      }
+      if (cmd === 'C:\\Program') {
+        nodeCalls.push({ cmd, args });
+        return { ok: false, exitCode: 127, stdout: '', stderr: 'ENOENT' };
+      }
+      return { ok: true, exitCode: 0, stdout: '', stderr: '' };
+    };
+
+    const res = await gateItem({
+      item,
+      worktree: { path: stateDir, branch: 'graveshift/gs-sp/gs-sp-1' },
+      config: { limits: { maxDraftPrs: 1 }, target: { baseBranch: 'main' } },
+      store,
+      baseFindings: [],
+      baseFindingsOk: true,
+      check: { cmd: 'C:\\Program Files\\nodejs\\node.exe --test test/sp.test.js', argv: ['C:\\Program Files\\nodejs\\node.exe', '--test', 'test/sp.test.js'], exitCode: 1, stderr: 'fails' },
+      tirionResult: { sessionId: 'sess_sp', lane: { profile: 'google', model: 'gemini-3.5-flash-lite' }, exitCode: 0 },
+      secretsScanImpl: async () => ({ ok: true, findings: [] }),
+      openDraftPrImpl: async () => ({ ok: true, number: 12, url: 'https://github.com/Team-Chappal/graveshift-target/pull/12' }),
+      runCommandImpl
+    });
+
+    assert.equal(res.ok, true);
+    assert.equal(res.status, 'PR_OPENED');
+    assert.ok(nodeCalls.length >= 1);
+    assert.ok(nodeCalls.every(c => c.cmd === 'C:\\Program Files\\nodejs\\node.exe' && c.args[0] === '--test'));
+  } finally {
+    fs.rmSync(stateDir, { recursive: true, force: true });
+    fs.rmSync(runsDir, { recursive: true, force: true });
+  }
+});
