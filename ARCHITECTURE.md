@@ -4,7 +4,7 @@
 
 - **Repository:** https://github.com/Team-Chappal/graveshift (MIT)
 - **Hackathon:** WeMakeDevs **Night Shift** (Dec 17–23, 2026)
-- **Status:** Shipped, verified (`122/122` tests passing, SonarQube Cloud `main` gate **Passed** for product repo, `6h 34m 21s` live mermaid shift archived unchanged, `demo:kill` real hard-kill recovery verified, 6-silencer local live fixture proof archived).
+- **Status:** Shipped, verified (`124/124` tests passing, SonarQube Cloud `main` gate **Passed** for product repo, `6h 34m 21s` live mermaid shift archived unchanged, `demo:kill` real hard-kill recovery verified, 6-silencer local live fixture proof archived; post-audit fixes in [PR #1](https://github.com/Team-Chappal/graveshift/pull/1)).
 - **Local checkout:** `C:\Rishabh\Hackathons\nightshift` (historical folder name; remote is `graveshift`).
 - **Visual diagram:** [`docs/assets/architecture.png`](docs/assets/architecture.png) · editable Excalidraw v2 source: [`docs/assets/grave-shift-architecture.excalidraw`](docs/assets/grave-shift-architecture.excalidraw)
 - **Audit dossier & exact numbers:** [`docs/PROOFS.md`](docs/PROOFS.md) · **Security model:** [`docs/SECURITY.md`](docs/SECURITY.md) · **Operations:** [`docs/RUNBOOK.md`](docs/RUNBOOK.md)
@@ -176,7 +176,7 @@ graveshift/
 ├── graveshift.config.json       ← Committed defaults (5 free model lanes)
 ├── .env.example                 ← Variable names only (no secret values)
 ├── src/                         ← 22 native ESM modules (includes omega-crew.js)
-├── test/                        ← 18 node:test suites (122/122 passing) + 2 fixtures
+├── test/                        ← 18 node:test suites (124/124 passing) + 2 fixtures
 ├── demo-target/                 ← Zero-token offline crash-recovery fixture
 ├── runs/
 │   ├── gs-20261222-060508.jsonl ← 6h 34m 21s live overnight ledger (2,575 events, unchanged)

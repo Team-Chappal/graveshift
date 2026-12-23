@@ -38,7 +38,8 @@ Full forensic audit dossier: [`PROOFS.md`](PROOFS.md)
 | Local live fixture proof (6 planted silencers, disclosed) | [`../runs/gs-livefix-20261223171658.jsonl`](../runs/gs-livefix-20261223171658.jsonl) · [`../reports/live-fixture/MORNING_REPORT.md`](../reports/live-fixture/MORNING_REPORT.md) |
 | Tirion build session archive (`121` files) | [`../runs/build/`](../runs/build/) |
 | SonarQube Cloud gate **Passed** on `main` (product repo) | [Dashboard](https://sonarcloud.io/dashboard?id=Team-Chappal_graveshift) · [`.sonarcloud.properties`](../.sonarcloud.properties) |
-| Automated tests (`122/122` passing, 18 files) | `node --test test/` |
+| Post-audit fixes PR | [PR #1](https://github.com/Team-Chappal/graveshift/pull/1) |
+| Automated tests (`124/124` passing, 18 files) | `node --test test/` |
 | Native Excalidraw architecture diagram + source | [`assets/architecture.png`](assets/architecture.png) · [`assets/grave-shift-architecture.excalidraw`](assets/grave-shift-architecture.excalidraw) |
 | MIT License | [`../LICENSE`](../LICENSE) |
 

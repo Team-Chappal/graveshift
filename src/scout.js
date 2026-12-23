@@ -432,21 +432,31 @@ function isInsideStringLiteral(line, index) {
   return inStr !== null;
 }
 
-function findMatchingBrace(codeLines, startLineIdx, startColIdx) {
-  let braceCount = 0;
+const DIRECT_ASSERTION_REGEX = /\bexpect\s*(?:\.\s*\w+\s*)?\(|\bassert(?:\.\w+)?\s*\(|\.should\b|\bt\.(?:is|deepEqual|equal|true|false|throws|notThrows|regex|plan|snapshot)\b|\bchai\.|\bsinon\.assert\b/;
+const NAMED_ASSERT_HELPER_REGEX = /\b(?:(?:assert|expect)[A-Z_][A-Za-z0-9_$]*|[A-Za-z0-9_$]*SnapshotTest)\s*\(/;
+const CALL_IDENTIFIER_REGEX = /\b([A-Za-z_$][A-Za-z0-9_$]*)\s*\(/g;
+const IGNORED_CALLEES = new Set([
+  'if', 'for', 'while', 'switch', 'catch', 'return', 'typeof', 'void', 'await',
+  'new', 'function', 'it', 'test', 'describe', 'context', 'suite', 'beforeEach',
+  'afterEach', 'beforeAll', 'afterAll'
+]);
+
+function findMatchingChar(codeLines, startLineIdx, startColIdx, openCh, closeCh, maxLines = 80) {
+  let depth = 0;
   let started = false;
-  for (let r = startLineIdx; r < codeLines.length; r++) {
+  const endLimit = Math.min(codeLines.length, startLineIdx + maxLines);
+  for (let r = startLineIdx; r < endLimit; r++) {
     const line = codeLines[r];
     const startC = r === startLineIdx ? startColIdx : 0;
     for (let c = startC; c < line.length; c++) {
       const ch = line[c];
-      if (ch === '{') {
-        braceCount++;
+      if (ch === openCh) {
+        depth++;
         started = true;
-      } else if (ch === '}') {
-        braceCount--;
-        if (started && braceCount === 0) {
-          return { endLine: r, endCol: c };
+      } else if (ch === closeCh) {
+        depth--;
+        if (started && depth === 0) {
+          return { lineIdx: r, colIdx: c };
         }
       }
     }
@@ -454,39 +464,242 @@ function findMatchingBrace(codeLines, startLineIdx, startColIdx) {
   return null;
 }
 
-function analyzeTestBody(codeLines, callLineIdx, callColIdx) {
-  let openBracePos = null;
-  let scannedChars = 0;
-  for (let r = callLineIdx; r < Math.min(codeLines.length, callLineIdx + 15); r++) {
+function findMatchingBrace(codeLines, startLineIdx, startColIdx) {
+  const pos = findMatchingChar(codeLines, startLineIdx, startColIdx, '{', '}', codeLines.length);
+  return pos ? { endLine: pos.lineIdx, endCol: pos.colIdx } : null;
+}
+
+function sliceRange(codeLines, startLineIdx, startColIdx, endLineIdx, endColIdx) {
+  if (startLineIdx === endLineIdx) {
+    return codeLines[startLineIdx].slice(startColIdx, endColIdx);
+  }
+  const parts = [];
+  parts.push(codeLines[startLineIdx].slice(startColIdx));
+  for (let r = startLineIdx + 1; r < endLineIdx; r++) {
+    parts.push(codeLines[r]);
+  }
+  parts.push(codeLines[endLineIdx].slice(0, endColIdx));
+  return parts.join('\n');
+}
+
+function nextNonSpace(codeLines, startLineIdx, startColIdx, maxLines = 40) {
+  const endLimit = Math.min(codeLines.length, startLineIdx + maxLines);
+  for (let r = startLineIdx; r < endLimit; r++) {
     const line = codeLines[r];
-    const startC = r === callLineIdx ? callColIdx : 0;
+    const startC = r === startLineIdx ? startColIdx : 0;
     for (let c = startC; c < line.length; c++) {
-      scannedChars++;
-      if (scannedChars > 600) break;
-      if (line[c] === '{') {
-        openBracePos = { lineIdx: r, colIdx: c };
-        break;
+      if (!/\s/.test(line[c])) {
+        return { lineIdx: r, colIdx: c, ch: line[c] };
       }
     }
-    if (openBracePos) break;
+  }
+  return null;
+}
+
+function findArrowOrBody(codeLines, startLineIdx, startColIdx, endLineIdx, endColIdx) {
+  // Scan the argument span at top-level (depth 0) for `=>` or `function`
+  let parenDepth = 0;
+  let braceDepth = 0;
+  let bracketDepth = 0;
+  for (let r = startLineIdx; r <= endLineIdx; r++) {
+    const line = codeLines[r];
+    const cStart = r === startLineIdx ? startColIdx : 0;
+    const cEnd = r === endLineIdx ? endColIdx : line.length;
+    for (let c = cStart; c < cEnd; c++) {
+      const ch = line[c];
+      if (ch === '(') parenDepth++;
+      else if (ch === ')') parenDepth = Math.max(0, parenDepth - 1);
+      else if (ch === '{') braceDepth++;
+      else if (ch === '}') braceDepth = Math.max(0, braceDepth - 1);
+      else if (ch === '[') bracketDepth++;
+      else if (ch === ']') bracketDepth = Math.max(0, bracketDepth - 1);
+      else if (parenDepth === 0 && braceDepth === 0 && bracketDepth === 0) {
+        if (ch === '=' && line[c + 1] === '>') {
+          const next = nextNonSpace(codeLines, r, c + 2);
+          if (!next) return null;
+          if (next.ch === '{') {
+            const close = findMatchingBrace(codeLines, next.lineIdx, next.colIdx);
+            if (!close) return null;
+            return {
+              kind: 'block',
+              body: sliceRange(codeLines, next.lineIdx, next.colIdx + 1, close.endLine, close.endCol)
+            };
+          }
+          return {
+            kind: 'expr',
+            body: sliceRange(codeLines, next.lineIdx, next.colIdx, endLineIdx, endColIdx)
+          };
+        }
+        if (line.slice(c, c + 8) === 'function' && !/[\w$]/.test(line[c - 1] || '') && !/[\w$]/.test(line[c + 8] || '')) {
+          // Skip past parameter list `(...)` and optional return type annotation to opening `{`
+          const afterFn = nextNonSpace(codeLines, r, c + 8);
+          if (!afterFn) return null;
+          let searchStart = afterFn;
+          // Optional generator `*` or function name
+          if (searchStart.ch === '*') {
+            searchStart = nextNonSpace(codeLines, searchStart.lineIdx, searchStart.colIdx + 1);
+            if (!searchStart) return null;
+          }
+          if (/[A-Za-z_$]/.test(searchStart.ch)) {
+            let nc = searchStart.colIdx;
+            while (nc < codeLines[searchStart.lineIdx].length && /[\w$]/.test(codeLines[searchStart.lineIdx][nc])) nc++;
+            searchStart = nextNonSpace(codeLines, searchStart.lineIdx, nc);
+            if (!searchStart) return null;
+          }
+          if (searchStart.ch === '(') {
+            const closeParen = findMatchingChar(codeLines, searchStart.lineIdx, searchStart.colIdx, '(', ')', 40);
+            if (!closeParen) return null;
+            searchStart = nextNonSpace(codeLines, closeParen.lineIdx, closeParen.colIdx + 1);
+            if (!searchStart) return null;
+          }
+          // Find opening `{` (skipping TS return type annotations such as `: Promise<void>`)
+          let scanR = searchStart.lineIdx;
+          let scanC = searchStart.colIdx;
+          let angleDepth = 0;
+          let subBrace = 0;
+          while (scanR < Math.min(codeLines.length, searchStart.lineIdx + 20)) {
+            const ln = codeLines[scanR];
+            for (let k = scanC; k < ln.length; k++) {
+              const sCh = ln[k];
+              if (sCh === '<') angleDepth++;
+              else if (sCh === '>' && angleDepth > 0) angleDepth--;
+              else if (sCh === '{' && angleDepth === 0 && subBrace === 0) {
+                const close = findMatchingBrace(codeLines, scanR, k);
+                if (!close) return null;
+                return {
+                  kind: 'block',
+                  body: sliceRange(codeLines, scanR, k + 1, close.endLine, close.endCol)
+                };
+              } else if (sCh === '{') {
+                subBrace++;
+              } else if (sCh === '}' && subBrace > 0) {
+                subBrace--;
+              }
+            }
+            scanR++;
+            scanC = 0;
+          }
+          return null;
+        }
+      }
+    }
+  }
+  return null;
+}
+
+function collectLocalHelpers(codeLines) {
+  const helpers = new Map();
+  const addHelper = (name, body) => {
+    if (!name || !body) return;
+    if (!helpers.has(name)) helpers.set(name, []);
+    helpers.get(name).push(body);
+  };
+
+  const fnDeclRegex = /(?:^|[^\w$.])(?:async\s+)?function\s*\*?\s*([A-Za-z_$][A-Za-z0-9_$]*)\s*(?:<[^>{]*>)?\s*\(/;
+  const varArrowRegex = /(?:^|[^\w$.])(?:const|let|var)\s+([A-Za-z_$][A-Za-z0-9_$]*)\s*(?::[^=]+)?=\s*(?:async\s+)?(?:function\b|\(|[A-Za-z_$][A-Za-z0-9_$]*\s*=>)/;
+
+  for (let r = 0; r < codeLines.length; r++) {
+    const line = codeLines[r];
+    const fnMatch = fnDeclRegex.exec(line);
+    if (fnMatch) {
+      const name = fnMatch[1];
+      const parenCol = line.indexOf('(', fnMatch.index);
+      if (parenCol !== -1) {
+        const closeParen = findMatchingChar(codeLines, r, parenCol, '(', ')', 40);
+        if (closeParen) {
+          let openPos = nextNonSpace(codeLines, closeParen.lineIdx, closeParen.colIdx + 1, 15);
+          // Skip optional TS return type annotation ending at `{`
+          if (openPos && openPos.ch !== '{') {
+            let sr = openPos.lineIdx;
+            let sc = openPos.colIdx;
+            openPos = null;
+            let limit = Math.min(codeLines.length, sr + 10);
+            while (sr < limit && !openPos) {
+              const ln = codeLines[sr];
+              for (let k = sc; k < ln.length; k++) {
+                if (ln[k] === '{') {
+                  openPos = { lineIdx: sr, colIdx: k, ch: '{' };
+                  break;
+                }
+                if (ln[k] === ';') {
+                  sr = limit;
+                  break;
+                }
+              }
+              sr++;
+              sc = 0;
+            }
+          }
+          if (openPos) {
+            const closeBrace = findMatchingBrace(codeLines, openPos.lineIdx, openPos.colIdx);
+            if (closeBrace) {
+              addHelper(name, sliceRange(codeLines, openPos.lineIdx, openPos.colIdx + 1, closeBrace.endLine, closeBrace.endCol));
+            }
+          }
+        }
+      }
+      continue;
+    }
+
+    const varMatch = varArrowRegex.exec(line);
+    if (varMatch) {
+      const name = varMatch[1];
+      const eqIdx = line.indexOf('=', varMatch.index + name.length);
+      if (eqIdx === -1) continue;
+      // Scan up to next statement end or matching brace for arrow/function body
+      const endLine = Math.min(codeLines.length - 1, r + 40);
+      const bodyInfo = findArrowOrBody(codeLines, r, eqIdx + 1, endLine, codeLines[endLine].length);
+      if (bodyInfo) {
+        if (bodyInfo.kind === 'block') {
+          addHelper(name, bodyInfo.body);
+        } else {
+          const semi = bodyInfo.body.indexOf(';');
+          addHelper(name, semi !== -1 ? bodyInfo.body.slice(0, semi) : bodyInfo.body.slice(0, 600));
+        }
+      }
+    }
   }
 
-  if (!openBracePos) return { hasAssertions: null, isHollow: false };
+  return helpers;
+}
 
-  const closePos = findMatchingBrace(codeLines, openBracePos.lineIdx, openBracePos.colIdx);
-  if (!closePos) return { hasAssertions: null, isHollow: false };
+function bodyHasAssertion(bodyText, helpers = null, depth = 0, visited = new Set()) {
+  if (!bodyText) return false;
+  if (DIRECT_ASSERTION_REGEX.test(bodyText)) return true;
+  if (NAMED_ASSERT_HELPER_REGEX.test(bodyText)) return true;
+  if (!helpers || depth >= 5) return false;
 
-  const bodyLines = [];
-  for (let r = openBracePos.lineIdx; r <= closePos.endLine; r++) {
-    const startC = r === openBracePos.lineIdx ? openBracePos.colIdx + 1 : 0;
-    const endC = r === closePos.endLine ? closePos.endCol : codeLines[r].length;
-    bodyLines.push(codeLines[r].slice(startC, endC));
+  CALL_IDENTIFIER_REGEX.lastIndex = 0;
+  let m;
+  while ((m = CALL_IDENTIFIER_REGEX.exec(bodyText)) !== null) {
+    const callee = m[1];
+    if (IGNORED_CALLEES.has(callee) || visited.has(callee)) continue;
+    const bodies = helpers.get(callee);
+    if (!bodies) continue;
+    visited.add(callee);
+    for (const helperBody of bodies) {
+      if (bodyHasAssertion(helperBody, helpers, depth + 1, visited)) {
+        return true;
+      }
+    }
   }
-  const bodyText = bodyLines.join('\n');
+  return false;
+}
 
-  const assertionRegex = /\bexpect\s*\(|\bassert(?:\.\w+)?\s*\(|\.should\b|\bt\.(?:is|deepEqual|equal|true|false|throws|notThrows|regex|plan|snapshot)\b|\bchai\.|\bsinon\.assert\b/;
-  const hasAssertions = assertionRegex.test(bodyText);
+function analyzeTestBody(codeLines, callLineIdx, callColIdx, helpers = null) {
+  // Find opening '(' of `it(...)` / `test(...)` / `it.skip(...)`
+  const line = codeLines[callLineIdx];
+  const openParenCol = line.indexOf('(', callColIdx);
+  if (openParenCol === -1) return { hasAssertions: null, isHollow: false };
 
+  const closeParenPos = findMatchingChar(codeLines, callLineIdx, openParenCol, '(', ')', 250);
+  if (!closeParenPos) return { hasAssertions: null, isHollow: false };
+
+  // Find the callback argument (skipping title and optional options object)
+  const bodyInfo = findArrowOrBody(codeLines, callLineIdx, openParenCol + 1, closeParenPos.lineIdx, closeParenPos.colIdx);
+  if (!bodyInfo) return { hasAssertions: null, isHollow: false };
+
+  const hasAssertions = bodyHasAssertion(bodyInfo.body, helpers);
   return { hasAssertions, isHollow: !hasAssertions };
 }
 
@@ -500,6 +713,7 @@ export function scanSource(source, { file = '<source>', language } = {}) {
   const codeLines = masked.code.split(/\r?\n/);
   const commentLines = masked.comment.split(/\r?\n/);
   const rawLines = source.split(/\r?\n/);
+  const localHelpers = isTest ? collectLocalHelpers(codeLines) : null;
 
   const findings = [];
 
@@ -525,9 +739,9 @@ export function scanSource(source, { file = '<source>', language } = {}) {
 
         let hasAssertions = null;
         if (pattern.kind === 'HOLLOW_TEST' || pattern.kind === 'TEST_SKIP') {
-          const bodyAnalysis = analyzeTestBody(codeLines, lineIdx, match.index);
+          const bodyAnalysis = analyzeTestBody(codeLines, lineIdx, match.index, localHelpers);
           hasAssertions = bodyAnalysis.hasAssertions;
-          if (pattern.kind === 'HOLLOW_TEST' && hasAssertions === true) {
+          if (pattern.kind === 'HOLLOW_TEST' && (hasAssertions === true || hasAssertions === null)) {
             continue;
           }
         }

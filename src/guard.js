@@ -27,7 +27,10 @@ export const DEFAULT_PROTECTED_PATHS = Object.freeze([
 ]);
 
 function normalizePath(filePath) {
-  return String(filePath || '').replace(/\\/g, '/').replace(/^\.\//, '');
+  return String(filePath || '')
+    .replace(/\\/g, '/')
+    .replace(/\/+/g, '/')
+    .replace(/^\.\//, '');
 }
 
 function globToRegex(pattern) {

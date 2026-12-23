@@ -27,6 +27,7 @@ Built with **Tirion** (Sonar). Runs on **Omega** (Future AGI). Gated by **SonarQ
 | Real SIGKILL / taskkill pull-the-plug | `npm run demo:kill` · [`runs/demo-kill-2026-12-23T17-15-43.jsonl`](runs/demo-kill-2026-12-23T17-15-43.jsonl) |
 | Live local fixture proof (6 planted silencers) | [`runs/gs-livefix-20261223171658.jsonl`](runs/gs-livefix-20261223171658.jsonl) · [`reports/live-fixture/MORNING_REPORT.md`](reports/live-fixture/MORNING_REPORT.md) |
 | Tirion build sessions | [`runs/build/`](runs/build/) |
+| Post-audit fixes PR | [#1 — scout accuracy, Omega crew kickoff, secrets compare, Windows atomic write](https://github.com/Team-Chappal/graveshift/pull/1) |
 
 GitHub `blob` shows HTML source. Use the Pages URL above to open the report as a page.
 
@@ -107,9 +108,9 @@ Webhook URLs stay in local `.env`. They are not in this repo.
 
 ## SonarQube Cloud
 
-Quality gate **Passed** on `main`. 0 issues. 0.4% duplication. Security A.
+Quality gate **Passed** on `main` (`Team-Chappal_graveshift`). 0 issues. 1.4% duplication (`11,097` ncloc). Security A. Local test coverage: 86.1% lines (`node --test --experimental-test-coverage test/`).
 
-[![SonarQube Cloud: Passed, 0 issues, 0.4% duplication, security A](docs/assets/sonar.jpg)](https://sonarcloud.io/dashboard?id=Team-Chappal_graveshift)
+[![SonarQube Cloud: Passed, 0 issues, 1.4% duplication, security A](docs/assets/sonar.jpg)](https://sonarcloud.io/dashboard?id=Team-Chappal_graveshift)
 
 https://sonarcloud.io/dashboard?id=Team-Chappal_graveshift
 
@@ -208,7 +209,7 @@ For human judges and AI review agents:
 
 ```text
 src/                 22 native ESM modules (adds omega-crew.js: createOmega, defineCrew, AgentWorkflowRunner, memory)
-test/                18 node:test suites (122/122 passing) + 2 fixtures
+test/                18 node:test suites (124/124 passing) + 2 fixtures
 demo-target/         offline fixture for npm run demo:resume and npm run demo:kill
 runs/                redacted JSONL: 6h live shift + demo/demo-kill + local live-fixture + 121 Tirion build artifacts
 reports/overnight/   original 6h mermaid morning report (unchanged: 0 PRs, honest record)

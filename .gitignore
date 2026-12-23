@@ -11,6 +11,7 @@ state/approval-inbox.jsonl
 state/secrets-baseline.json
 state/omega-memory.json
 state/omega-durable-runs.json
+state/omega-durable-runs.json.tool-journal.json
 state/*.tmp*
 state/*.lock
 !state/.gitkeep

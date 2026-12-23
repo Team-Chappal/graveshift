@@ -71,10 +71,18 @@ test('detectAntiCheat catches added silencers, deleted assertions, and config we
 });
 
 test('compareSecretFindings detects only new findings', () => {
-  const base = [{ path: 'docs/ex.js', ruleId: 'generic-key', line: 1 }];
-  const same = [{ path: 'docs/ex.js', ruleId: 'generic-key', line: 1 }];
-  const added = [
+  const base = [
     { path: 'docs/ex.js', ruleId: 'generic-key', line: 1 },
+    { path: 'packages/conformance/captured/v12/class.jsonl', ruleId: 'tirion:env_name', line: 376 },
+    { path: 'packages/conformance/captured/v12/class.jsonl', ruleId: 'tirion:env_name', line: 678 }
+  ];
+  const same = [
+    { path: './docs/ex.js', ruleId: 'generic-key', line: 1 },
+    { path: '.\\packages\\conformance\\captured\\v12\\class.jsonl', ruleId: 'tirion:env_name', line: 376 },
+    { path: 'packages//conformance/captured/v12/class.jsonl', ruleId: 'tirion:env_name', line: 678 }
+  ];
+  const added = [
+    ...same,
     { path: 'src/leak.js', ruleId: 'github-token', line: 9 }
   ];
   assert.equal(compareSecretFindings(base, same).length, 0);
