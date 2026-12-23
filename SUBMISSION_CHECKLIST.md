@@ -10,12 +10,14 @@ Complete evidence dossier: **[docs/PROOFS.md](docs/PROOFS.md)** · Submission fi
 | Built with Tirion | **Done** | [`runs/build/`](runs/build/) (`121` session artifacts, plus `attempts/NOTE.md`) |
 | Auxiliary tools listed | **Done** | Disclosed in `README.md`, `ARCHITECTURE.md`, `docs/PROOFS.md` (T3 Code / OpenCode) |
 | Public MIT repo | **Done** | https://github.com/Team-Chappal/graveshift |
-| SonarQube gate on `main` | **Passed** | https://sonarcloud.io/dashboard?id=Team-Chappal_graveshift (`alert_status=OK`, `0` issues, `9,479` NCLOC, `0.4%` dup) |
+| SonarQube gate on `main` | **Passed** | https://sonarcloud.io/dashboard?id=Team-Chappal_graveshift (`alert_status=OK`, `0` issues, `11,534` NCLOC, `1.1%` dup, new-code duplication `0.7%`, revision `0ee3e73`) |
 | ≥ 6h unattended Omega log | **Done** | [`runs/gs-20261222-060508.jsonl`](runs/gs-20261222-060508.jsonl) (**6h 34m 21s**, `2,575` events) |
 | Pull-the-plug crash recovery | **PASS** | `npm run demo:resume` · 3 committed `runs/demo-*.jsonl` logs · receipt `a00abd24da10` verified |
 | Demo video ≤ 3 min (unlisted) | **Done** | https://youtu.be/45uYs1mSb_Y (**2:54**) |
 | Feedback form | **Ready** | [`docs/FEEDBACK.md`](docs/FEEDBACK.md) |
-| Automated tests | **PASS** | `node --test test/` (`111/111` passing, `0` failed, `0` skipped) |
+| Automated tests | **PASS** | `node --test test/` (`127/127` passing, `0` failed, `0` skipped, 18 files; coverage 86.23% lines) |
+| Real unmerged gated draft PRs (public target) | **Done** | Target `Team-Chappal/graveshift-target`: [#1](https://github.com/Team-Chappal/graveshift-target/pull/1), [#2](https://github.com/Team-Chappal/graveshift-target/pull/2), [#3](https://github.com/Team-Chappal/graveshift-target/pull/3) — all `OPEN`, draft, target Sonar PR gate `OK`; target Sonar configured (`Team-Chappal_graveshift-target`, required) |
+| Fresh live target shift (6.5h cap, `keepAliveUntilCap`) | **In progress** | [`runs/gs-20261223-202131.jsonl`](runs/gs-20261223-202131.jsonl) started `2026-12-23T20:21:31Z`, planned end `2026-12-24T02:51:31Z`; verify final ledger/report |
 
 ## Bonus Deliverables
 
@@ -33,4 +35,7 @@ Complete evidence dossier: **[docs/PROOFS.md](docs/PROOFS.md)** · Submission fi
 - Ledger window: `2026-12-22T06:05:08.449Z` → `2026-12-22T12:39:29.806Z` (**6h 34m 21s**, `time_limit_reached`)
 - Queued `1,191` · kept justified `142` · autopsied `48` · parked `25` (`needs_secret`) · dead letters `23` · timeouts `96` · open remaining `1,001` · **draft PRs `0`** · spend `$0.00`
 - Crash/resume during that live shift: **No** (proven separately offline via `npm run demo:resume`, `mode: "demo"`)
-- Sonar gate on product repo (`Team-Chappal_graveshift`): **Passed** (`OK`). Sonar on target mermaid fork: `NOT_AVAILABLE`.
+- Sonar gate on product repo (`Team-Chappal_graveshift`): **Passed** (`OK`, `0` issues, `11,534` NCLOC, `1.1%` duplication, new-code duplication `0.7%` vs `≤3%` gate, revision `0ee3e73`, analysis `2026-12-23T20:35:22Z`). Target `Team-Chappal_graveshift-target` configured via `targetSonar` (`required: true`); seed analysis `6f7b02f` has `0` issues / `79` ncloc, target PRs #1/#2/#3 gate `OK`, target `main` gate `NONE`.
+- Fresh live target shift `gs-20261223-202131`: `keepAliveUntilCap: true`, started `2026-12-23T20:21:31Z`, planned end `2026-12-24T02:51:31Z`; **in progress at doc update** — at ~`20:32Z` it had queued 4, kept 1 justified, opened draft PRs #2/#3 (target Sonar PR gate `OK`), parked `gs-a2-0002` (`sonar_proof_unavailable`) and `gs-c-0004` (`tirion_failed` after Gate's re-check split a spaced Windows executable path; fixed in product PR #5). Final 6.5h duration/counters/keepalive heartbeats must be read from [`runs/gs-20261223-202131.jsonl`](runs/gs-20261223-202131.jsonl) and the final report, not assumed.
+- Product fixes PRs [#2](https://github.com/Team-Chappal/graveshift/pull/2)–[#5](https://github.com/Team-Chappal/graveshift/pull/5) all built with headless Tirion sessions and merged to product `main` only after Sonar PR gate `OK`; live smoke shift surfaced the regex S8786, multi-file secrets scan arg, and Omega cross-shift memory bugs; fresh shift surfaced the spaced check-path bug (PR #5).
+- Target draft PRs (all unmerged, `isDraft: true`): [#1](https://github.com/Team-Chappal/graveshift-target/pull/1) (`gs-b-0003`, smoke shift), [#2](https://github.com/Team-Chappal/graveshift-target/pull/2) (`gs-a-0001`), [#3](https://github.com/Team-Chappal/graveshift-target/pull/3) (`gs-b-0003`, live shift). Smoke shift `gs-20261223-191852` ledger: [`runs/gs-20261223-191852.jsonl`](runs/gs-20261223-191852.jsonl) (86 events, 8 `omega.handoff`).

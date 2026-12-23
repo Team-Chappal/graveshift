@@ -37,9 +37,12 @@ Full forensic audit dossier: [`PROOFS.md`](PROOFS.md)
 | Pull-the-plug crash recovery **PASS** (`$0`, offline + real kill) | `npm run demo:resume` (simulated exit) · `npm run demo:kill` (real `taskkill /T /F`, [`../runs/demo-kill-2026-12-23T17-15-43.jsonl`](../runs/demo-kill-2026-12-23T17-15-43.jsonl)) |
 | Local live fixture proof (6 planted silencers, disclosed) | [`../runs/gs-livefix-20261223171658.jsonl`](../runs/gs-livefix-20261223171658.jsonl) · [`../reports/live-fixture/MORNING_REPORT.md`](../reports/live-fixture/MORNING_REPORT.md) |
 | Tirion build session archive (`121` files) | [`../runs/build/`](../runs/build/) |
-| SonarQube Cloud gate **Passed** on `main` (product repo) | [Dashboard](https://sonarcloud.io/dashboard?id=Team-Chappal_graveshift) · [`.sonarcloud.properties`](../.sonarcloud.properties) |
-| Post-audit fixes PR | [PR #1](https://github.com/Team-Chappal/graveshift/pull/1) |
-| Automated tests (`124/124` passing, 18 files) | `node --test test/` |
+| SonarQube Cloud gate **Passed** on `main` (product repo) | [Dashboard](https://sonarcloud.io/dashboard?id=Team-Chappal_graveshift) (`0` issues, `11,534` ncloc, `1.1%` dup, revision `0ee3e73`) · [`.sonarcloud.properties`](../.sonarcloud.properties) |
+| Post-audit fixes PRs | [PR #1](https://github.com/Team-Chappal/graveshift/pull/1) through [PR #5](https://github.com/Team-Chappal/graveshift/pull/5) (all merged after Sonar PR gate `OK`) |
+| Automated tests (`127/127` passing, 18 files) | `node --test test/` |
+| Live target repo + unmerged draft PRs | [Team-Chappal/graveshift-target](https://github.com/Team-Chappal/graveshift-target) PRs [#1](https://github.com/Team-Chappal/graveshift-target/pull/1), [#2](https://github.com/Team-Chappal/graveshift-target/pull/2), [#3](https://github.com/Team-Chappal/graveshift-target/pull/3) · ledgers [`../runs/gs-20261223-191852.jsonl`](../runs/gs-20261223-191852.jsonl) and [`../runs/gs-20261223-202131.jsonl`](../runs/gs-20261223-202131.jsonl) |
+| Fresh 6.5h live target shift (`keepAliveUntilCap`) | [`../runs/gs-20261223-202131.jsonl`](../runs/gs-20261223-202131.jsonl) — started `2026-12-23T20:21:31Z`, planned end `2026-12-24T02:51:31Z`; **in progress at doc update** (final report/ledger authoritative) |
+| Product fixes through headless Tirion + Sonar PR gate | [#2](https://github.com/Team-Chappal/graveshift/pull/2), [#3](https://github.com/Team-Chappal/graveshift/pull/3), [#4](https://github.com/Team-Chappal/graveshift/pull/4), [#5](https://github.com/Team-Chappal/graveshift/pull/5) merged to `main` (`0ee3e73`); test count `127/127` |
 | Native Excalidraw architecture diagram + source | [`assets/architecture.png`](assets/architecture.png) · [`assets/grave-shift-architecture.excalidraw`](assets/grave-shift-architecture.excalidraw) |
 | MIT License | [`../LICENSE`](../LICENSE) |
 

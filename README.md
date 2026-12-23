@@ -7,7 +7,7 @@ CI stays green because someone pasted `eslint-disable`, `NOSONAR`, or `it.skip` 
   <a href="https://sonarcloud.io/dashboard?id=Team-Chappal_graveshift"><img src="https://img.shields.io/badge/SonarQube-Passed-4E9A51?style=flat-square" alt="SonarQube Passed"></a>
   <a href="https://github.com/Team-Chappal/graveshift/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-0B6E99?style=flat-square" alt="MIT"></a>
   <img src="https://img.shields.io/badge/overnight-6h%2034m-B23A24?style=flat-square" alt="6h 34m unattended">
-  <img src="https://img.shields.io/badge/draft%20PRs-0-6B6B6B?style=flat-square" alt="0 draft PRs">
+  <img src="https://img.shields.io/badge/draft%20PRs-3-B23A24?style=flat-square" alt="3 gated draft PRs">
   <img src="https://img.shields.io/badge/node-%3E%3D22.18-3C873A?style=flat-square" alt="Node 22.18+">
 </p>
 
@@ -20,14 +20,16 @@ Built with **Tirion** (Sonar). Runs on **Omega** (Future AGI). Gated by **SonarQ
 | Public repo, MIT | [Team-Chappal/graveshift](https://github.com/Team-Chappal/graveshift) |
 | Demo video, 2:54, unlisted | [youtu.be/45uYs1mSb_Y](https://youtu.be/45uYs1mSb_Y) |
 | SonarQube Cloud, gate on `main` | [Passed](https://sonarcloud.io/dashboard?id=Team-Chappal_graveshift) |
-| 6h 34m unattended ledger | [`runs/gs-20261222-060508.jsonl`](runs/gs-20261222-060508.jsonl) |
+| 6h 34m unattended ledger (original qualification log) | [`runs/gs-20261222-060508.jsonl`](runs/gs-20261222-060508.jsonl) |
+| Fresh live target shift (`gs-20261223-202131`, 6.5h cap, **in progress**) | [`runs/gs-20261223-202131.jsonl`](runs/gs-20261223-202131.jsonl) · [`live console`](runs/live-6h-console.txt) |
+| Real gated draft PRs on public target repo (unmerged) | [#1](https://github.com/Team-Chappal/graveshift-target/pull/1) · [#2](https://github.com/Team-Chappal/graveshift-target/pull/2) · [#3](https://github.com/Team-Chappal/graveshift-target/pull/3) |
 | Morning report, live HTML | [GitHub Pages](https://team-chappal.github.io/graveshift/reports/overnight/morning-report.html) |
 | Morning report, source | [`reports/overnight/morning-report.html`](reports/overnight/morning-report.html) |
 | Offline $0 resume harness | `npm run demo:resume` (simulated exit, $0) |
 | Real SIGKILL / taskkill pull-the-plug | `npm run demo:kill` · [`runs/demo-kill-2026-12-23T17-15-43.jsonl`](runs/demo-kill-2026-12-23T17-15-43.jsonl) |
 | Live local fixture proof (6 planted silencers) | [`runs/gs-livefix-20261223171658.jsonl`](runs/gs-livefix-20261223171658.jsonl) · [`reports/live-fixture/MORNING_REPORT.md`](reports/live-fixture/MORNING_REPORT.md) |
 | Tirion build sessions | [`runs/build/`](runs/build/) |
-| Post-audit fixes PR | [#1 — scout accuracy, Omega crew kickoff, secrets compare, Windows atomic write](https://github.com/Team-Chappal/graveshift/pull/1) |
+| Post-audit fixes PRs | [#1](https://github.com/Team-Chappal/graveshift/pull/1) · [#2](https://github.com/Team-Chappal/graveshift/pull/2) · [#3](https://github.com/Team-Chappal/graveshift/pull/3) · [#4](https://github.com/Team-Chappal/graveshift/pull/4) · [#5](https://github.com/Team-Chappal/graveshift/pull/5) |
 
 GitHub `blob` shows HTML source. Use the Pages URL above to open the report as a page.
 
@@ -54,6 +56,23 @@ Grave Shift clocks in on a target folder and works the queue until the hour cap 
 ![Grave Shift architecture: Graveshift TUI, Target Repo, SonarQube Cloud, Omega Runtime, Scout, Autopsy, Surgeon, Gate, Reporter, Morning Report, Discord, Draft PRs 0](docs/assets/architecture.png)
 
 <sub>Editable source: [`docs/assets/grave-shift-architecture.excalidraw`](docs/assets/grave-shift-architecture.excalidraw)</sub>
+
+## Live target run (in progress)
+
+A real, controlled public target repo was created to exercise the full loop end to end: [Team-Chappal/graveshift-target](https://github.com/Team-Chappal/graveshift-target) (seed `6f7b02f`, 4 queued silencers + 1 justified `eslint-disable`). The local live config (`graveshift.live.json`, not committed) points at it and sets `targetSonar` (`Team-Chappal_graveshift-target`, `required: true`), `keepAliveUntilCap: true`, `hours: 6.5`, `minHours: 6`.
+
+| | |
+|---|---|
+| Active shift | `gs-20261223-202131` |
+| Started (UTC) | `2026-12-23T20:21:31Z` |
+| Planned cap | `6.5h` (`minHours: 6`) → `2026-12-24T02:51:31Z` |
+| Target | `Team-Chappal/graveshift-target` at `6f7b02f` |
+| Ledger | [`runs/gs-20261223-202131.jsonl`](runs/gs-20261223-202131.jsonl) |
+| Draft PRs opened so far | [#2](https://github.com/Team-Chappal/graveshift-target/pull/2) (`gs-a-0001`, Tirion `sess_66dfb906cc446a38`), [#3](https://github.com/Team-Chappal/graveshift-target/pull/3) (`gs-b-0003`, Tirion `sess_e915a99c91216ebd`) — both unmerged drafts, target Sonar PR gate `OK` |
+| Parked | `gs-a2-0002` (`sonar_proof_unavailable` — target `main` gate is `NONE`); `gs-c-0004` (`tirion_failed` — Surgeon fixed `sess_1ca8578c7d6c4172`, but Gate re-check split `C:\Program Files\nodejs\node.exe` at the space and exited 127; fixed in product PR [#5](https://github.com/Team-Chappal/graveshift/pull/5)) |
+| Status | **Still running at doc update.** Final duration, keepalive heartbeats, counters, and remaining items are to be read from the finished ledger and `reports/MORNING_REPORT.md`; not claimed early |
+
+The earlier 13m40s live smoke shift `gs-20261223-191852` ([ledger](runs/gs-20261223-191852.jsonl)) opened target draft PR [#1](https://github.com/Team-Chappal/graveshift-target/pull/1) and surfaced real bugs that were fixed through headless Tirion + product PRs [#2](https://github.com/Team-Chappal/graveshift/pull/2), [#3](https://github.com/Team-Chappal/graveshift/pull/3), [#4](https://github.com/Team-Chappal/graveshift/pull/4), [#5](https://github.com/Team-Chappal/graveshift/pull/5): regex Sonar S8786, multi-file `tirion secrets scan` arguments, Omega memory leaking finished items across shifts, and Gate re-check splitting spaced Windows executable paths. Product `main` (`0ee3e73`) Sonar is now `OK` with 0 open issues (`11,534` ncloc, `1.1%` duplication, new-code duplication `0.7%` vs `≤3%` gate).
 
 ## Overnight run
 
@@ -108,9 +127,9 @@ Webhook URLs stay in local `.env`. They are not in this repo.
 
 ## SonarQube Cloud
 
-Quality gate **Passed** on `main` (`Team-Chappal_graveshift`). 0 issues. 1.4% duplication (`11,097` ncloc). Security A. Local test coverage: 86.1% lines (`node --test --experimental-test-coverage test/`).
+Quality gate **Passed** on `main` (`Team-Chappal_graveshift`, analysis `2026-12-23T20:35:22Z`, revision `0ee3e73`): 0 open issues, 0 bugs/vulnerabilities/code smells/security hotspots, `1.1%` duplicated lines (`0.7%` new-code duplication vs `≤3%` gate), `11,534` ncloc. Security A, Reliability A, Maintainability A. Local test coverage: 86.23% lines / 65.88% branches / 85.14% functions across 127 tests (`node --test --experimental-test-coverage test/`).
 
-[![SonarQube Cloud: Passed, 0 issues, 1.4% duplication, security A](docs/assets/sonar.jpg)](https://sonarcloud.io/dashboard?id=Team-Chappal_graveshift)
+[![SonarQube Cloud: Passed, 0 issues, live API 1.1% duplication, security A](docs/assets/sonar.jpg)](https://sonarcloud.io/dashboard?id=Team-Chappal_graveshift)
 
 https://sonarcloud.io/dashboard?id=Team-Chappal_graveshift
 
@@ -209,7 +228,7 @@ For human judges and AI review agents:
 
 ```text
 src/                 22 native ESM modules (adds omega-crew.js: createOmega, defineCrew, AgentWorkflowRunner, memory)
-test/                18 node:test suites (124/124 passing) + 2 fixtures
+test/                18 node:test suites (127/127 passing) + 2 fixtures
 demo-target/         offline fixture for npm run demo:resume and npm run demo:kill
 runs/                redacted JSONL: 6h live shift + demo/demo-kill + local live-fixture + 121 Tirion build artifacts
 reports/overnight/   original 6h mermaid morning report (unchanged: 0 PRs, honest record)

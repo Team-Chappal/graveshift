@@ -1,6 +1,6 @@
 # Grave Shift — Proofs, Records & Forensic Audit Dossier
 
-> **Audit date:** 2026-12-23 · **Baseline commit:** `0d7cbb5` (prior to docs update) · **Verifier policy:** every figure below is taken directly from committed JSONL logs, `report-data.json`, live SonarQube Cloud API output, git history, or `node --test test/`. No rounding, no extrapolation, no fabricated PRs.
+> **Audit date:** 2026-12-24 · **Latest product commit:** `0ee3e73` · **Verifier policy:** every figure below is taken directly from committed JSONL logs, `report-data.json`, live SonarQube Cloud API output, git history, or `node --test test/`. No rounding, no extrapolation, no fabricated PRs.
 
 ---
 
@@ -9,18 +9,48 @@
 | Requirement / Claim | Status | Verifiable Proof |
 |---|---|---|
 | Public MIT repository | **PASS** | https://github.com/Team-Chappal/graveshift · [`../LICENSE`](../LICENSE) · HTTP `200` |
-| Built with Tirion (Sonar) | **PASS** | [`../runs/build/`](../runs/build/) (121 files: 46 `.result.json`, 48 `.stderr.txt`, 26 `-final.md`, 1 `NOTE.md`) |
+| Built with Tirion (Sonar) | **PASS** | [`../runs/build/`](../runs/build/) (121 files: 46 `.result.json`, 48 `.stderr.txt`, 26 `-final.md`, 1 `NOTE.md`) plus product PRs [#2](https://github.com/Team-Chappal/graveshift/pull/2)/[#3](https://github.com/Team-Chappal/graveshift/pull/3)/[#4](https://github.com/Team-Chappal/graveshift/pull/4)/[#5](https://github.com/Team-Chappal/graveshift/pull/5) built with headless Tirion sessions (`sess_fac49a4208267437`, `sess_46226954267e2f8b`, `sess_7fa9a61931188aaa`, `sess_8eaac0235307208f`, `sess_8a36bf5d10d5e587`) |
 | Auxiliary AI tooling disclosed | **PASS** | T3 Code / OpenCode disclosed in `README.md`, `ARCHITECTURE.md` §11, and §6 below |
 | Runtime uses Omega (`@future-agi/omega-core`, `omega-sdk`, `omega-memory`) | **PASS** | [`../src/omega-crew.js`](../src/omega-crew.js) (`createOmega`, `defineCrew`, `defineWorkflow`, `AgentWorkflowRunner`, `FileDurableRunStore`, `InMemoryMemoryStore`) + [`../src/surgeon.js`](../src/surgeon.js#L1) (`CommandSubagentRunner`, `LocalSandbox`) |
-| SonarQube Cloud quality gate on `main` (product repo only) | **PASSED** | `alert_status=OK` for `Team-Chappal_graveshift`; target Sonar is separated via `targetSonar` |
-| ≥ 6h unattended run log (unchanged qualification log) | **PASS** | [`../runs/gs-20261222-060508.jsonl`](../runs/gs-20261222-060508.jsonl) — **6h 34m 21s** (`23,661,357 ms`), **2,575** events, **0 draft PRs** |
+| SonarQube Cloud quality gate on `main` (product repo only) | **PASSED** | Live API 2026-12-24: `alert_status=OK`, `0` open issues, `11,534` ncloc, `1.1%` duplicated lines (`0.7%` new-code duplication vs `≤3%` gate), analysis revision `0ee3e73` |
+| Configured target Sonar (`Team-Chappal_graveshift-target`) | **PASS (PR checks)** | Target Sonar project exists and analyzed seed `6f7b02f` (`79` ncloc, `0` issues); draft target PRs [#1](https://github.com/Team-Chappal/graveshift-target/pull/1), [#2](https://github.com/Team-Chappal/graveshift-target/pull/2), [#3](https://github.com/Team-Chappal/graveshift-target/pull/3) have Sonar PR gate `OK`. Target `main` gate is `NONE` (no analysis on target main after seed; no gate configured there yet) |
+| Real unmerged gated draft PRs | **PASS** | Target draft PRs [#1](https://github.com/Team-Chappal/graveshift-target/pull/1) (`gs-b-0003`, smoke shift `gs-20261223-191852`), [#2](https://github.com/Team-Chappal/graveshift-target/pull/2) (`gs-a-0001`), [#3](https://github.com/Team-Chappal/graveshift-target/pull/3) (`gs-b-0003`) from live shift `gs-20261223-202131` — all `OPEN`, `isDraft: true`, never merged to target `main` |
+| ≥ 6h unattended run log (original qualification log) | **PASS** | [`../runs/gs-20261222-060508.jsonl`](../runs/gs-20261222-060508.jsonl) — **6h 34m 21s** (`23,661,357 ms`), **2,575** events, **0 draft PRs** |
+| Fresh live target shift with keepalive (`keepAliveUntilCap`) | **IN PROGRESS** | [`../runs/gs-20261223-202131.jsonl`](../runs/gs-20261223-202131.jsonl) started `2026-12-23T20:21:31Z`, planned end `2026-12-24T02:51:31Z` (6.5h cap, `minHours: 6`), target `Team-Chappal/graveshift-target` at `6f7b02f`; at doc update it has opened draft PRs #2/#3, parked `gs-a2-0002` (`sonar_proof_unavailable`) and `gs-c-0004` (`tirion_failed` after its Gate re-check split a spaced Windows path; fixed in PR #5), and is still running. Final status must be read from the ledger and report — not assumed here |
 | Pull-the-plug crash recovery | **PASS** | `npm run demo:resume` (offline $0 simulated exit) + `npm run demo:kill` (real `taskkill /T /F` PID 18828 while `STRIPPED`, [`../runs/demo-kill-2026-12-23T17-15-43.jsonl`](../runs/demo-kill-2026-12-23T17-15-43.jsonl), 52 events, 6/6 assertions PASS) |
 | Local live fixture proof (6 planted silencers, disclosed) | **PASS** | [`../runs/gs-livefix-20261223171658.jsonl`](../runs/gs-livefix-20261223171658.jsonl) (62 events) · [`../reports/live-fixture/MORNING_REPORT.md`](../reports/live-fixture/MORNING_REPORT.md) · `doctor --live` PASS, 1 valid receipt, stopped at `git push` (no remote) |
+| Live target smoke shift (`gs-20261223-191852`, 13m40s) | **PASS (diagnostic)** | [`../runs/gs-20261223-191852.jsonl`](../runs/gs-20261223-191852.jsonl) (86 events, 8 `omega.handoff`): 1 real draft PR (#1), receipt `45641617…` / `62de7321…`, target Sonar PR gate `OK`, `gs-a2-0002` parked `sonar_proof_unavailable`, `gs-c-0004` blocked `needs_secret_baseline` (multi-target CLI bug since fixed in PR #3), `gs-a-0001` dead-lettered after 3 lane failures. Revealed and drove fixes in PRs #2–#5 |
 | Demo video ≤ 3 minutes | **PASS** | https://youtu.be/45uYs1mSb_Y (unlisted, **2:54**, *"Grave Shift : overnight agents that reopen fake-green silencers"*) |
-| Honest Morning Report (live HTML) | **PASS** | https://team-chappal.github.io/graveshift/reports/overnight/morning-report.html (HTTP `200`, `text/html; charset=utf-8`) |
+| Honest Morning Report (live HTML) | **PASS** | https://team-chappal.github.io/graveshift/reports/overnight/morning-report.html (HTTP `200`, `text/html; charset=utf-8`); fresh report `reports/MORNING_REPORT.md` is written at the end of the active shift |
 | Discord webhook digest integration | **PASS** | Posted to `#morning-report` on private Grave Shift server · screenshot [`assets/discord.jpg`](assets/discord.jpg) |
-| Automated test suite | **PASS** | `node --test test/` — **124 / 124 passing**, 0 failed, 0 skipped (18 test files) |
+| Automated test suite | **PASS** | `node --test test/` — **127 / 127 passing**, 0 failed, 0 skipped (18 test files) |
 | Secrets hygiene | **PASS** | `.env` untracked (`git ls-files .env` returns empty); webhook URL stored locally only |
+
+---
+
+## 1A. Live Target Proof — `Team-Chappal/graveshift-target`
+
+To prove the full loop on a real public GitHub repository, a controlled JS/TS target repo was created and seeded at `6f7b02f`: https://github.com/Team-Chappal/graveshift-target (4 queued silencers + 1 justified `eslint-disable` in `src/ansi.js`). It is intentionally tiny and contains real suppressed lint/type/test failures; it is not passed off as production code. Local checkout: `C:\Rishabh\Hackathons\gs-target-small`. Target Sonar project: `Team-Chappal_graveshift-target`, configured in the local live config via `targetSonar` (`organization: team-chappal`, `projectKey: Team-Chappal_graveshift-target`, `required: true`).
+
+### Product fixes shipped to get here (all through headless Tirion + Sonar PR gate)
+
+| PR | Commit | Tirion session | What changed |
+|---|---|---|---|
+| [#2](https://github.com/Team-Chappal/graveshift/pull/2) | `f9c67d3` | `sess_fac49a4208267437` | `limits.maxQueueItems` default 120; `shift.keepAliveUntilCap` + `ShiftOrchestrator.keepAliveUntilCap()` bounded ≤60s sleeps with real heartbeats until cap; configured `targetSonar` fails closed for `gateItem` (`mustWaitSonar`) |
+| [#3](https://github.com/Team-Chappal/graveshift/pull/3) | `6480d59` | `sess_46226954267e2f8b` | Removed regex `fnDeclRegex` (Sonar S8786) for a linear manual helper scanner; `tirion secrets scan` now invokes once per changed file and merges results; pre-Sonar PR body honestly says pending verification |
+| [#4](https://github.com/Team-Chappal/graveshift/pull/4) | `6dde089` | `sess_7fa9a61931188aaa`, `sess_8eaac0235307208f` | Scoped Omega `finished`/`completed_stage` memory records to `shiftId`; deduped into shared helpers so Sonar `new_duplicated_lines_density` stays under 3% |
+| [#5](https://github.com/Team-Chappal/graveshift/pull/5) | `0ee3e73` | `sess_8a36bf5d10d5e587` | Preserved exact check argv across Gate re-check: Autopsy persists `check.argv`; Gate's `splitCmdString` prefers it so a Windows executable path with spaces (`C:\Program Files\nodejs\node.exe`) is not split into `C:\Program` (ENOENT/exit 127). Surfaced by live shift `gs-20261223-202131` item `gs-c-0004`; adds Gate + Autopsy tests |
+
+Product `main` Sonar check after PR #5 merged: live API `alert_status=OK`, `0` open issues, `11,534` ncloc, `1.1%` duplicated lines (new-code duplication `0.7%` vs `≤3%` gate), latest analysis `2026-12-23T20:35:22Z`, revision `0ee3e73`.
+
+### Live target shift `gs-20261223-202131` (active at doc update)
+
+- Config: `keepAliveUntilCap: true`, `hours: 6.5`, `minHours: 6`, `maxQueueItems: 10`, `maxDraftPrs: 5`, `maxAttemptsPerItem: 3`, `tirionTimeoutSec: 300`, `checkTimeoutSec: 120`, target Sonar required.
+- Start: `2026-12-23T20:21:31Z` (from `shift.start`), target SHA `6f7b02f`; planned end `2026-12-24T02:51:31Z` (6.5h) — process is meant to stay alive emitting `shift.heartbeat` events after the queue drains until the cap.
+- Ledger: [`../runs/gs-20261223-202131.jsonl`](../runs/gs-20261223-202131.jsonl) · console [`../runs/live-6h-console.txt`](../runs/live-6h-console.txt).
+- Already observed at doc update: Scout queued 4 (`gs-a-0001`, `gs-a2-0002`, `gs-b-0003`, `gs-c-0004`) and kept `gs-a-0005` justified; `gs-a-0001` proven failing (`npm.cmd run lint` exit 1), fixed by Tirion `freepi/deepseek-v4.1-flash` session `sess_66dfb906cc446a38` (exit 0, 69s), gated, target Sonar PR gate `OK`, draft PR [#2](https://github.com/Team-Chappal/graveshift-target/pull/2); `gs-a2-0002` parked `sonar_proof_unavailable`; `gs-b-0003` proven failing (`npm.cmd run typecheck` exit 2), fixed by `sess_e915a99c91216ebd`, target Sonar PR gate `OK`, draft PR [#3](https://github.com/Team-Chappal/graveshift-target/pull/3).
+- `gs-c-0004`: proven failing (`node --test test/discount.test.js`, exit 1), fixed by Tirion `freepi/deepseek-v4.1-flash` session `sess_1ca8578c7d6c4172` (exit 0, 38s), passed the fixed multi-file secrets scan, then Gate parked it `tirion_failed` because its re-check split `C:\Program Files\nodejs\node.exe --test test/discount.test.js` on whitespace and spawned `C:\Program` (exit 127). This exposed product bug was fixed and shipped in PR #5 (`0ee3e73`, Sonar PR gate `OK`, `0` issues) while the shift continued running.
+- **Not yet verified at doc update:** whether the shift reaches its 6.5h cap, final counters/heartbeat count, and the final morning report/KPIs. Those must be read from the ledger/report after `2026-12-24T02:51:31Z`; this dossier does not claim them early.
 
 ---
 
@@ -125,30 +155,33 @@ Grave Shift intentionally refused to open any draft PRs during the overnight shi
 
 ## 3. SonarQube Cloud Quality Gate Proof
 
-Verified live via SonarQube Cloud public API on **2026-12-23**:
+Verified live via SonarQube Cloud public API on **2026-12-24** (post-merge `main` at `0ee3e73`):
 
 - **Dashboard:** https://sonarcloud.io/dashboard?id=Team-Chappal_graveshift
 - **Organization:** `team-chappal`
 - **Project key:** `Team-Chappal_graveshift`
+- **Latest analysis:** `2026-12-23T20:35:22Z`, revision `0ee3e7351281d7181110eae9f9c7b06c2ee94e58`
 - **Active config:** [`.sonarcloud.properties`](../.sonarcloud.properties) (Automatic Analysis reads `.sonarcloud.properties`; `sonar-project.properties` mirrors it for CLI/CI scanners)
 - **Analyzed sources:** `sonar.sources=src`, `sonar.tests=test` (`src/` is **never** excluded; only generated `reports/`, `runs/`, `docs/`, `notes/`, `prompts/`, and `demo-target/` fixtures are excluded)
 
 | Metric | Live API Value | Gate Condition | Status |
 |---|---:|---|---|
 | Quality Gate (`alert_status`) | **`OK` (Passed)** | — | **PASS** |
-| Lines of code (`ncloc`) | `11,097` | — | Informational |
+| Lines of code (`ncloc`) | `11,534` | — | Informational |
 | Open issues | **`0`** | — | **PASS** |
 | Bugs | **`0`** | — | **PASS** |
 | Vulnerabilities | **`0`** | — | **PASS** |
 | Code smells | **`0`** | — | **PASS** |
 | Security hotspots | **`0`** | `new_security_hotspots_reviewed >= 100%` (`actual: 100.0`) | **PASS** |
-| Duplicated lines density | **`1.4%`** | `new_duplicated_lines_density <= 3%` (`actual: 1.6`) | **PASS** |
-| Test coverage (local Node runner) | `86.10%` lines | Not ingested by SonarCloud Automatic Analysis | Informational |
+| Duplicated lines density | **`1.1%`** | `new_duplicated_lines_density <= 3%` (`actual: 0.7`) | **PASS** |
+| Test coverage (local Node runner) | `86.23%` lines / `65.88%` branches / `85.14%` functions (127 tests) | Not ingested by SonarCloud Automatic Analysis | Informational |
 | Reliability rating | **`1.0` (A)** | `new_reliability_rating <= 1` (`actual: 1`) | **PASS** |
 | Security rating | **`1.0` (A)** | `new_security_rating <= 1` (`actual: 1`) | **PASS** |
 | Maintainability rating | **`1.0` (A)** | `new_maintainability_rating <= 1` (`actual: 1`) | **PASS** |
 
-*Relevant commits:* `c57f0d7` (resolved 24 SonarQube Cloud findings without suppressions), `ef891ef` (configured `.sonarcloud.properties` for Automatic Analysis exclusions), `c1f1074` (confirmed `main` gate Passed). Screenshot: [`assets/sonar.jpg`](assets/sonar.jpg).
+*Relevant commits:* `c57f0d7` (resolved 24 SonarQube Cloud findings without suppressions), `ef891ef` (configured `.sonarcloud.properties` for Automatic Analysis exclusions), `c1f1074` (confirmed `main` gate Passed), `f9c67d3` (PR #2), `6480d59` (PR #3), `6dde089` (PR #4), `0ee3e73` (PR #5). Screenshot: [`assets/sonar.jpg`](assets/sonar.jpg).
+
+**Target Sonar (`Team-Chappal_graveshift-target`):** configured via `targetSonar` in the live config (`required: true`). Live API: seed analysis `2026-12-23T19:02:02Z` revision `6f7b02f`, `79` ncloc, `0.0%` duplication, `0` open issues; `projectStatus` on target `main` is `NONE` (no gate configured on that project's main), while target PR analysis is active: draft PR #1, #2 and #3 report PR quality gate `OK`. Gate fails closed (`sonar_proof_unavailable`) when no PR proof exists.
 
 ---
 
@@ -183,20 +216,19 @@ Source: [`../reports/demo/MORNING_REPORT.md`](../reports/demo/MORNING_REPORT.md)
 
 ## 5. Automated Test Suite Verification
 
-Executed on **2026-12-23** via `node --test test/` (Node.js `v26.13.1` on Windows; minimum engine `>= 22.18.0`):
+Executed on **2026-12-24** via `node --test test/` (Node.js `v26.13.1` on Windows; minimum engine `>= 22.18.0`):
 
 ```text
-tests 124
+tests 127
 suites 0
-pass 124
+pass 127
 fail 0
 cancelled 0
 skipped 0
 todo 0
-duration_ms 40678.8202
 ```
 
-Local coverage via `node --test --experimental-test-coverage test/` (`2026-12-23`): **`86.10%`** lines / **`65.40%`** branches / **`84.47%`** functions across `all files`.
+Local coverage via `node --test --experimental-test-coverage test/` (`2026-12-24`): **`86.23%`** lines / **`65.88%`** branches / **`85.14%`** functions across `all files`.
 
 **Test files (18):**
 `00-smoke.test.js`, `autopsy.test.js`, `cli.test.js`, `config.test.js`, `demo.test.js`, `guard.test.js`, `mcp.test.js`, `omega-crew.test.js`, `orchestrator.test.js`, `reporter.test.js`, `scout.test.js`, `sonar.test.js`, `state.test.js`, `surgeon.test.js`, `tirion.test.js`, `tui.test.js`, `ui-cli.test.js`, `ui.test.js`.
@@ -272,7 +304,7 @@ Every committed visual artifact lives in [`assets/`](assets/) and is linked belo
 | [`assets/tui.jpg`](assets/tui.jpg) | Live overnight TUI (`GRAVE SHIFT LIVE`, `tirion --fail-on-ask`, free-lane failover, elapsed time) |
 | [`assets/report.jpg`](assets/report.jpg) | Self-contained offline light-theme Morning Report ([live GitHub Pages](https://team-chappal.github.io/graveshift/reports/overnight/morning-report.html)) |
 | [`assets/discord.jpg`](assets/discord.jpg) | Real Discord `#morning-report` webhook digest (`6h 34m 21s`, `1,191` queued, `48` autopsied, `25` parked, `0` draft PRs) |
-| [`assets/sonar.jpg`](assets/sonar.jpg) | SonarQube Cloud quality gate **Passed** on `main` (screenshot captured at `0.4%` dup; live API on 2026-12-23 is `0` issues, `1.4%` dup, `11,097` ncloc, security `A`) |
+| [`assets/sonar.jpg`](assets/sonar.jpg) | SonarQube Cloud quality gate **Passed** on `main` (screenshot captured earlier at `0.4%` dup; live API on 2026-12-24 at `0ee3e73` is `0` issues, `1.1%` dup, `11,534` ncloc, security `A`) |
 
 ![Demo video thumbnail](assets/demo.jpg)
 
@@ -296,10 +328,14 @@ Every committed visual artifact lives in [`assets/`](assets/) and is linked belo
 |---|---|
 | Overnight shift crashes | The 6h 34m shift did **not** crash; resume is proven separately via `npm run demo:resume` (`mode: "demo"`). |
 | Overnight PR count | **0 draft PRs** were opened; see §2.5 for exact forensic breakdown. |
-| Sonar gate scope | `alert_status=OK` applies to `Team-Chappal_graveshift`, **not** the target mermaid fork (`NOT_AVAILABLE`). |
+| Sonar gate scope | `alert_status=OK` applies to `Team-Chappal_graveshift` (`main`, `0ee3e73`); the original mermaid fork had no target Sonar (`NOT_AVAILABLE`). The controlled public target `Team-Chappal_graveshift-target` has target Sonar PR gates `OK` for draft PRs #1/#2/#3, while its target `main` gate reports `NONE`. |
 | Windows isolation | Omega `LocalSandbox` on `win32` is **not** OS-level filesystem/network isolation. See [`SECURITY.md`](SECURITY.md). |
 | Omega packages imported | `src/omega-crew.js` imports `@future-agi/omega-sdk` (`createOmega`, `tool`, `agent`), `@future-agi/omega-core` (`defineCrew`, `defineWorkflow`, `AgentWorkflowRunner`, `FileDurableRunStore`, `FileOmegaDurableTaskJournalStore`), and `@future-agi/omega-memory` (`InMemoryMemoryStore` snapshot-persisted to avoid win32 `FileMemoryStore` symlink `EPERM`). `src/surgeon.js` keeps `CommandSubagentRunner` + `LocalSandbox`. `OMEGA_WORKFLOW_TOOL_JOURNAL_ABSENT` warning is resolved. |
-| New 6h+ Omega overnight proof | **Incomplete.** Product fixes are shipped and verified (`124/124` tests, `demo:resume`, `demo:kill`, offline Scout rescan), but a **new** ≥ 6-hour live unattended shift using the upgraded Omega crew + configured `targetSonar` + ≥ 1 gated draft PR has **not** been run (`Team-Chappal_mermaid` currently returns `projectStatus.status: "NONE"` on SonarCloud). |
+| New 6h+ Omega overnight proof | **In progress (started 2026-12-23T20:21:31Z, planned end 2026-12-24T02:51:31Z).** Fresh live shift `gs-20261223-202131` uses the upgraded Omega crew (`keepAliveUntilCap: true`), configured `targetSonar` (`Team-Chappal_graveshift-target`), and has opened real unmerged draft PRs [#2](https://github.com/Team-Chappal/graveshift-target/pull/2) and [#3](https://github.com/Team-Chappal/graveshift-target/pull/3) (target Sonar PR gate `OK`); PR [#1](https://github.com/Team-Chappal/graveshift-target/pull/1) came from the 13m40s live smoke shift. Product tests `127/127` pass and product `main` (`0ee3e73`) Sonar is `OK` with `0` issues. The 6.5h completion/keepalive duration and final counters are **not claimed** until the ledger ends and the final report is generated. |
+| Target Sonar project gate on target `main` | `Team-Chappal_graveshift-target` has a seed analysis (`6f7b02f`) with `0` issues and `ncloc 79`, but its `main` branch quality gate returns `NONE`; only PR analyses return `OK` (PR #1, #2, #3). Product `main` is the project with the configured Passed quality gate. |
+| Multi-target secrets scan bug (observed, fixed) | Smoke shift `gs-20261223-191852` parked `gs-c-0004` as `needs_secret_baseline` because `tirion secrets scan` accepts only one `[PATH]`. Fixed in product PR #3 (`src/tirion.js` scans each changed file and merges); `test/tirion.test.js` covers it. Verified in fresh shift `gs-20261223-202131`: `gs-c-0004` passed the per-file secrets scan (`files: 2`) before the next bug. |
+| Spaced Windows check path bug (observed, fixed) | In fresh shift `gs-20261223-202131`, Gate parked `gs-c-0004` (`tirion_failed`) after a correct Tirion fix because the persisted check command `C:\Program Files\nodejs\node.exe --test test/discount.test.js` was split on whitespace into `C:\Program` (exit 127). Fixed in product PR #5 (`0ee3e73`): Autopsy persists exact `check.argv`; Gate's `splitCmdString` prefers it. `test/guard.test.js` and `test/autopsy.test.js` cover it. |
+| PR body receipt hash vs final receipt | In smoke PR #1 and the current live runs, `buildPrBody` embeds the receipt SHA computed before the post-PR Sonar gate/receipt finalization, so the PR body hash can differ from the final receipt's `receiptSha256`/file hash (`state/receipts/`). The ledger and final receipt file are authoritative (`verifyReceipt`); PR #3 (the product PR, not target PR #3) only changed the Sonar line to say pending verification, not this timing. |
 | New local live fixture (`gs-livefix-20261223171658`) | Uses 6 **disclosed planted silencers** in a local git repo with no remote (`0` GitHub PRs; 1 valid SHA-256 receipt sealed, stopped at `git push`). |
 | Real hard-kill proof (`demo:kill`) | Uses `demo-target/` (offline $0 fixture) killed via `taskkill /T /F` while `demo-a-0001` was `STRIPPED` (`runs/demo-kill-2026-12-23T17-15-43.jsonl`, 52 events, 6/6 assertions pass). |
 | Overnight `target.repo` label | Historical `reports/overnight/report-data.json` (intentionally unmodified) shows `Team-Chappal_graveshift` from old default `sonar.projectKey`; fixed in `src/orchestrator.js` + `src/reporter.js` for all new shifts. |
