@@ -595,10 +595,36 @@ function collectLocalHelpers(codeLines) {
     helpers.get(name).push(body);
   };
 
-  // Linear-time declaration match: capture the name only, then scan to `(` by hand
-  // (no backtracking-prone generic-argument group in the pattern itself).
-  const fnDeclRegex = /(?:^|[^\w$.])(?:async[ \t]+)?function[ \t]*\*?[ \t]*([A-Za-z_$][A-Za-z0-9_$]*)/;
+  // Linear-time declaration match: scan for `function` by hand and capture the name only,
+  // then scan to `(` with findFnParenCol (no regex backtracking, no generic-argument group).
   const isSpaceChar = (ch) => ch === ' ' || ch === '\t' || ch === '\r' || ch === '\f' || ch === '\v';
+  const isIdentStart = (ch) => ch === '$' || ch === '_'
+    || (ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z');
+  const isIdentPart = (ch) => isIdentStart(ch) || (ch >= '0' && ch <= '9');
+  const findFnDecl = (line) => {
+    let pos = line.indexOf('function');
+    while (pos !== -1) {
+      const before = pos > 0 ? line[pos - 1] : '';
+      const after = line[pos + 8] ?? '';
+      const leftOk = pos === 0 || (!isIdentPart(before) && before !== '.');
+      if (leftOk && !isIdentPart(after)) {
+        let c = pos + 8;
+        while (c < line.length && isSpaceChar(line[c])) c++;
+        if (line[c] === '*') {
+          c++;
+          while (c < line.length && isSpaceChar(line[c])) c++;
+        }
+        const nameStart = c;
+        if (isIdentStart(line[nameStart])) {
+          c++;
+          while (c < line.length && isIdentPart(line[c])) c++;
+          return { index: pos, name: line.slice(nameStart, c), endCol: c };
+        }
+      }
+      pos = line.indexOf('function', pos + 8);
+    }
+    return null;
+  };
   const findFnParenCol = (line, startCol) => {
     let c = startCol;
     while (c < line.length && isSpaceChar(line[c])) c++;
@@ -623,10 +649,10 @@ function collectLocalHelpers(codeLines) {
 
   for (let r = 0; r < codeLines.length; r++) {
     const line = codeLines[r];
-    const fnMatch = fnDeclRegex.exec(line);
+    const fnMatch = findFnDecl(line);
     if (fnMatch) {
-      const name = fnMatch[1];
-      const parenCol = findFnParenCol(line, fnMatch.index + fnMatch[0].length);
+      const name = fnMatch.name;
+      const parenCol = findFnParenCol(line, fnMatch.endCol);
       if (parenCol !== -1) {
         const closeParen = findMatchingChar(codeLines, r, parenCol, '(', ')', 40);
         if (closeParen) {
