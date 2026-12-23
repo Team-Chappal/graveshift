@@ -154,8 +154,8 @@ export function createOmegaCrew({
   async function rememberFinishedItem(itemId, status) {
     if (!memHandle || !itemId) return;
     await memHandle.remember({
-      content: `finished:${itemId}:${status}`,
-      tags: ['finished', `item:${itemId}`, `status:${status}`],
+      content: `finished:${shiftId}:${itemId}:${status}`,
+      tags: ['finished', `shift:${shiftId}`, `item:${itemId}`, `status:${status}`],
       importance: 0.9
     });
   }
@@ -182,8 +182,8 @@ export function createOmegaCrew({
   async function rememberCompletedStage(stageKey, status = 'ok') {
     if (!memHandle || !stageKey) return;
     await memHandle.remember({
-      content: `stage:${stageKey}:${status}`,
-      tags: ['completed_stage', `stage:${stageKey}`],
+      content: `stage:${shiftId}:${stageKey}:${status}`,
+      tags: ['completed_stage', `shift:${shiftId}`, `stage:${stageKey}`],
       importance: 0.9
     });
   }
@@ -192,9 +192,16 @@ export function createOmegaCrew({
     if (!memHandle) return new Set();
     const recs = await memHandle.listByTag('completed_stage');
     const out = new Set();
+    const prefix = `stage:${shiftId}:`;
     for (const r of recs) {
-      const m = String(r.content || '').match(/^stage:(.+):[^:]+$/);
-      if (m) out.add(m[1]);
+      const content = String(r.content || '');
+      if (content.startsWith(prefix)) {
+        const rest = content.slice(prefix.length);
+        const lastIdx = rest.lastIndexOf(':');
+        if (lastIdx > 0) {
+          out.add(rest.slice(0, lastIdx));
+        }
+      }
     }
     return out;
   }
@@ -208,9 +215,16 @@ export function createOmegaCrew({
     if (!memHandle) return new Set();
     const recs = await memHandle.listByTag('finished');
     const out = new Set();
+    const prefix = `finished:${shiftId}:`;
     for (const r of recs) {
-      const m = String(r.content || '').match(/^finished:([^:]+):/);
-      if (m) out.add(m[1]);
+      const content = String(r.content || '');
+      if (content.startsWith(prefix)) {
+        const rest = content.slice(prefix.length);
+        const lastIdx = rest.lastIndexOf(':');
+        if (lastIdx > 0) {
+          out.add(rest.slice(0, lastIdx));
+        }
+      }
     }
     return out;
   }
