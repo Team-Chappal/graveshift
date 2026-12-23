@@ -179,13 +179,14 @@ export function renderReportHtml(data) {
   const receiptPct = totalReceipts > 0 ? Math.round((d.security.receiptsValid / totalReceipts) * 100) : 100;
 
   return `<!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${e(d.title)}</title>
 <style>
   :root {
+    color-scheme: light;
     --bg: #efece4;
     --sidebar: #e6e2d7;
     --surface: #faf8f3;
@@ -214,6 +215,7 @@ export function renderReportHtml(data) {
     --r: 2px;
   }
   [data-theme="dark"] {
+    color-scheme: dark;
     --bg: #11100d;
     --sidebar: #161511;
     --surface: #1b1a16;
@@ -817,7 +819,7 @@ export function renderReportHtml(data) {
   try {
     const saved = localStorage.getItem(themeKey);
     if (saved === 'dark' || saved === 'light') root.setAttribute('data-theme', saved);
-    else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) root.setAttribute('data-theme', 'dark');
+    else root.setAttribute('data-theme', 'light');
   } catch (err) { console.debug('theme read skipped', err); }
 
   document.getElementById('theme-btn').addEventListener('click', () => {
