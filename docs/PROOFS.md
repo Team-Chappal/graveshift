@@ -238,7 +238,36 @@ Per the Night Shift FAQ, every coding tool used to build Grave Shift is disclose
 
 ---
 
-## 8. Explicit Non-Claims & Known Limitations
+## 8. Visual Evidence Gallery (All Screenshots & Diagrams)
+
+Every committed visual artifact lives in [`assets/`](assets/) and is linked below:
+
+| Artifact | What It Proves |
+|---|---|
+| [`assets/demo.jpg`](assets/demo.jpg) | Unlisted **2:54** YouTube demo video ([youtu.be/45uYs1mSb_Y](https://youtu.be/45uYs1mSb_Y)) — Tirion sessions passing `scout.js` tests |
+| [`assets/architecture.png`](assets/architecture.png) | Native Excalidraw as-built architecture (editable source: [`assets/grave-shift-architecture.excalidraw`](assets/grave-shift-architecture.excalidraw)) |
+| [`assets/tui.jpg`](assets/tui.jpg) | Live overnight TUI (`GRAVE SHIFT LIVE`, `tirion --fail-on-ask`, free-lane failover, elapsed time) |
+| [`assets/report.jpg`](assets/report.jpg) | Self-contained offline light-theme Morning Report ([live GitHub Pages](https://team-chappal.github.io/graveshift/reports/overnight/morning-report.html)) |
+| [`assets/discord.jpg`](assets/discord.jpg) | Real Discord `#morning-report` webhook digest (`6h 34m 21s`, `1,191` queued, `48` autopsied, `25` parked, `0` draft PRs) |
+| [`assets/sonar.jpg`](assets/sonar.jpg) | SonarQube Cloud quality gate **Passed** on `main` (`0` issues, `0.4%` dup, security `A`) |
+
+![Demo video thumbnail](assets/demo.jpg)
+
+![Live overnight TUI](assets/tui.jpg)
+
+![Light-theme Morning Report](assets/report.jpg)
+
+![Discord morning digest in #morning-report](assets/discord.jpg)
+
+![SonarQube Cloud quality gate Passed](assets/sonar.jpg)
+
+![Native Excalidraw architecture diagram](assets/architecture.png)
+
+**Public social proof:** X post — https://x.com/rishabhx29/status/2135714961079107666
+
+---
+
+## 9. Explicit Non-Claims & Known Limitations
 
 | Topic | Honest Reality |
 |---|---|
