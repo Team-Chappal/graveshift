@@ -365,3 +365,78 @@ test('scout throws on missing or invalid targetDir', async () => {
     await scout({ targetDir: '' });
   }, /targetDir/i);
 });
+
+test('scanSource follows local helpers, destructured Playwright fixtures, multiline bodies, and snapshot helpers', () => {
+  const fontsStyleSpec = `
+import { expect, test, type Page } from '@playwright/test';
+
+async function assertFontsLoaded(page: Page): Promise<void> {
+  const loaded = await page.evaluate(() => [...document.fonts].length);
+  expect(loaded).toBeGreaterThan(0);
+}
+
+async function assertLabelDrawsIn(page: Page, family: string): Promise<void> {
+  await page.goto('/e2e.html');
+  expect(family).toBeTruthy();
+}
+
+test('Arimo and Recursive Variable are loaded before any fixture is photographed on e2e.html', async ({
+  page,
+}) => {
+  await page.goto('/e2e.html');
+  await page.waitForFunction(() => window.rendered === true);
+  await assertFontsLoaded(page);
+});
+
+test('a rendered label draws in Arimo', async ({ page }) => {
+  await assertLabelDrawsIn(page, 'Arimo');
+});
+
+test('multiline Playwright body with options object and assertion', { tag: '@smoke' }, async ({
+  page,
+}) => {
+  await page.locator('.node').click();
+  await expect(page.locator('.created-by-click')).toHaveText('Clicked');
+});
+
+test('visual snapshot test via imported helper', async ({ page }, testInfo) => {
+  await imgSnapshotTest(page, testInfo, 'flowchart LR\\n  A --> B', {});
+});
+
+test('genuinely hollow Playwright test with destructured fixture', async ({
+  page,
+}) => {
+  await page.goto('/empty.html');
+});
+`;
+
+  const fontsFindings = scanSource(fontsStyleSpec, { file: 'e2e/browser/fonts.spec.ts' });
+  const hollow = fontsFindings.filter((f) => f.kind === 'HOLLOW_TEST');
+  assert.equal(hollow.length, 1);
+  assert.match(hollow[0].raw, /genuinely hollow Playwright test/);
+
+  // Expression-bodied arrow calling local helper with transitive expect()
+  const invariantsStyleSpec = `
+import { describe, expect, it } from 'vitest';
+
+const checkViolations = (value: number) => {
+  expect(value).toBeGreaterThan(0);
+};
+
+const breaks = (mutate: () => number) => {
+  checkViolations(mutate());
+};
+
+describe('invariants', () => {
+  it('catches breach via local helper', () => breaks(() => 1));
+  it('genuinely hollow smoke call', () => {
+    const x = 1 + 1;
+    void x;
+  });
+});
+`;
+  const invFindings = scanSource(invariantsStyleSpec, { file: 'packages/foo/invariants.spec.ts' });
+  const invHollow = invFindings.filter((f) => f.kind === 'HOLLOW_TEST');
+  assert.equal(invHollow.length, 1);
+  assert.match(invHollow[0].raw, /genuinely hollow smoke call/);
+});

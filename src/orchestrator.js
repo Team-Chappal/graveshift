@@ -9,7 +9,7 @@ import { worktreeList as defaultWorktreeList, secretsScan as defaultSecretsScan,
 import { createSonarClient } from './sonar.js';
 import { buildReports as defaultBuildReports } from './reporter.js';
 import { agentSay, toolCall } from './chat-log.js';
-import { createOmegaCrew, OMEGA_DURABLE_FILE, OMEGA_MEMORY_FILE } from './omega-crew.js';
+import { createOmegaCrew, OMEGA_DURABLE_FILE, OMEGA_MEMORY_FILE, OMEGA_TOOL_JOURNAL_SUFFIX } from './omega-crew.js';
 
 export class OrchestratorError extends Error {
   constructor(message) {
@@ -260,6 +260,7 @@ export class ShiftOrchestrator {
       workflowId: this.omegaCrew.workflow?.id || 'graveshift-item-pipeline',
       memoryFile: OMEGA_MEMORY_FILE,
       durableFile: OMEGA_DURABLE_FILE,
+      toolJournalFile: `${OMEGA_DURABLE_FILE}${OMEGA_TOOL_JOURNAL_SUFFIX}`,
       finishedCount: this.omegaFinishedIds.size,
       envFailureCount: this.omegaEnvFailures.length
     };
@@ -465,8 +466,13 @@ export class ShiftOrchestrator {
     let keptJustified = 0;
     let parkedProtected = 0;
 
+    const rawQueued = (res.items || []).filter((i) => !(i.kind === 'HOLLOW_TEST' && (i.hasAssertions === true || i.hasAssertions === null)));
+    const maxQueueItems = Number.isInteger(this.config.limits?.maxQueueItems) ? this.config.limits.maxQueueItems : null;
+    const cappedQueued = maxQueueItems !== null ? rawQueued.slice(0, maxQueueItems) : rawQueued;
+    const droppedByCap = rawQueued.length - cappedQueued.length;
+
     const allDiscovered = [
-      ...(res.items || []).map((i) => ({ ...i, _justified: false })),
+      ...cappedQueued.map((i) => ({ ...i, _justified: false })),
       ...(res.keptJustified || []).map((i) => ({ ...i, _justified: true }))
     ];
 
@@ -513,11 +519,11 @@ export class ShiftOrchestrator {
     }
 
     if (added > 0 && this.omegaCrew) {
-      await this.omegaCrew.recordHandoff('Scout', 'Autopsy', null, `${added - keptJustified - parkedProtected} item(s) queued`);
-      await this.omegaCrew.checkpoint('scout.complete', { added, keptJustified, parkedProtected });
+      await this.omegaCrew.recordHandoff('Scout', 'Autopsy', null, `${added - keptJustified - parkedProtected} item(s) queued${droppedByCap > 0 ? ` (${droppedByCap} capped)` : ''}`);
+      await this.omegaCrew.checkpoint('scout.complete', { added, keptJustified, parkedProtected, droppedByCap });
     }
 
-    return { ok: true, added, keptJustified, parkedProtected, scannedFiles: res.scannedFiles || 0 };
+    return { ok: true, added, keptJustified, parkedProtected, droppedByCap, scannedFiles: res.scannedFiles || 0 };
   }
 
   _nextActiveItem() {
@@ -562,10 +568,11 @@ export class ShiftOrchestrator {
       const runWithOmegaStage = async ({ allowAutopsy = false, allowSurgeon = false, allowGate = false, onAutopsy, onSurgeon, onGate }) => {
         let capturedErr = null;
         let out = null;
-        const stageCrew = createOmegaCrew({
-          shiftId: this.shiftId,
-          stateDir: this.stateDir,
-          store: this.store,
+        await this.omegaCrew.runItemPipeline({
+          itemId: item.id,
+          allowAutopsy,
+          allowSurgeon,
+          allowGate,
           handlers: {
             autopsy: async (ctx) => {
               try {
@@ -599,8 +606,6 @@ export class ShiftOrchestrator {
             }
           }
         });
-        await stageCrew.open();
-        await stageCrew.runItemPipeline({ itemId: item.id, allowAutopsy, allowSurgeon, allowGate });
         if (capturedErr) throw capturedErr;
         return out;
       };
@@ -679,10 +684,13 @@ export class ShiftOrchestrator {
       }
 
       if (item.status === 'PROVEN_FAILING' || item.status === 'FIXING') {
-        let fixResForGate = null;
+        let fixResForGate = this.lastFixResults.get(item.id) || null;
         let finalOutcome = null;
+        const surgeonAlreadyCompleted = this.omegaCrew
+          ? await this.omegaCrew.hasCompletedStage(`surgeon:${item.id}`)
+          : false;
         await runWithOmegaStage({
-          allowSurgeon: true,
+          allowSurgeon: !surgeonAlreadyCompleted,
           allowGate: true,
           onSurgeon: async () => {
             await this.store.appendEvent('omega.surgeon', {
@@ -734,11 +742,14 @@ export class ShiftOrchestrator {
 
             fixResForGate = fixRes;
             this.lastFixResults.set(item.id, fixRes);
+            if (this.omegaCrew) {
+              await this.omegaCrew.rememberCompletedStage(`surgeon:${item.id}`, fixRes.status || 'FIXED_PENDING_GATE');
+            }
             await this.omegaCrew.recordHandoff('Surgeon', 'Gate', item.id, fixRes.sessionId || 'FIXED_PENDING_GATE');
             return fixRes;
           },
           onGate: async () => {
-            if (!fixResForGate) return { skipped: true };
+            if (!fixResForGate && !surgeonAlreadyCompleted) return { skipped: true };
             await this.store.acquireGitLock(owner);
             gitLocked = true;
             await this.store.appendEvent('omega.gate', {
@@ -830,24 +841,6 @@ export class ShiftOrchestrator {
       spentUsd: Number(this.store.state.budget?.spentUsd ?? 0),
       elapsedMs: Math.max(0, this.now() - startMs)
     };
-    // Restore persisted secrets baseline if resuming
-    const baselinePath = path.join(this.stateDir, 'secrets-baseline.json');
-    if (existed && fs.existsSync(baselinePath)) {
-      try {
-        const parsedBaseline = JSON.parse(fs.readFileSync(baselinePath, 'utf8'));
-        if (parsedBaseline && parsedBaseline.ok === true && Array.isArray(parsedBaseline.findings)) {
-          this.baseFindings = parsedBaseline.findings;
-          this.secretsBaselineOk = true;
-        } else {
-          this.baseFindings = null;
-          this.secretsBaselineOk = false;
-        }
-      } catch {
-        this.baseFindings = null;
-        this.secretsBaselineOk = false;
-      }
-    }
-
     this.lastHeartbeatMs = this.now();
     await this.store.appendEvent('shift.heartbeat', { data });
     return data;
@@ -909,6 +902,16 @@ export class ShiftOrchestrator {
         const drainRes = await this.drain('needs_secret_baseline', { buildReport });
         return { ok: false, ticks: 0, reason: 'needs_secret_baseline', error: discRes.error, report: drainRes.report };
       }
+    }
+
+    if (this.omegaCrew && typeof this.omegaCrew.kickoffCrew === 'function') {
+      const crewRes = await this.omegaCrew.kickoffCrew({ shiftId: this.shiftId });
+      this.store.state.omega = {
+        ...(this.store.state.omega || {}),
+        crewKickedOff: true,
+        crewTasks: crewRes.tasks.map((t) => t.id)
+      };
+      await this.store.save();
     }
 
     const startMs = this.store.state.startedAt ? Date.parse(this.store.state.startedAt) : this.now();

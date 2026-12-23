@@ -5,14 +5,17 @@ import {
   defineCrew,
   defineWorkflow,
   AgentWorkflowRunner,
-  FileDurableRunStore
+  FileDurableRunStore,
+  FileOmegaDurableTaskJournalStore
 } from '@future-agi/omega-core';
 import { InMemoryMemoryStore } from '@future-agi/omega-memory';
 import { atomicWriteJson, redact } from './state.js';
 
 export const OMEGA_MEMORY_FILE = 'omega-memory.json';
 export const OMEGA_DURABLE_FILE = 'omega-durable-runs.json';
+export const OMEGA_TOOL_JOURNAL_SUFFIX = '.tool-journal.json';
 export const OMEGA_WORKSPACE_ID = 'graveshift';
+export const OMEGA_ROUTER_MODEL = 'graveshift-router';
 
 export const CREW_AGENT_NAMES = Object.freeze([
   'Scout',
@@ -96,7 +99,9 @@ export function createOmegaCrew({
   const resolvedStateDir = path.resolve(stateDir);
   const memoryPath = path.join(resolvedStateDir, OMEGA_MEMORY_FILE);
   const durablePath = path.join(resolvedStateDir, OMEGA_DURABLE_FILE);
+  const toolJournalPath = `${durablePath}${OMEGA_TOOL_JOURNAL_SUFFIX}`;
   const durableStore = new FileDurableRunStore(durablePath);
+  const toolJournalStore = new FileOmegaDurableTaskJournalStore(toolJournalPath);
 
   let memHandle = null;
   let app = null;
@@ -104,8 +109,33 @@ export function createOmegaCrew({
   let workflowDef = null;
   let runner = null;
   let durableRunId = null;
+  let crewKickoffResult = null;
   let opened = false;
   let currentRunContext = null;
+
+  function createDeterministicRouterProvider() {
+    return {
+      id: OMEGA_ROUTER_MODEL,
+      supports: ['text'],
+      billing: 'free',
+      billingSource: 'caller',
+      async generate(req) {
+        const lastMsg = Array.isArray(req?.messages) ? req.messages[req.messages.length - 1] : null;
+        const promptText = String(lastMsg?.content || '');
+        const stageMatch = promptText.match(/stage=([a-z]+)/i);
+        const stage = stageMatch ? stageMatch[1].toLowerCase() : 'crew';
+        return {
+          content: JSON.stringify({
+            router: OMEGA_ROUTER_MODEL,
+            shiftId,
+            stage,
+            mode: 'deterministic-local'
+          }),
+          toolCalls: []
+        };
+      }
+    };
+  }
 
   async function recordHandoff(from, to, itemId = null, detail = null) {
     if (store && typeof store.appendEvent === 'function') {
@@ -147,6 +177,31 @@ export function createOmegaCrew({
       tags: ['env_failure', `env:${key}`],
       importance: 0.85
     });
+  }
+
+  async function rememberCompletedStage(stageKey, status = 'ok') {
+    if (!memHandle || !stageKey) return;
+    await memHandle.remember({
+      content: `stage:${stageKey}:${status}`,
+      tags: ['completed_stage', `stage:${stageKey}`],
+      importance: 0.9
+    });
+  }
+
+  async function getCompletedStages() {
+    if (!memHandle) return new Set();
+    const recs = await memHandle.listByTag('completed_stage');
+    const out = new Set();
+    for (const r of recs) {
+      const m = String(r.content || '').match(/^stage:(.+):[^:]+$/);
+      if (m) out.add(m[1]);
+    }
+    return out;
+  }
+
+  async function hasCompletedStage(stageKey) {
+    const stages = await getCompletedStages();
+    return stages.has(stageKey);
   }
 
   async function getFinishedItemIds() {
@@ -201,120 +256,7 @@ export function createOmegaCrew({
     await fs.promises.mkdir(resolvedStateDir, { recursive: true });
     memHandle = await createPersistedOmegaMemory(memoryPath);
 
-    app = createOmega({
-      name: 'graveshift',
-      memory: memHandle.memory
-    });
-
-    const autopsyTool = tool({
-      name: 'graveshift_autopsy',
-      description: 'Reopen a silencer in a worktree and classify PASSING, PROVEN_FAILING, or NEEDS_ENV.',
-      inputSchema: { type: 'object', properties: { itemId: { type: 'string' } } },
-      execute: async (input) => {
-        const ctx = currentRunContext;
-        if (!ctx || !ctx.allowAutopsy || typeof handlers.autopsy !== 'function') {
-          return { step: 'autopsy', skipped: true, itemId: input?.itemId || ctx?.itemId || null };
-        }
-        const res = await handlers.autopsy(ctx);
-        ctx.autopsyResult = res;
-        return { step: 'autopsy', skipped: false, ok: Boolean(res?.ok), status: res?.status || null };
-      }
-    });
-
-    const surgeonTool = tool({
-      name: 'graveshift_surgeon',
-      description: 'Invoke headless Tirion via Omega CommandSubagentRunner to fix a proven failure.',
-      inputSchema: { type: 'object', properties: { itemId: { type: 'string' } } },
-      execute: async (input) => {
-        const ctx = currentRunContext;
-        if (!ctx || !ctx.allowSurgeon || typeof handlers.surgeon !== 'function') {
-          return { step: 'surgeon', skipped: true, itemId: input?.itemId || ctx?.itemId || null };
-        }
-        const res = await handlers.surgeon(ctx);
-        ctx.surgeonResult = res;
-        return { step: 'surgeon', skipped: false, ok: Boolean(res?.ok), status: res?.status || null };
-      }
-    });
-
-    const gateTool = tool({
-      name: 'graveshift_gate',
-      description: 'Check secrets, protected paths, anti-cheat, checks, draft PR, and SonarQube Cloud gate.',
-      inputSchema: { type: 'object', properties: { itemId: { type: 'string' } } },
-      execute: async (input) => {
-        const ctx = currentRunContext;
-        if (!ctx || !ctx.allowGate || typeof handlers.gate !== 'function') {
-          return { step: 'gate', skipped: true, itemId: input?.itemId || ctx?.itemId || null };
-        }
-        const res = await handlers.gate(ctx);
-        ctx.gateResult = res;
-        return { step: 'gate', skipped: false, ok: Boolean(res?.ok), status: res?.status || null };
-      }
-    });
-
-    app.registerAgent(agent({
-      id: 'scout',
-      name: 'Scout',
-      instructions: 'Discover silencers and capture a fail-closed secrets baseline.',
-      tools: []
-    }));
-    app.registerAgent(agent({
-      id: 'autopsy',
-      name: 'Autopsy',
-      instructions: 'Strip a silencer in a worktree, repair deps, and distinguish env errors from real bugs.',
-      tools: [autopsyTool]
-    }));
-    app.registerAgent(agent({
-      id: 'surgeon',
-      name: 'Surgeon',
-      instructions: 'Fix proven failures using headless Tirion in a sandboxed free lane.',
-      tools: [surgeonTool]
-    }));
-    app.registerAgent(agent({
-      id: 'gate',
-      name: 'Gate',
-      instructions: 'Verify diff secrets, anti-cheat, checks, open draft PR, and wait on SonarQube Cloud.',
-      tools: [gateTool]
-    }));
-    app.registerAgent(agent({
-      id: 'reporter',
-      name: 'Reporter',
-      instructions: 'Generate honest morning report strictly from ledger and receipt files.',
-      tools: []
-    }));
-
-    crew = defineCrew({
-      app,
-      name: 'graveshift-crew',
-      tasks: [
-        { id: 'scout', agent: 'scout', description: 'Scan target and capture secrets baseline', expectedOutput: 'Queued silencer items and baseline' },
-        { id: 'autopsy', agent: 'autopsy', description: 'Prove whether silencer fails or needs env', expectedOutput: 'PROVEN_CLEAN, PROVEN_FAILING, or PARKED_NEEDS_USER', context: ['scout'] },
-        { id: 'surgeon', agent: 'surgeon', description: 'Fix proven failing item with Tirion', expectedOutput: 'FIXED_PENDING_GATE or DEAD_LETTER', context: ['autopsy'] },
-        { id: 'gate', agent: 'gate', description: 'Gate fix, open draft PR, verify SonarQube Cloud', expectedOutput: 'PR_OPENED or PARKED_NEEDS_USER', context: ['surgeon'] },
-        { id: 'reporter', agent: 'reporter', description: 'Build morning report from ledger', expectedOutput: 'MORNING_REPORT.md and morning-report.html', context: ['gate'] }
-      ]
-    });
-
-    workflowDef = defineWorkflow({
-      id: 'graveshift-item-pipeline',
-      name: 'Grave Shift Item Pipeline',
-      steps: [
-        { id: 'autopsy', kind: 'tool', config: { tool: 'graveshift_autopsy' } },
-        { id: 'surgeon', kind: 'tool', config: { tool: 'graveshift_surgeon' } },
-        { id: 'gate', kind: 'tool', config: { tool: 'graveshift_gate' } }
-      ]
-    });
-
-    runner = new AgentWorkflowRunner({
-      runtime: app.runtime,
-      durability: 'sync',
-      onCheckpoint: async (cp) => {
-        if (typeof onCheckpoint === 'function') {
-          await onCheckpoint(cp);
-        }
-      }
-    });
-
-    // Create or resume durable run record for this shift
+    // Create or resume durable run record for this shift first so journal binds to durableRunId
     const existingRuns = await durableStore.list();
     const match = existingRuns.find((r) => r.metadata?.shiftId === shiftId);
     if (match) {
@@ -330,15 +272,161 @@ export function createOmegaCrew({
       durableRunId = created.id;
     }
 
+    const journalOpts = { store: toolJournalStore, runId: durableRunId };
+
+    app = createOmega({
+      name: 'graveshift',
+      memory: memHandle.memory,
+      providers: [createDeterministicRouterProvider()],
+      journal: journalOpts
+    });
+
+    const resolveHandler = (ctx, name) => {
+      if (ctx?.handlers && typeof ctx.handlers[name] === 'function') {
+        return ctx.handlers[name];
+      }
+      return typeof handlers[name] === 'function' ? handlers[name] : null;
+    };
+
+    const autopsyTool = tool({
+      name: 'graveshift_autopsy',
+      description: 'Reopen a silencer in a worktree and classify PASSING, PROVEN_FAILING, or NEEDS_ENV.',
+      inputSchema: { type: 'object', properties: { itemId: { type: 'string' } } },
+      execute: async (input) => {
+        const ctx = currentRunContext;
+        const fn = resolveHandler(ctx, 'autopsy');
+        if (!ctx || !ctx.allowAutopsy || !fn) {
+          return { step: 'autopsy', skipped: true, itemId: input?.itemId || ctx?.itemId || null };
+        }
+        const res = await fn(ctx);
+        ctx.autopsyResult = res;
+        return { step: 'autopsy', skipped: false, ok: Boolean(res?.ok), status: res?.status || null };
+      }
+    });
+
+    const surgeonTool = tool({
+      name: 'graveshift_surgeon',
+      description: 'Invoke headless Tirion via Omega CommandSubagentRunner to fix a proven failure.',
+      inputSchema: { type: 'object', properties: { itemId: { type: 'string' } } },
+      execute: async (input) => {
+        const ctx = currentRunContext;
+        const fn = resolveHandler(ctx, 'surgeon');
+        if (!ctx || !ctx.allowSurgeon || !fn) {
+          return { step: 'surgeon', skipped: true, itemId: input?.itemId || ctx?.itemId || null };
+        }
+        const res = await fn(ctx);
+        ctx.surgeonResult = res;
+        return { step: 'surgeon', skipped: false, ok: Boolean(res?.ok), status: res?.status || null };
+      }
+    });
+
+    const gateTool = tool({
+      name: 'graveshift_gate',
+      description: 'Check secrets, protected paths, anti-cheat, checks, draft PR, and SonarQube Cloud gate.',
+      inputSchema: { type: 'object', properties: { itemId: { type: 'string' } } },
+      execute: async (input) => {
+        const ctx = currentRunContext;
+        const fn = resolveHandler(ctx, 'gate');
+        if (!ctx || !ctx.allowGate || !fn) {
+          return { step: 'gate', skipped: true, itemId: input?.itemId || ctx?.itemId || null };
+        }
+        const res = await fn(ctx);
+        ctx.gateResult = res;
+        return { step: 'gate', skipped: false, ok: Boolean(res?.ok), status: res?.status || null };
+      }
+    });
+
+    app.registerAgent(agent({
+      id: 'scout',
+      name: 'Scout',
+      model: OMEGA_ROUTER_MODEL,
+      instructions: 'Discover silencers and capture a fail-closed secrets baseline.',
+      tools: []
+    }));
+    app.registerAgent(agent({
+      id: 'autopsy',
+      name: 'Autopsy',
+      model: OMEGA_ROUTER_MODEL,
+      instructions: 'Strip a silencer in a worktree, repair deps, and distinguish env errors from real bugs.',
+      tools: [autopsyTool]
+    }));
+    app.registerAgent(agent({
+      id: 'surgeon',
+      name: 'Surgeon',
+      model: OMEGA_ROUTER_MODEL,
+      instructions: 'Fix proven failures using headless Tirion in a sandboxed free lane.',
+      tools: [surgeonTool]
+    }));
+    app.registerAgent(agent({
+      id: 'gate',
+      name: 'Gate',
+      model: OMEGA_ROUTER_MODEL,
+      instructions: 'Verify diff secrets, anti-cheat, checks, open draft PR, and wait on SonarQube Cloud.',
+      tools: [gateTool]
+    }));
+    app.registerAgent(agent({
+      id: 'reporter',
+      name: 'Reporter',
+      model: OMEGA_ROUTER_MODEL,
+      instructions: 'Generate honest morning report strictly from ledger and receipt files.',
+      tools: []
+    }));
+
+    crew = defineCrew({
+      app,
+      name: 'graveshift-crew',
+      tasks: [
+        { id: 'scout', agent: 'scout', description: 'stage=scout shift={shiftId}: scan target and capture secrets baseline', expectedOutput: 'Queued silencer items and baseline' },
+        { id: 'autopsy', agent: 'autopsy', description: 'stage=autopsy shift={shiftId}: prove whether silencer fails or needs env', expectedOutput: 'PROVEN_CLEAN, PROVEN_FAILING, or PARKED_NEEDS_USER', context: ['scout'] },
+        { id: 'surgeon', agent: 'surgeon', description: 'stage=surgeon shift={shiftId}: fix proven failing item with Tirion', expectedOutput: 'FIXED_PENDING_GATE or DEAD_LETTER', context: ['autopsy'] },
+        { id: 'gate', agent: 'gate', description: 'stage=gate shift={shiftId}: gate fix, open draft PR, verify SonarQube Cloud', expectedOutput: 'PR_OPENED or PARKED_NEEDS_USER', context: ['surgeon'] },
+        { id: 'reporter', agent: 'reporter', description: 'stage=reporter shift={shiftId}: build morning report from ledger', expectedOutput: 'MORNING_REPORT.md and morning-report.html', context: ['gate'] }
+      ]
+    });
+
+    workflowDef = defineWorkflow({
+      id: 'graveshift-item-pipeline',
+      name: 'Grave Shift Item Pipeline',
+      steps: [
+        { id: 'autopsy', kind: 'tool', config: { tool: 'graveshift_autopsy' } },
+        { id: 'surgeon', kind: 'tool', config: { tool: 'graveshift_surgeon' } },
+        { id: 'gate', kind: 'tool', config: { tool: 'graveshift_gate' } }
+      ]
+    });
+
+    runner = new AgentWorkflowRunner({
+      runtime: app.runtime,
+      journal: journalOpts,
+      durability: 'sync',
+      onCheckpoint: async (cp) => {
+        if (typeof onCheckpoint === 'function') {
+          await onCheckpoint(cp);
+        }
+      }
+    });
+
     opened = true;
     return api;
+  }
+
+  async function kickoffCrew(inputs = {}, runOptions = {}) {
+    if (!opened) await open();
+    crewKickoffResult = await crew.kickoff(
+      { shiftId, ...inputs },
+      { executionId: runOptions.executionId || shiftId, sessionId: shiftId, ...runOptions }
+    );
+    await checkpoint('crew.kickoff', {
+      tasks: crewKickoffResult.tasks.map((t) => ({ id: t.id, agentId: t.agentId, attempts: t.attempts }))
+    });
+    return crewKickoffResult;
   }
 
   async function runItemPipeline({
     itemId,
     allowAutopsy = false,
     allowSurgeon = false,
-    allowGate = false
+    allowGate = false,
+    handlers: callHandlers = null
   } = {}) {
     if (!opened) await open();
     const ctx = {
@@ -346,6 +434,7 @@ export function createOmegaCrew({
       allowAutopsy,
       allowSurgeon,
       allowGate,
+      handlers: callHandlers,
       autopsyResult: null,
       surgeonResult: null,
       gateResult: null
@@ -395,16 +484,22 @@ export function createOmegaCrew({
   async function getDurableState() {
     const run = durableRunId ? await durableStore.get(durableRunId) : null;
     const finishedItems = Array.from(await getFinishedItemIds());
+    const completedStages = Array.from(await getCompletedStages());
     const cooldowns = await getLaneCooldowns();
     const envFailures = await getKnownEnvFailures();
+    const journalRecords = await toolJournalStore.list();
     return {
       durableRunId,
       durablePath,
+      toolJournalPath,
+      journalCount: journalRecords.length,
       memoryPath,
       run,
       finishedItems,
+      completedStages,
       cooldowns,
       envFailures,
+      crewKickedOff: Boolean(crewKickoffResult),
       agents: [...CREW_AGENT_NAMES],
       workflowId: workflowDef?.workflow?.id || 'graveshift-item-pipeline'
     };
@@ -412,9 +507,13 @@ export function createOmegaCrew({
 
   const api = {
     open,
+    kickoffCrew,
     runItemPipeline,
     recordHandoff,
     rememberFinishedItem,
+    rememberCompletedStage,
+    getCompletedStages,
+    hasCompletedStage,
     rememberLaneCooldown,
     rememberEnvFailure,
     getFinishedItemIds,
@@ -425,9 +524,12 @@ export function createOmegaCrew({
     getDurableState,
     get app() { return app; },
     get crew() { return crew; },
+    get crewResult() { return crewKickoffResult; },
     get workflow() { return workflowDef?.workflow || null; },
     get runner() { return runner; },
     get durableStore() { return durableStore; },
+    get toolJournalStore() { return toolJournalStore; },
+    get toolJournalPath() { return toolJournalPath; },
     get memory() { return memHandle?.memory || null; },
     get durableRunId() { return durableRunId; }
   };

@@ -11,7 +11,7 @@
 - **Tirion building Grave Shift:** real Tirion sessions & passing tests (`runs/build/`).
 - **Live overnight TUI:** Omega crew, `tirion --prompt --format result-json --prompt-permission-mode fail-on-ask`, free-lane failover, 6h 34m 21s unattended run on the mermaid fork (`runs/gs-20261222-060508.jsonl`).
 - **Pull-the-plug crash recovery:** `npm run demo:resume` (offline, `$0`, `terminalUntouched`, `resumeEventSeen`, `allTerminalAfter`, `zeroRepeatedWork`).
-- **SonarQube Cloud:** `main` quality gate **Passed** (`0` issues, `0.4%` duplication, security `A`).
+- **SonarQube Cloud:** `main` quality gate **Passed** (`0` issues, `1.4%` duplication, `11,097` ncloc, security `A` — live API values as of 2026-12-23; earlier video capture showed `0.4%` before post-audit fixes).
 - **Honest Morning Report & Discord:** `48` autopsied, `25` parked (`needs_secret`), `23` dead letters, `96` timeouts, **`0` draft PRs** ([live HTML](https://team-chappal.github.io/graveshift/reports/overnight/morning-report.html)).
 
 ## Earlier Cut Reference

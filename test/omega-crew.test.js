@@ -70,13 +70,20 @@ test('createOmegaCrew wires createOmega, defineCrew, defineWorkflow, AgentWorkfl
 
     assert.equal(fs.existsSync(path.join(stateDir, OMEGA_MEMORY_FILE)), true);
     assert.equal(fs.existsSync(path.join(stateDir, OMEGA_DURABLE_FILE)), true);
+    assert.equal(fs.existsSync(crew.toolJournalPath), true);
 
-    // Reopen fresh instance (simulates restart/resume) and confirm memory + durable state survived
+    const kickoffRes = await crew.kickoffCrew({ shiftId: 'gs-om-1' });
+    assert.equal(kickoffRes.tasks.length, 5);
+    await crew.rememberCompletedStage('surgeon:gs-a-0001', 'FIXED_PENDING_GATE');
+
+    // Reopen fresh instance (simulates restart/resume) and confirm memory + durable state + tool journal survived
     const crew2 = createOmegaCrew({ shiftId: 'gs-om-1', stateDir });
     await crew2.open();
     const durable = await crew2.getDurableState();
     assert.equal(durable.durableRunId, crew.durableRunId);
     assert.ok(durable.finishedItems.includes('gs-a-0001'));
+    assert.ok(durable.completedStages.includes('surgeon:gs-a-0001'));
+    assert.ok(durable.journalCount >= 3);
     assert.equal(durable.cooldowns['groq-oss-120b'], 1900000000000);
     assert.ok(durable.envFailures.some((e) => e.includes('test_needs_env')));
     assert.ok((durable.run?.checkpoints || []).length >= 1);
@@ -132,6 +139,9 @@ test('ShiftOrchestrator runs fixture shift through Omega workflow, logs handoffs
 
     const res = await orch.run({ buildReport: false });
     assert.equal(res.ok, true);
+    assert.equal(orch.store.state.omega.crewKickedOff, true);
+    assert.deepEqual(orch.store.state.omega.crewTasks, ['scout', 'autopsy', 'surgeon', 'gate', 'reporter']);
+    assert.ok(fs.existsSync(path.join(stateDir, `${OMEGA_DURABLE_FILE}.tool-journal.json`)));
 
     const jsonl = fs.readFileSync(path.join(runsDir, 'gs-om-orch.jsonl'), 'utf8');
     assert.match(jsonl, /Scout→Autopsy/);

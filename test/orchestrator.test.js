@@ -240,3 +240,81 @@ test('ShiftOrchestrator retries secrets baseline with longer timeout and aborts 
     }
   }
 });
+
+test('ShiftOrchestrator heartbeat works cleanly, enforces maxQueueItems cap, and skips repeat Tirion on resume', async () => {
+  const targetDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gs-hb-target-'));
+  const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gs-hb-state-'));
+  const runsDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gs-hb-runs-'));
+  const reportsDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gs-hb-rep-'));
+  try {
+    const cfg = makeConfig(targetDir);
+    cfg.limits.maxQueueItems = 1;
+    let fixCalls = 0;
+    const orch = new ShiftOrchestrator({
+      config: cfg,
+      stateDir,
+      runsDir,
+      reportsDir,
+      shiftId: 'gs-hb-1',
+      fresh: true,
+      deps: {
+        secretsScan: async () => ({ ok: true, findings: [] }),
+        worktreeList: async () => ({ ok: true, worktrees: [] }),
+        runCommand: async () => ({ ok: true, exitCode: 0, stdout: 'abc123\n', stderr: '' }),
+        scout: async () => ({
+          ok: true,
+          scannedFiles: 3,
+          items: [
+            { lane: 'A', file: 'src/a.js', line: 1, kind: 'ESLINT_DISABLE', raw: '// eslint-disable', risk: 'HIGH' },
+            { lane: 'A', file: 'src/b.js', line: 1, kind: 'ESLINT_DISABLE', raw: '// eslint-disable', risk: 'MEDIUM' },
+            { lane: 'C', file: 'test/null.spec.ts', line: 1, kind: 'HOLLOW_TEST', raw: 'test()', risk: 'HIGH', hasAssertions: null }
+          ],
+          keptJustified: []
+        })
+      }
+    });
+    await orch.open();
+    const disc = await orch.discover();
+    assert.equal(disc.added, 1);
+    assert.equal(disc.droppedByCap, 1);
+    const hb = await orch.heartbeat();
+    assert.equal(hb.queued, 1);
+
+    // Move item to FIXING and mark surgeon completed in Omega memory -> resume must NOT call fixItem again
+    const itemId = orch.store.listItems()[0].id;
+    await orch.store.transition(itemId, 'STRIPPED');
+    await orch.store.transition(itemId, 'PROVEN_FAILING');
+    await orch.store.transition(itemId, 'FIXING');
+    await orch.omegaCrew.rememberCompletedStage(`surgeon:${itemId}`, 'FIXED_PENDING_GATE');
+
+    let gateCalled = false;
+    const orch2 = new ShiftOrchestrator({
+      config: cfg,
+      stateDir,
+      runsDir,
+      reportsDir,
+      shiftId: 'gs-hb-1',
+      fresh: false,
+      deps: {
+        secretsScan: async () => ({ ok: true, findings: [] }),
+        worktreeList: async () => ({ ok: true, worktrees: [] }),
+        runCommand: async () => ({ ok: true, exitCode: 0, stdout: 'abc123\n', stderr: '' }),
+        fixItem: async () => { fixCalls++; return { ok: true, status: 'FIXED_PENDING_GATE' }; },
+        gateItem: async ({ item, store }) => {
+          gateCalled = true;
+          await store.transition(item.id, 'GATED');
+          await store.transition(item.id, 'PR_OPENED');
+          return { ok: true, status: 'PR_OPENED' };
+        }
+      }
+    });
+    await orch2.open();
+    await orch2.tick();
+    assert.equal(fixCalls, 0);
+    assert.equal(gateCalled, true);
+  } finally {
+    for (const d of [targetDir, stateDir, runsDir, reportsDir]) {
+      fs.rmSync(d, { recursive: true, force: true });
+    }
+  }
+});

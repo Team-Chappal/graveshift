@@ -200,6 +200,7 @@ export function loadConfig({ cwd = process.cwd(), overrides = {} } = {}) {
       'maxConcurrentWriters',
       'maxAttemptsPerItem',
       'maxDraftPrs',
+      'maxQueueItems',
       'tirionTimeoutSec',
       'checkTimeoutSec',
       'maxShiftCostUsd'
@@ -266,6 +267,9 @@ export function loadConfig({ cwd = process.cwd(), overrides = {} } = {}) {
   }
   if (typeof limits.maxDraftPrs !== 'number' || !Number.isInteger(limits.maxDraftPrs) || limits.maxDraftPrs < 0) {
     throw new ConfigError('limits.maxDraftPrs must be integer >= 0');
+  }
+  if (limits.maxQueueItems !== undefined && (typeof limits.maxQueueItems !== 'number' || !Number.isInteger(limits.maxQueueItems) || limits.maxQueueItems < 1)) {
+    throw new ConfigError('limits.maxQueueItems must be integer >= 1');
   }
   if (typeof limits.tirionTimeoutSec !== 'number' || !Number.isInteger(limits.tirionTimeoutSec) || limits.tirionTimeoutSec < 30) {
     throw new ConfigError('limits.tirionTimeoutSec must be integer >= 30');

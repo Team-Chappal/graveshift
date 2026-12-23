@@ -19,7 +19,7 @@
 | Demo video ≤ 3 minutes | **PASS** | https://youtu.be/45uYs1mSb_Y (unlisted, **2:54**, *"Grave Shift : overnight agents that reopen fake-green silencers"*) |
 | Honest Morning Report (live HTML) | **PASS** | https://team-chappal.github.io/graveshift/reports/overnight/morning-report.html (HTTP `200`, `text/html; charset=utf-8`) |
 | Discord webhook digest integration | **PASS** | Posted to `#morning-report` on private Grave Shift server · screenshot [`assets/discord.jpg`](assets/discord.jpg) |
-| Automated test suite | **PASS** | `node --test test/` — **122 / 122 passing**, 0 failed, 0 skipped (18 test files) |
+| Automated test suite | **PASS** | `node --test test/` — **124 / 124 passing**, 0 failed, 0 skipped (18 test files) |
 | Secrets hygiene | **PASS** | `.env` untracked (`git ls-files .env` returns empty); webhook URL stored locally only |
 
 ---
@@ -136,13 +136,14 @@ Verified live via SonarQube Cloud public API on **2026-12-23**:
 | Metric | Live API Value | Gate Condition | Status |
 |---|---:|---|---|
 | Quality Gate (`alert_status`) | **`OK` (Passed)** | — | **PASS** |
-| Lines of code (`ncloc`) | `9,479` | — | Informational |
+| Lines of code (`ncloc`) | `11,097` | — | Informational |
 | Open issues | **`0`** | — | **PASS** |
 | Bugs | **`0`** | — | **PASS** |
 | Vulnerabilities | **`0`** | — | **PASS** |
 | Code smells | **`0`** | — | **PASS** |
 | Security hotspots | **`0`** | `new_security_hotspots_reviewed >= 100%` (`actual: 100.0`) | **PASS** |
-| Duplicated lines density | **`0.4%`** | `new_duplicated_lines_density <= 3%` (`actual: 0.0`) | **PASS** |
+| Duplicated lines density | **`1.4%`** | `new_duplicated_lines_density <= 3%` (`actual: 1.6`) | **PASS** |
+| Test coverage (local Node runner) | `86.10%` lines | Not ingested by SonarCloud Automatic Analysis | Informational |
 | Reliability rating | **`1.0` (A)** | `new_reliability_rating <= 1` (`actual: 1`) | **PASS** |
 | Security rating | **`1.0` (A)** | `new_security_rating <= 1` (`actual: 1`) | **PASS** |
 | Maintainability rating | **`1.0` (A)** | `new_maintainability_rating <= 1` (`actual: 1`) | **PASS** |
@@ -185,20 +186,39 @@ Source: [`../reports/demo/MORNING_REPORT.md`](../reports/demo/MORNING_REPORT.md)
 Executed on **2026-12-23** via `node --test test/` (Node.js `v26.13.1` on Windows; minimum engine `>= 22.18.0`):
 
 ```text
-tests 111
+tests 124
 suites 0
-pass 111
+pass 124
 fail 0
 cancelled 0
 skipped 0
 todo 0
-duration_ms 13948.9182
+duration_ms 40678.8202
 ```
 
-**Test files (17):**
-`00-smoke.test.js`, `autopsy.test.js`, `cli.test.js`, `config.test.js`, `demo.test.js`, `guard.test.js`, `mcp.test.js`, `orchestrator.test.js`, `reporter.test.js`, `scout.test.js`, `sonar.test.js`, `state.test.js`, `surgeon.test.js`, `tirion.test.js`, `tui.test.js`, `ui-cli.test.js`, `ui.test.js`.
+Local coverage via `node --test --experimental-test-coverage test/` (`2026-12-23`): **`86.10%`** lines / **`65.40%`** branches / **`84.47%`** functions across `all files`.
+
+**Test files (18):**
+`00-smoke.test.js`, `autopsy.test.js`, `cli.test.js`, `config.test.js`, `demo.test.js`, `guard.test.js`, `mcp.test.js`, `omega-crew.test.js`, `orchestrator.test.js`, `reporter.test.js`, `scout.test.js`, `sonar.test.js`, `state.test.js`, `surgeon.test.js`, `tirion.test.js`, `tui.test.js`, `ui-cli.test.js`, `ui.test.js`.
 
 **Fixtures (2):** `test/fixtures/fake-tirion.mjs`, `test/fixtures/fake-tirion-autopsy.mjs`.
+
+### 5.1 Post-Audit Offline Scout Re-Scan (Old Overnight Ledger Untouched)
+
+After upgrading `src/scout.js` to follow local assertion helpers, destructured Playwright fixtures, multiline bodies, and `*SnapshotTest` helpers (and skipping `hasAssertions === null`), re-scanning `C:\Rishabh\Hackathons\graveshift-target` offline produced:
+
+| Metric | Original 6h Ledger (`gs-20261222-060508`) | Offline Re-Scan (Post-Fix) |
+|---|---:|---:|
+| Scanned files | — | `5,717` |
+| Total findings | `1,191` | **`663`** |
+| Queued | `1,049` | **`521`** |
+| `KEPT_JUSTIFIED` | `142` | `142` |
+| `HOLLOW_TEST` flags | `668` | **`140`** (`e2e/browser/fonts.spec.ts`: **`0`**) |
+| By lane | — | `A: 192`, `A2: 0`, `B: 164`, `C: 307` |
+| By kind | — | `ESLINT_DISABLE: 192`, `NOSONAR: 0`, `TS_IGNORE: 8`, `TS_NOCHECK: 130`, `TS_EXPECT_ERROR: 19`, `AS_ANY: 7`, `TEST_SKIP: 154`, `TEST_ONLY: 13`, `HOLLOW_TEST: 140` |
+| By risk | — | `HIGH: 145`, `MEDIUM: 511`, `LOW: 7` |
+
+The remaining 140 `HOLLOW_TEST` findings are primarily `parser.parse(str);` specs (e.g., `packages/diagram-class/src/v12-specs/classDiagram.spec.ts`) without `expect(...)` calls. The original ledger `runs/gs-20261222-060508.jsonl` was **not** modified.
 
 ---
 
@@ -250,7 +270,7 @@ Every committed visual artifact lives in [`assets/`](assets/) and is linked belo
 | [`assets/tui.jpg`](assets/tui.jpg) | Live overnight TUI (`GRAVE SHIFT LIVE`, `tirion --fail-on-ask`, free-lane failover, elapsed time) |
 | [`assets/report.jpg`](assets/report.jpg) | Self-contained offline light-theme Morning Report ([live GitHub Pages](https://team-chappal.github.io/graveshift/reports/overnight/morning-report.html)) |
 | [`assets/discord.jpg`](assets/discord.jpg) | Real Discord `#morning-report` webhook digest (`6h 34m 21s`, `1,191` queued, `48` autopsied, `25` parked, `0` draft PRs) |
-| [`assets/sonar.jpg`](assets/sonar.jpg) | SonarQube Cloud quality gate **Passed** on `main` (`0` issues, `0.4%` dup, security `A`) |
+| [`assets/sonar.jpg`](assets/sonar.jpg) | SonarQube Cloud quality gate **Passed** on `main` (screenshot captured at `0.4%` dup; live API on 2026-12-23 is `0` issues, `1.4%` dup, `11,097` ncloc, security `A`) |
 
 ![Demo video thumbnail](assets/demo.jpg)
 
@@ -276,7 +296,8 @@ Every committed visual artifact lives in [`assets/`](assets/) and is linked belo
 | Overnight PR count | **0 draft PRs** were opened; see §2.5 for exact forensic breakdown. |
 | Sonar gate scope | `alert_status=OK` applies to `Team-Chappal_graveshift`, **not** the target mermaid fork (`NOT_AVAILABLE`). |
 | Windows isolation | Omega `LocalSandbox` on `win32` is **not** OS-level filesystem/network isolation. See [`SECURITY.md`](SECURITY.md). |
-| Omega packages imported | `src/omega-crew.js` imports `@future-agi/omega-sdk` (`createOmega`), `@future-agi/omega-core` (`defineCrew`, `defineWorkflow`, `AgentWorkflowRunner`, `FileDurableRunStore`), and `@future-agi/omega-memory` (`InMemoryMemoryStore` snapshot-persisted to avoid win32 `FileMemoryStore` symlink `EPERM`). `src/surgeon.js` keeps `CommandSubagentRunner` + `LocalSandbox`. |
+| Omega packages imported | `src/omega-crew.js` imports `@future-agi/omega-sdk` (`createOmega`, `tool`, `agent`), `@future-agi/omega-core` (`defineCrew`, `defineWorkflow`, `AgentWorkflowRunner`, `FileDurableRunStore`, `FileOmegaDurableTaskJournalStore`), and `@future-agi/omega-memory` (`InMemoryMemoryStore` snapshot-persisted to avoid win32 `FileMemoryStore` symlink `EPERM`). `src/surgeon.js` keeps `CommandSubagentRunner` + `LocalSandbox`. `OMEGA_WORKFLOW_TOOL_JOURNAL_ABSENT` warning is resolved. |
+| New 6h+ Omega overnight proof | **Incomplete.** Product fixes are shipped and verified (`124/124` tests, `demo:resume`, `demo:kill`, offline Scout rescan), but a **new** ≥ 6-hour live unattended shift using the upgraded Omega crew + configured `targetSonar` + ≥ 1 gated draft PR has **not** been run (`Team-Chappal_mermaid` currently returns `projectStatus.status: "NONE"` on SonarCloud). |
 | New local live fixture (`gs-livefix-20261223171658`) | Uses 6 **disclosed planted silencers** in a local git repo with no remote (`0` GitHub PRs; 1 valid SHA-256 receipt sealed, stopped at `git push`). |
 | Real hard-kill proof (`demo:kill`) | Uses `demo-target/` (offline $0 fixture) killed via `taskkill /T /F` while `demo-a-0001` was `STRIPPED` (`runs/demo-kill-2026-12-23T17-15-43.jsonl`, 52 events, 6/6 assertions pass). |
 | Overnight `target.repo` label | Historical `reports/overnight/report-data.json` (intentionally unmodified) shows `Team-Chappal_graveshift` from old default `sonar.projectKey`; fixed in `src/orchestrator.js` + `src/reporter.js` for all new shifts. |

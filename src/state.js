@@ -40,6 +40,26 @@ export const TRANSITIONS = Object.freeze({
 });
 
 let counter = 0;
+const WIN_RENAME_RETRY_CODES = new Set(['EPERM', 'EBUSY', 'EACCES']);
+const RENAME_BACKOFF_MS = Object.freeze([10, 20, 40, 80, 120, 160, 200, 240]);
+
+async function renameWithWindowsRetry(tmpFile, filePath) {
+  let lastErr = null;
+  for (let attempt = 0; attempt <= RENAME_BACKOFF_MS.length; attempt++) {
+    try {
+      await fsPromises.rename(tmpFile, filePath);
+      return;
+    } catch (err) {
+      lastErr = err;
+      const retryable = err && WIN_RENAME_RETRY_CODES.has(err.code);
+      if (!retryable || attempt === RENAME_BACKOFF_MS.length) {
+        throw err;
+      }
+      await new Promise((resolve) => setTimeout(resolve, RENAME_BACKOFF_MS[attempt]));
+    }
+  }
+  throw lastErr;
+}
 
 export async function atomicWriteJson(filePath, value) {
   const dir = path.dirname(filePath);
@@ -59,7 +79,7 @@ export async function atomicWriteJson(filePath, value) {
     await fileHandle.close();
     fileHandle = null;
 
-    await fsPromises.rename(tmpFile, filePath);
+    await renameWithWindowsRetry(tmpFile, filePath);
 
     try {
       dirHandle = await fsPromises.open(dir, 'r');
