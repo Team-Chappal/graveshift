@@ -8,9 +8,25 @@ import { createSonarClient } from './sonar.js';
 import { FREE_LANE_ALLOWLIST } from './config.js';
 import { redact } from './state.js';
 
-function checkCommand(cmd, args = ['--version']) {
+function resolveGitBinary() {
+  const candidates = process.platform === 'win32'
+    ? [
+        path.join(process.env.ProgramFiles || 'C:\\Program Files', 'Git', 'cmd', 'git.exe'),
+        path.join(process.env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)', 'Git', 'cmd', 'git.exe')
+      ]
+    : ['/usr/bin/git', '/usr/local/bin/git', '/opt/homebrew/bin/git'];
+  for (const candidate of candidates) {
+    if (fs.existsSync(candidate)) {
+      return candidate;
+    }
+  }
+  return 'git';
+}
+
+function checkCommand(cmd, args = ['--version'], cwd = undefined) {
   try {
     const out = execFileSync(cmd, args, {
+      ...(cwd ? { cwd } : {}),
       encoding: 'utf8',
       stdio: ['ignore', 'pipe', 'pipe'],
       windowsHide: true,
@@ -37,7 +53,8 @@ export function runDoctor({ cwd = process.cwd(), targetDir = null, env = process
   });
 
   // 2. Git
-  const gitRes = checkCommand('git', ['--version']);
+  const gitBin = resolveGitBinary();
+  const gitRes = checkCommand(gitBin, ['--version']);
   checks.push({
     name: 'git',
     required: true,
@@ -48,7 +65,7 @@ export function runDoctor({ cwd = process.cwd(), targetDir = null, env = process
 
   // 3. Git longpaths (Windows recommendation)
   if (process.platform === 'win32' && gitRes.ok) {
-    const lpRes = checkCommand('git', ['config', '--get', 'core.longpaths']);
+    const lpRes = checkCommand(gitBin, ['config', '--get', 'core.longpaths']);
     const lpOk = lpRes.ok && lpRes.output.toLowerCase() === 'true';
     checks.push({
       name: 'git.longpaths',
@@ -177,27 +194,14 @@ export async function runDoctorLive({
   // 1. Target git health
   let gitOk = false;
   let gitDetail = 'not a git repository';
-  try {
-    const inside = execFileSync('git', ['rev-parse', '--is-inside-work-tree'], {
-      cwd: resolvedTarget,
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'pipe'],
-      windowsHide: true,
-      timeout: 5000
-    }).trim();
-    if (inside === 'true') {
-      const sha = execFileSync('git', ['rev-parse', '--short', 'HEAD'], {
-        cwd: resolvedTarget,
-        encoding: 'utf8',
-        stdio: ['ignore', 'pipe', 'pipe'],
-        windowsHide: true,
-        timeout: 5000
-      }).trim();
-      gitOk = Boolean(sha);
-      gitDetail = gitOk ? `ok (HEAD ${sha})` : 'no commits';
-    }
-  } catch (err) {
-    gitDetail = redact(err?.message ? String(err.message).split(/\r?\n/)[0] : 'git check failed');
+  const gitBin = resolveGitBinary();
+  const insideRes = checkCommand(gitBin, ['rev-parse', '--is-inside-work-tree'], resolvedTarget);
+  if (insideRes.ok && insideRes.output === 'true') {
+    const shaRes = checkCommand(gitBin, ['rev-parse', '--short', 'HEAD'], resolvedTarget);
+    gitOk = shaRes.ok && Boolean(shaRes.output);
+    gitDetail = gitOk ? `ok (HEAD ${shaRes.output})` : 'no commits';
+  } else if (!insideRes.ok) {
+    gitDetail = redact(insideRes.output || 'git check failed');
   }
   checks.push({
     name: 'target.git',
