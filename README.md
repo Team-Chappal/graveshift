@@ -48,7 +48,7 @@ Grave Shift clocks in on a target folder and works the queue until the hour cap 
 | **Gate** | Secrets, anti-cheat diff, tests, Sonar. Draft PRs only. Never auto-merges. |
 | **Reporter** | Morning HTML and Markdown from the JSONL. Discord digest if a webhook is set. |
 
-![Grave Shift crew: Scout, Autopsy, Surgeon, Gate, Reporter, morning report, Discord](docs/assets/architecture.png)
+![Grave Shift architecture: TUI, Target Repo, Omega Runtime (Scout, Autopsy, Surgeon + free-lane failover, Gate + Sentinel, Reporter), SonarQube Cloud, Morning Report, Discord, crash recovery, ledger, and Windows security model](docs/assets/architecture.png)
 
 ## Overnight run
 
