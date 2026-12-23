@@ -112,7 +112,7 @@ graveshift/
 ├── LICENSE                       ← MIT
 ├── README.md                     ← setup, architecture, Windows limits, AI disclosure
 ├── SUBMISSION_CHECKLIST.md
-├── RESOURCES.md
+├── GUIDE.md
 ├── package.json                  ← ESM, scripts: start/resume/status/report/test/demo:resume
 ├── .env.example                  ← variable names only
 ├── sonar-project.properties      ← never excludes src/

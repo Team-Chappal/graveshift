@@ -1,10 +1,10 @@
 # Grave Shift — Offline Pull-the-Plug Demo Report
 
-- **Shift ID:** `demo-2026-12-22T17-57-24`
+- **Shift ID:** `demo-2026-12-22T18-07-18`
 - **Mode:** `demo`
 - **Phase:** `ENDED`
-- **Started:** 2026-12-22T17:57:27.129Z · **Ended:** 2026-12-22T17:57:31.583Z
-- **Duration:** 4s
+- **Started:** 2026-12-22T18:07:23.947Z · **Ended:** 2026-12-22T18:07:29.680Z
+- **Duration:** 5s
 - **Target:** Team-Chappal_graveshift (SHA: `n/a`)
 - **Sonar Quality Gate:** `NOT_AVAILABLE`
 - **Crash / Resume:** YES (1 resume event(s))
@@ -32,7 +32,7 @@
 
 | Item | Lane | File | Silencer | Diff | Receipt | PR | Model |
 |---|---|---|---|---|---|---|---|
-| `demo-a-0002` | A | `src/failing.js:1` | `ESLINT_DISABLE` | 1 file changed, 1 insertion(+), 1 deletion(-) | `4aab3d6f9b08` (verified) | PR_OPENED | `fixture-patch` |
+| `demo-a-0002` | A | `src/failing.js:1` | `ESLINT_DISABLE` | 1 file changed, 1 insertion(+), 1 deletion(-) | `a00abd24da10` (verified) | PR_OPENED | `fixture-patch` |
 
 ## What Went Wrong & Not Done
 
@@ -54,27 +54,27 @@
 
 ## Timeline & Raw Evidence
 
-- **Event log:** `runs/demo-2026-12-22T17-57-24.jsonl` (45 events)
+- **Event log:** `runs/demo-2026-12-22T18-07-18.jsonl` (45 events)
 
 ```text
-2026-12-22T17:57:31.345Z [agent.say] demo-a-0002
-2026-12-22T17:57:31.349Z [tool.call] demo-a-0002
-2026-12-22T17:57:31.353Z [tirion.launch] demo-a-0002
-2026-12-22T17:57:31.356Z [tirion.call] demo-a-0002
-2026-12-22T17:57:31.363Z [omega.gate] demo-a-0002
-2026-12-22T17:57:31.365Z [agent.say] demo-a-0002
-2026-12-22T17:57:31.366Z [tool.call] demo-a-0002
-2026-12-22T17:57:31.446Z [tool.call] demo-a-0002
-2026-12-22T17:57:31.462Z [item.transition] demo-a-0002 FIXING -> GATED
-2026-12-22T17:57:31.467Z [item.transition] demo-a-0002 GATED -> PR_OPENED — demo.pr_skipped
-2026-12-22T17:57:31.471Z [tool.call] demo-a-0002
-2026-12-22T17:57:31.496Z [omega.autopsy] demo-a2-0003
-2026-12-22T17:57:31.504Z [item.transition] demo-a2-0003 QUEUED -> PARKED_NEEDS_USER — demo.autopsy.sonar
-2026-12-22T17:57:31.536Z [omega.autopsy] demo-c-0004
-2026-12-22T17:57:31.539Z [agent.say] demo-c-0004
-2026-12-22T17:57:31.556Z [tool.call] demo-c-0004
-2026-12-22T17:57:31.564Z [item.transition] demo-c-0004 QUEUED -> STRIPPED — demo.autopsy.strip
-2026-12-22T17:57:31.572Z [item.transition] demo-c-0004 STRIPPED -> PROVEN_CLEAN — demo.autopsy.check
-2026-12-22T17:57:31.589Z [shift.drain] — queue_exhausted
-2026-12-22T17:57:31.591Z [shift.end] — queue_exhausted
+2026-12-22T18:07:29.418Z [agent.say] demo-a-0002
+2026-12-22T18:07:29.421Z [tool.call] demo-a-0002
+2026-12-22T18:07:29.423Z [tirion.launch] demo-a-0002
+2026-12-22T18:07:29.427Z [tirion.call] demo-a-0002
+2026-12-22T18:07:29.436Z [omega.gate] demo-a-0002
+2026-12-22T18:07:29.438Z [agent.say] demo-a-0002
+2026-12-22T18:07:29.441Z [tool.call] demo-a-0002
+2026-12-22T18:07:29.532Z [tool.call] demo-a-0002
+2026-12-22T18:07:29.550Z [item.transition] demo-a-0002 FIXING -> GATED
+2026-12-22T18:07:29.556Z [item.transition] demo-a-0002 GATED -> PR_OPENED — demo.pr_skipped
+2026-12-22T18:07:29.560Z [tool.call] demo-a-0002
+2026-12-22T18:07:29.587Z [omega.autopsy] demo-a2-0003
+2026-12-22T18:07:29.594Z [item.transition] demo-a2-0003 QUEUED -> PARKED_NEEDS_USER — demo.autopsy.sonar
+2026-12-22T18:07:29.622Z [omega.autopsy] demo-c-0004
+2026-12-22T18:07:29.624Z [agent.say] demo-c-0004
+2026-12-22T18:07:29.647Z [tool.call] demo-c-0004
+2026-12-22T18:07:29.656Z [item.transition] demo-c-0004 QUEUED -> STRIPPED — demo.autopsy.strip
+2026-12-22T18:07:29.666Z [item.transition] demo-c-0004 STRIPPED -> PROVEN_CLEAN — demo.autopsy.check
+2026-12-22T18:07:29.683Z [shift.drain] — queue_exhausted
+2026-12-22T18:07:29.685Z [shift.end] — queue_exhausted
 ```

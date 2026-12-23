@@ -358,6 +358,67 @@ export function renderHtml(data) {
   return renderReportHtml(data);
 }
 
+export function buildDiscordPayload(data, { reportUrl = null } = {}) {
+  const d = data || {};
+  const k = d.kpis || {};
+  const fields = [
+    { name: 'Duration', value: String(d.durationLabel || 'n/a'), inline: true },
+    { name: 'Queued', value: String(k.totalItems ?? 0), inline: true },
+    { name: 'Kept Justified', value: String(k.keptJustified ?? 0), inline: true },
+    { name: 'Autopsied', value: String(k.autopsied ?? 0), inline: true },
+    { name: 'Needs Your Call', value: String(k.parked ?? 0), inline: true },
+    { name: 'Dead Letters', value: String(k.deadLetters ?? 0), inline: true },
+    { name: 'Draft PRs', value: String(k.prsOpened ?? 0), inline: true },
+    { name: 'Timeouts', value: String(d.issues?.timeouts ?? 0), inline: true },
+    { name: 'Spend', value: String(k.spentLabel || '$0.00'), inline: true }
+  ];
+  const embed = {
+    title: redact(String(d.title || 'Grave Shift — Morning Report')).slice(0, 256),
+    description: redact(`Shift \`${d.shiftId || 'unknown'}\` finished (${d.mode || 'live'}). ${d.kpis?.prsOpened ?? 0} draft PRs opened; ${d.kpis?.parked ?? 0} item(s) parked for review.`).slice(0, 4096),
+    color: (k.parked ?? 0) > 0 || (k.deadLetters ?? 0) > 0 ? 0xFF4A2E : 0x2A7A4B,
+    fields,
+    timestamp: d.endedAt || d.generatedAt || new Date().toISOString()
+  };
+  if (reportUrl) embed.url = redact(String(reportUrl));
+  return { username: 'Grave Shift', embeds: [embed] };
+}
+
+export async function sendDiscordDigest({
+  webhookUrl = process.env.DISCORD_WEBHOOK_URL || '',
+  data,
+  reportUrl = null,
+  fetchImpl = globalThis.fetch,
+  timeoutMs = 10000
+} = {}) {
+  const url = typeof webhookUrl === 'string' ? webhookUrl.trim() : '';
+  if (!url) return { ok: false, skipped: true, reason: 'missing_webhook' };
+  let parsed;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return { ok: false, skipped: true, reason: 'invalid_webhook_url' };
+  }
+  if (parsed.protocol !== 'https:') {
+    return { ok: false, skipped: true, reason: 'https_required' };
+  }
+  const payload = buildDiscordPayload(data, { reportUrl });
+  const signal = typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
+    ? AbortSignal.timeout(timeoutMs)
+    : undefined;
+  try {
+    const res = await fetchImpl(parsed.toString(), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+      signal
+    });
+    if (!res.ok) return { ok: false, status: res.status };
+    return { ok: true, status: res.status };
+  } catch (err) {
+    return { ok: false, error: redact(err?.message || String(err)) };
+  }
+}
+
 export async function buildReports({
   stateDir = path.resolve(process.cwd(), 'state'),
   runsDir = path.resolve(process.cwd(), 'runs'),
@@ -367,7 +428,9 @@ export async function buildReports({
   title = null,
   mode = null,
   sonarGate = 'NOT_AVAILABLE',
-  savings = null
+  savings = null,
+  discordWebhookUrl = process.env.DISCORD_WEBHOOK_URL || '',
+  fetchImpl = globalThis.fetch
 } = {}) {
   const statePath = path.join(stateDir, 'shift-state.json');
   const state = readJsonSafe(statePath);
@@ -414,5 +477,10 @@ export async function buildReports({
   await fs.promises.writeFile(htmlPath, renderHtml(data), 'utf8');
   await atomicWriteJson(jsonPath, data);
 
-  return { ok: true, htmlPath, mdPath, jsonPath, data };
+  let discord = { ok: false, skipped: true, reason: 'missing_webhook' };
+  if (discordWebhookUrl) {
+    discord = await sendDiscordDigest({ webhookUrl: discordWebhookUrl, data, fetchImpl });
+  }
+
+  return { ok: true, htmlPath, mdPath, jsonPath, data, discord };
 }

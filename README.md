@@ -23,7 +23,7 @@
 
 Last reviewed: 22 Dec 2026.
 
-**Team — before the form:** cut the ≤3 min video ([docs/DEMO.md](docs/DEMO.md)), paste the five fields ([docs/SUBMISSION.md](docs/SUBMISSION.md)), post X + LinkedIn ([docs/SOCIAL.md](docs/SOCIAL.md)). Do not start another overnight shift.
+**Team — before the form:** upload the 2:01 demo ([docs/DEMO.md](docs/DEMO.md)) to YouTube unlisted, paste the five fields ([docs/SUBMISSION.md](docs/SUBMISSION.md)), post X + LinkedIn ([docs/SOCIAL.md](docs/SOCIAL.md)). Do not start another overnight shift.
 
 ---
 

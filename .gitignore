@@ -29,3 +29,22 @@ target/
 tui-preview.html
 scripts/auth-groq-tirion.mjs
 scripts/preview-tui.mjs
+# Local demo cuts, motion-graphics projects, and mux intermediates
+demo-video/
+# Working notes, scraped hackathon pages, Tirion prompt scratch (keep on disk)
+prompts/
+IDEAS.md
+RESOURCES.md
+docs/HACKATHON_COMPLETE.md
+docs/RULES.md
+docs/SCHEDULE.md
+docs/FAQ.md
+docs/JUDGES.md
+docs/raw/
+notes/SETUP_STATUS.md
+notes/extract_text.py
+# Tirion stderr dumps (session result.json + *-final.md stay as evidence)
+runs/build/**/*.stderr.txt
+# Extra local demo-harness logs; the official matching proof is tracked
+runs/demo-*.jsonl
+!runs/demo-2026-12-22T18-07-18.jsonl

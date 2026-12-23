@@ -1,15 +1,15 @@
 {
   "title": "Grave Shift — Offline Pull-the-Plug Demo Report",
   "mode": "demo",
-  "shiftId": "demo-2026-12-22T17-57-24",
+  "shiftId": "demo-2026-12-22T18-07-18",
   "phase": "ENDED",
-  "generatedAt": "2026-12-22T17:57:31.645Z",
-  "startedAt": "2026-12-22T17:57:27.129Z",
-  "endedAt": "2026-12-22T17:57:31.583Z",
-  "durationMs": 4454,
-  "durationLabel": "4s",
+  "generatedAt": "2026-12-22T18:07:29.737Z",
+  "startedAt": "2026-12-22T18:07:23.947Z",
+  "endedAt": "2026-12-22T18:07:29.680Z",
+  "durationMs": 5733,
+  "durationLabel": "5s",
   "target": {
-    "dir": "C:\\Users\\akash\\AppData\\Local\\Temp\\graveshift-demo-yqyuvN\\target",
+    "dir": "C:\\Users\\akash\\AppData\\Local\\Temp\\graveshift-demo-ZJoBsD\\target",
     "repo": "Team-Chappal_graveshift",
     "baseSha": null
   },
@@ -59,7 +59,7 @@
       "beforeCmd": "node scripts/check-lint.js",
       "afterCmd": "node scripts/check-lint.js",
       "diffStat": "1 file changed, 1 insertion(+), 1 deletion(-)",
-      "receiptSha256": "4aab3d6f9b087613816bc01bdd078274df478d4e9b3a815e5e229ddc930091b2",
+      "receiptSha256": "a00abd24da102ddda219b567d52954936c26f10779f03ee740b02683d05cfa64",
       "receiptVerified": true,
       "prNumber": null,
       "prUrl": null,
@@ -120,7 +120,7 @@
   "quota": {},
   "timeline": [
     {
-      "ts": "2026-12-22T17:57:27.196Z",
+      "ts": "2026-12-22T18:07:24.004Z",
       "event": "shift.start",
       "itemId": null,
       "from": null,
@@ -128,7 +128,7 @@
       "summary": ""
     },
     {
-      "ts": "2026-12-22T17:57:27.200Z",
+      "ts": "2026-12-22T18:07:24.007Z",
       "event": "agent.say",
       "itemId": null,
       "from": null,
@@ -136,7 +136,7 @@
       "summary": ""
     },
     {
-      "ts": "2026-12-22T17:57:27.203Z",
+      "ts": "2026-12-22T18:07:24.009Z",
       "event": "tool.call",
       "itemId": null,
       "from": null,
@@ -144,7 +144,7 @@
       "summary": ""
     },
     {
-      "ts": "2026-12-22T17:57:28.058Z",
+      "ts": "2026-12-22T18:07:24.555Z",
       "event": "tool.call",
       "itemId": null,
       "from": null,
@@ -152,7 +152,7 @@
       "summary": ""
     },
     {
-      "ts": "2026-12-22T17:57:28.065Z",
+      "ts": "2026-12-22T18:07:24.572Z",
       "event": "item.transition",
       "itemId": "demo-a-0001",
       "from": null,
@@ -160,7 +160,7 @@
       "summary": "scout"
     },
     {
-      "ts": "2026-12-22T17:57:28.072Z",
+      "ts": "2026-12-22T18:07:24.584Z",
       "event": "item.transition",
       "itemId": "demo-a-0002",
       "from": null,
@@ -168,7 +168,7 @@
       "summary": "scout"
     },
     {
-      "ts": "2026-12-22T17:57:28.077Z",
+      "ts": "2026-12-22T18:07:24.592Z",
       "event": "item.transition",
       "itemId": "demo-a2-0003",
       "from": null,
@@ -176,7 +176,7 @@
       "summary": "scout"
     },
     {
-      "ts": "2026-12-22T17:57:28.081Z",
+      "ts": "2026-12-22T18:07:24.601Z",
       "event": "item.transition",
       "itemId": "demo-c-0004",
       "from": null,
@@ -184,7 +184,7 @@
       "summary": "scout"
     },
     {
-      "ts": "2026-12-22T17:57:28.088Z",
+      "ts": "2026-12-22T18:07:24.607Z",
       "event": "item.transition",
       "itemId": "demo-a-0005",
       "from": null,
@@ -192,7 +192,7 @@
       "summary": "scout"
     },
     {
-      "ts": "2026-12-22T17:57:28.092Z",
+      "ts": "2026-12-22T18:07:24.614Z",
       "event": "item.transition",
       "itemId": "demo-a-0005",
       "from": "QUEUED",
@@ -200,7 +200,7 @@
       "summary": "scout.justified"
     },
     {
-      "ts": "2026-12-22T17:57:28.107Z",
+      "ts": "2026-12-22T18:07:24.632Z",
       "event": "omega.autopsy",
       "itemId": "demo-a-0001",
       "from": null,
@@ -208,7 +208,7 @@
       "summary": ""
     },
     {
-      "ts": "2026-12-22T17:57:28.109Z",
+      "ts": "2026-12-22T18:07:24.635Z",
       "event": "agent.say",
       "itemId": "demo-a-0001",
       "from": null,
@@ -216,7 +216,7 @@
       "summary": ""
     },
     {
-      "ts": "2026-12-22T17:57:28.120Z",
+      "ts": "2026-12-22T18:07:24.651Z",
       "event": "tool.call",
       "itemId": "demo-a-0001",
       "from": null,
@@ -224,7 +224,7 @@
       "summary": ""
     },
     {
-      "ts": "2026-12-22T17:57:28.125Z",
+      "ts": "2026-12-22T18:07:24.658Z",
       "event": "item.transition",
       "itemId": "demo-a-0001",
       "from": "QUEUED",
@@ -232,7 +232,7 @@
       "summary": "demo.autopsy.strip"
     },
     {
-      "ts": "2026-12-22T17:57:28.181Z",
+      "ts": "2026-12-22T18:07:24.759Z",
       "event": "tool.call",
       "itemId": "demo-a-0001",
       "from": null,
@@ -240,7 +240,7 @@
       "summary": ""
     },
     {
-      "ts": "2026-12-22T17:57:28.188Z",
+      "ts": "2026-12-22T18:07:24.768Z",
       "event": "item.transition",
       "itemId": "demo-a-0001",
       "from": "STRIPPED",
@@ -248,7 +248,7 @@
       "summary": "demo.autopsy.check"
     },
     {
-      "ts": "2026-12-22T17:57:28.207Z",
+      "ts": "2026-12-22T18:07:24.794Z",
       "event": "omega.autopsy",
       "itemId": "demo-a-0002",
       "from": null,
@@ -256,7 +256,7 @@
       "summary": ""
     },
     {
-      "ts": "2026-12-22T17:57:28.208Z",
+      "ts": "2026-12-22T18:07:24.798Z",
       "event": "agent.say",
       "itemId": "demo-a-0002",
       "from": null,
@@ -264,7 +264,7 @@
       "summary": ""
     },
     {
-      "ts": "2026-12-22T17:57:28.220Z",
+      "ts": "2026-12-22T18:07:24.817Z",
       "event": "tool.call",
       "itemId": "demo-a-0002",
       "from": null,
@@ -272,7 +272,7 @@
       "summary": ""
     },
     {
-      "ts": "2026-12-22T17:57:28.226Z",
+      "ts": "2026-12-22T18:07:24.825Z",
       "event": "item.transition",
       "itemId": "demo-a-0002",
       "from": "QUEUED",
@@ -280,7 +280,7 @@
       "summary": "demo.autopsy.strip"
     },
     {
-      "ts": "2026-12-22T17:57:28.278Z",
+      "ts": "2026-12-22T18:07:24.904Z",
       "event": "tool.call",
       "itemId": "demo-a-0002",
       "from": null,
@@ -288,7 +288,7 @@
       "summary": ""
     },
     {
-      "ts": "2026-12-22T17:57:28.282Z",
+      "ts": "2026-12-22T18:07:24.911Z",
       "event": "item.transition",
       "itemId": "demo-a-0002",
       "from": "STRIPPED",
@@ -296,7 +296,7 @@
       "summary": "demo.autopsy.check"
     },
     {
-      "ts": "2026-12-22T17:57:31.325Z",
+      "ts": "2026-12-22T18:07:29.401Z",
       "event": "shift.resume",
       "itemId": null,
       "from": null,
@@ -304,7 +304,7 @@
       "summary": ""
     },
     {
-      "ts": "2026-12-22T17:57:31.334Z",
+      "ts": "2026-12-22T18:07:29.410Z",
       "event": "omega.surgeon",
       "itemId": "demo-a-0002",
       "from": null,
@@ -312,7 +312,7 @@
       "summary": ""
     },
     {
-      "ts": "2026-12-22T17:57:31.342Z",
+      "ts": "2026-12-22T18:07:29.416Z",
       "event": "item.transition",
       "itemId": "demo-a-0002",
       "from": "PROVEN_FAILING",
@@ -320,7 +320,7 @@
       "summary": "demo.surgeon.start"
     },
     {
-      "ts": "2026-12-22T17:57:31.345Z",
+      "ts": "2026-12-22T18:07:29.418Z",
       "event": "agent.say",
       "itemId": "demo-a-0002",
       "from": null,
@@ -328,7 +328,7 @@
       "summary": ""
     },
     {
-      "ts": "2026-12-22T17:57:31.349Z",
+      "ts": "2026-12-22T18:07:29.421Z",
       "event": "tool.call",
       "itemId": "demo-a-0002",
       "from": null,
@@ -336,7 +336,7 @@
       "summary": ""
     },
     {
-      "ts": "2026-12-22T17:57:31.353Z",
+      "ts": "2026-12-22T18:07:29.423Z",
       "event": "tirion.launch",
       "itemId": "demo-a-0002",
       "from": null,
@@ -344,7 +344,7 @@
       "summary": ""
     },
     {
-      "ts": "2026-12-22T17:57:31.356Z",
+      "ts": "2026-12-22T18:07:29.427Z",
       "event": "tirion.call",
       "itemId": "demo-a-0002",
       "from": null,
@@ -352,7 +352,7 @@
       "summary": ""
     },
     {
-      "ts": "2026-12-22T17:57:31.363Z",
+      "ts": "2026-12-22T18:07:29.436Z",
       "event": "omega.gate",
       "itemId": "demo-a-0002",
       "from": null,
@@ -360,7 +360,7 @@
       "summary": ""
     },
     {
-      "ts": "2026-12-22T17:57:31.365Z",
+      "ts": "2026-12-22T18:07:29.438Z",
       "event": "agent.say",
       "itemId": "demo-a-0002",
       "from": null,
@@ -368,7 +368,7 @@
       "summary": ""
     },
     {
-      "ts": "2026-12-22T17:57:31.366Z",
+      "ts": "2026-12-22T18:07:29.441Z",
       "event": "tool.call",
       "itemId": "demo-a-0002",
       "from": null,
@@ -376,7 +376,7 @@
       "summary": ""
     },
     {
-      "ts": "2026-12-22T17:57:31.446Z",
+      "ts": "2026-12-22T18:07:29.532Z",
       "event": "tool.call",
       "itemId": "demo-a-0002",
       "from": null,
@@ -384,7 +384,7 @@
       "summary": ""
     },
     {
-      "ts": "2026-12-22T17:57:31.462Z",
+      "ts": "2026-12-22T18:07:29.550Z",
       "event": "item.transition",
       "itemId": "demo-a-0002",
       "from": "FIXING",
@@ -392,7 +392,7 @@
       "summary": ""
     },
     {
-      "ts": "2026-12-22T17:57:31.467Z",
+      "ts": "2026-12-22T18:07:29.556Z",
       "event": "item.transition",
       "itemId": "demo-a-0002",
       "from": "GATED",
@@ -400,7 +400,7 @@
       "summary": "demo.pr_skipped"
     },
     {
-      "ts": "2026-12-22T17:57:31.471Z",
+      "ts": "2026-12-22T18:07:29.560Z",
       "event": "tool.call",
       "itemId": "demo-a-0002",
       "from": null,
@@ -408,7 +408,7 @@
       "summary": ""
     },
     {
-      "ts": "2026-12-22T17:57:31.496Z",
+      "ts": "2026-12-22T18:07:29.587Z",
       "event": "omega.autopsy",
       "itemId": "demo-a2-0003",
       "from": null,
@@ -416,7 +416,7 @@
       "summary": ""
     },
     {
-      "ts": "2026-12-22T17:57:31.504Z",
+      "ts": "2026-12-22T18:07:29.594Z",
       "event": "item.transition",
       "itemId": "demo-a2-0003",
       "from": "QUEUED",
@@ -424,7 +424,7 @@
       "summary": "demo.autopsy.sonar"
     },
     {
-      "ts": "2026-12-22T17:57:31.536Z",
+      "ts": "2026-12-22T18:07:29.622Z",
       "event": "omega.autopsy",
       "itemId": "demo-c-0004",
       "from": null,
@@ -432,7 +432,7 @@
       "summary": ""
     },
     {
-      "ts": "2026-12-22T17:57:31.539Z",
+      "ts": "2026-12-22T18:07:29.624Z",
       "event": "agent.say",
       "itemId": "demo-c-0004",
       "from": null,
@@ -440,7 +440,7 @@
       "summary": ""
     },
     {
-      "ts": "2026-12-22T17:57:31.556Z",
+      "ts": "2026-12-22T18:07:29.647Z",
       "event": "tool.call",
       "itemId": "demo-c-0004",
       "from": null,
@@ -448,7 +448,7 @@
       "summary": ""
     },
     {
-      "ts": "2026-12-22T17:57:31.564Z",
+      "ts": "2026-12-22T18:07:29.656Z",
       "event": "item.transition",
       "itemId": "demo-c-0004",
       "from": "QUEUED",
@@ -456,7 +456,7 @@
       "summary": "demo.autopsy.strip"
     },
     {
-      "ts": "2026-12-22T17:57:31.572Z",
+      "ts": "2026-12-22T18:07:29.666Z",
       "event": "item.transition",
       "itemId": "demo-c-0004",
       "from": "STRIPPED",
@@ -464,7 +464,7 @@
       "summary": "demo.autopsy.check"
     },
     {
-      "ts": "2026-12-22T17:57:31.589Z",
+      "ts": "2026-12-22T18:07:29.683Z",
       "event": "shift.drain",
       "itemId": null,
       "from": null,
@@ -472,7 +472,7 @@
       "summary": "queue_exhausted"
     },
     {
-      "ts": "2026-12-22T17:57:31.591Z",
+      "ts": "2026-12-22T18:07:29.685Z",
       "event": "shift.end",
       "itemId": null,
       "from": null,
@@ -481,5 +481,5 @@
     }
   ],
   "eventsCount": 45,
-  "eventsFile": "runs/demo-2026-12-22T17-57-24.jsonl"
+  "eventsFile": "runs/demo-2026-12-22T18-07-18.jsonl"
 }

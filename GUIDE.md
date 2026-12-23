@@ -1,6 +1,6 @@
 # Grave Shift — User & Setup Guide
 
-Everything you need to set up and use **Grave Shift** through the **Visual CLI**, **MCP Server** (Tirion, T3 Code, Claude, Cursor, OpenCode), **Live Web Dashboard**, and **Offline Morning Report**.
+Everything you need to set up and use **Grave Shift** through the **Visual CLI**, **MCP Server** (Tirion, T3 Code, Claude, OpenCode), **Live Web Dashboard**, and **Offline Morning Report**.
 
 > **Zero dependencies beyond Node ≥ 22.18 and the installed Omega packages.** You do **not** need any API key to try `scan`, `doctor`, `demo:resume`, or `ui`.
 
@@ -145,8 +145,8 @@ Agents inside T3 Code can register it with:
 - Command: `node`
 - Args: `["<path-to-graveshift>/src/mcp.js"]`
 
-### Register in **Claude Desktop / Cursor / OpenCode**
-Add this entry to your MCP config file (`.mcp.json`, `claude_desktop_config.json`, or Cursor MCP settings):
+### Register in **Claude Desktop / OpenCode**
+Add this entry to your MCP config file (`.mcp.json` or `claude_desktop_config.json`):
 
 ```json
 {

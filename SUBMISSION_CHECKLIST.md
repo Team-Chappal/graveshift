@@ -13,7 +13,7 @@ Operational paste + remaining human steps: **[docs/SUBMISSION.md](docs/SUBMISSIO
 | SonarQube gate on `main` | **Passed** (`b3bd88b`, Green was Red) | https://sonarcloud.io/dashboard?id=Team-Chappal_graveshift |
 | ≥6h unattended Omega log | Done (6h 34m 21s) | [runs/gs-20261222-060508.jsonl](runs/gs-20261222-060508.jsonl) |
 | Pull-the-plug | Harness **PASS** | `npm run demo:resume` |
-| Demo ≤ 3 min | **You still cut + upload** | [docs/DEMO.md](docs/DEMO.md) |
+| Demo ≤ 3 min | **Cut ready (2:01) — you still upload YouTube unlisted** | `Downloads\GraveShift-NightShift-demo.mp4` · [docs/DEMO.md](docs/DEMO.md) |
 | Feedback form | Copy ready | [docs/FEEDBACK.md](docs/FEEDBACK.md) |
 
 ## Bonus
@@ -34,7 +34,7 @@ Operational paste + remaining human steps: **[docs/SUBMISSION.md](docs/SUBMISSIO
 
 ## You still do this morning
 
-1. Cut ≤3 min YouTube **unlisted** ([docs/DEMO.md](docs/DEMO.md)).
+1. Upload `Downloads\GraveShift-NightShift-demo.mp4` to YouTube **unlisted** ([docs/DEMO.md](docs/DEMO.md)).
 2. Submit the WeMakeDevs form ([docs/SUBMISSION.md](docs/SUBMISSION.md)).
 3. Post X + LinkedIn ([docs/SOCIAL.md](docs/SOCIAL.md)).
 4. Confirm every teammate is registered. Star Omega.

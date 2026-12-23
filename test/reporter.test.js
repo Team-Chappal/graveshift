@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { escapeHtml, collectReportData, renderHtml, renderMarkdown, buildReports } from '../src/reporter.js';
+import { escapeHtml, collectReportData, renderHtml, renderMarkdown, buildReports, buildDiscordPayload, sendDiscordDigest } from '../src/reporter.js';
 import { buildReceipt } from '../src/guard.js';
 import { ShiftStore } from '../src/state.js';
 
@@ -78,4 +78,33 @@ test('buildReports writes self-contained HTML and Markdown strictly from ledger 
     fs.rmSync(runsDir, { recursive: true, force: true });
     fs.rmSync(reportsDir, { recursive: true, force: true });
   }
+});
+
+test('sendDiscordDigest posts redacted embed payload and skips cleanly without URL', async () => {
+  const skipped = await sendDiscordDigest({ webhookUrl: '', data: { shiftId: 'gs-1', kpis: {} } });
+  assert.equal(skipped.ok, false);
+  assert.equal(skipped.skipped, true);
+
+  let captured = null;
+  const mockFetch = async (url, init) => {
+    captured = { url, body: JSON.parse(init.body) };
+    return { ok: true, status: 204 };
+  };
+  const data = collectReportData({
+    state: { shiftId: 'gs-disc-1', mode: 'live', startedAt: '2026-12-22T06:00:00.000Z', endedAt: '2026-12-22T12:00:00.000Z', items: {} },
+    events: [],
+    receipts: [],
+    inbox: []
+  });
+  const payload = buildDiscordPayload(data, { reportUrl: 'https://example.com/report.html' });
+  assert.equal(payload.embeds[0].url, 'https://example.com/report.html');
+
+  const res = await sendDiscordDigest({
+    webhookUrl: 'https://discord.com/api/webhooks/12345/fake-test-token',
+    data,
+    fetchImpl: mockFetch
+  });
+  assert.equal(res.ok, true);
+  assert.equal(captured.body.username, 'Grave Shift');
+  assert.match(captured.body.embeds[0].description, /gs-disc-1/);
 });

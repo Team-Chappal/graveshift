@@ -10,7 +10,7 @@ Form: sign in at [wemakedevs.org/hackathons/nightshift](https://www.wemakedevs.o
 | GitHub repo | https://github.com/Team-Chappal/graveshift |
 | SonarQube Cloud (gate on `main`) | https://sonarcloud.io/dashboard?id=Team-Chappal_graveshift |
 | 6-hour run log | https://github.com/Team-Chappal/graveshift/blob/main/runs/gs-20261222-060508.jsonl |
-| Demo video (≤ 3 min, YouTube **unlisted**) | *(after you cut the tape — see [DEMO.md](DEMO.md))* |
+| Demo video (≤ 3 min, YouTube **unlisted**) | Upload `Downloads\GraveShift-NightShift-demo.mp4` (2:01) — see [DEMO.md](DEMO.md) |
 | Feedback | paste from [FEEDBACK.md](FEEDBACK.md) |
 
 Bonus URLs (same form):
@@ -27,7 +27,7 @@ Bonus URLs (same form):
 
 Nothing below can be done from this machine without you.
 
-1. **Cut the demo** — [DEMO.md](DEMO.md). Speed the 6h TUI tape to ~60s. Record Tirion + Sonar (~40s). Record `npm run demo:resume` (~50s). Open the overnight HTML report (~25s). Upload YouTube **unlisted**, ≤ 3:00. Paste the URL on the form.
+1. **Upload the demo** — file is cut (2:01): `C:\Users\akash\Downloads\GraveShift-NightShift-demo.mp4`. YouTube **unlisted**, paste the URL on the form. Shot list: [DEMO.md](DEMO.md).
 2. **Submit the form** — all teammates already registered on the same Night Shift page.
 3. **Post X + LinkedIn** — copy from [SOCIAL.md](SOCIAL.md). Tag Sonar, Future AGI, WeMakeDevs. Paste both URLs on the form.
 4. **Star** https://github.com/future-agi/omega (HomeView draw).
