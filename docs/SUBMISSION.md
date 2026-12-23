@@ -1,57 +1,55 @@
-# Night Shift — paste this, then do the human steps
+# Night Shift — Final Submission Reference
 
 Deadline: **Wednesday 23 December 2026, 11:59 PM IST**  
-Form: sign in at [wemakedevs.org/hackathons/nightshift](https://www.wemakedevs.org/hackathons/nightshift) → **Register now / Submit project**.
+Submission page: [wemakedevs.org/hackathons/nightshift](https://www.wemakedevs.org/hackathons/nightshift)  
+Full forensic audit dossier: [`PROOFS.md`](PROOFS.md)
 
-## Five qualify fields
+## Five Qualify Fields
 
-| Form field | Paste |
+| Form field | Final value |
 |---|---|
-| GitHub repo | https://github.com/Team-Chappal/graveshift |
-| SonarQube Cloud (gate on `main`) | https://sonarcloud.io/dashboard?id=Team-Chappal_graveshift |
-| 6-hour run log | https://github.com/Team-Chappal/graveshift/blob/main/runs/gs-20261222-060508.jsonl |
-| Demo video (≤ 3 min, YouTube **unlisted**) | Upload `Downloads\GraveShift-NightShift-demo.mp4` (2:01) — see [DEMO.md](DEMO.md) |
-| Feedback | paste from [FEEDBACK.md](FEEDBACK.md) |
+| **GitHub repo** | https://github.com/Team-Chappal/graveshift |
+| **SonarQube Cloud (gate on `main`)** | https://sonarcloud.io/dashboard?id=Team-Chappal_graveshift |
+| **6-hour run log** | https://github.com/Team-Chappal/graveshift/blob/main/runs/gs-20261222-060508.jsonl |
+| **Demo video (≤ 3 min, unlisted)** | https://youtu.be/45uYs1mSb_Y *(2:54)* |
+| **Feedback** | Paste from [`FEEDBACK.md`](FEEDBACK.md) |
 
-Bonus URLs (same form):
+## Bonus & Documentation URLs
 
-| Field | Paste |
+| Field | Final value |
 |---|---|
-| Morning report | https://github.com/Team-Chappal/graveshift/blob/main/reports/overnight/morning-report.html |
-| Morning report (rendered) | https://raw.githack.com/Team-Chappal/graveshift/main/reports/overnight/morning-report.html |
-| Markdown twin | https://github.com/Team-Chappal/graveshift/blob/main/reports/overnight/MORNING_REPORT.md |
-| X post | *(after you post [SOCIAL.md](SOCIAL.md))* |
-| LinkedIn post | *(after you post [SOCIAL.md](SOCIAL.md))* |
+| **Morning report (live rendered HTML)** | https://team-chappal.github.io/graveshift/reports/overnight/morning-report.html |
+| **Morning report (HTML source)** | https://github.com/Team-Chappal/graveshift/blob/main/reports/overnight/morning-report.html |
+| **Morning report (Markdown twin)** | https://github.com/Team-Chappal/graveshift/blob/main/reports/overnight/MORNING_REPORT.md |
+| **Documentation portal** | https://github.com/Team-Chappal/graveshift/blob/main/docs/README.md |
+| **AI-agent manifest (`llms.txt`)** | https://github.com/Team-Chappal/graveshift/blob/main/llms.txt |
+| **Proofs & forensic audit dossier** | https://github.com/Team-Chappal/graveshift/blob/main/docs/PROOFS.md |
+| **Discord digest** | Screenshot in [`assets/discord.jpg`](assets/discord.jpg) (posted to `#morning-report`) |
+| **X post** | https://x.com/rishabhx29/status/2135714961079107666 |
+| **LinkedIn post** | *(posted separately — copy archived in [`SOCIAL.md`](SOCIAL.md))* |
 
-## You still must (this morning)
-
-Nothing below can be done from this machine without you.
-
-1. **Upload the demo** — file is cut (2:01): `C:\Users\akash\Downloads\GraveShift-NightShift-demo.mp4`. YouTube **unlisted**, paste the URL on the form. Shot list: [DEMO.md](DEMO.md).
-2. **Submit the form** — all teammates already registered on the same Night Shift page.
-3. **Post X + LinkedIn** — copy from [SOCIAL.md](SOCIAL.md). Tag Sonar, Future AGI, WeMakeDevs. Paste both URLs on the form.
-4. **Star** https://github.com/future-agi/omega (HomeView draw).
-5. Do **not** start another 6.5h mermaid shift. Do **not** invent PRs.
-
-## Proof already in the repo
+## Proof Already Verified in Repository
 
 | Proof | Where |
 |---|---|
-| Unattended 6h 34m 21s live shift | `runs/gs-20261222-060508.jsonl` (`time_limit_reached`) |
-| Honest morning report (0 draft PRs) | `reports/overnight/` |
-| Pull-the-plug harness PASS | `npm run demo:resume` · `reports/demo/` · `runs/demo-*.jsonl` |
-| Tirion built the crew | `runs/build/` |
-| Sonar gate Passed on product `src/` | project `Team-Chappal_graveshift` |
-| MIT | `LICENSE` |
+| Unattended **6h 34m 21s** live shift (`time_limit_reached`) | [`../runs/gs-20261222-060508.jsonl`](../runs/gs-20261222-060508.jsonl) (`2,575` events) |
+| Honest Morning Report (**0 draft PRs**, `$0.00` spent) | [`../reports/overnight/`](../reports/overnight/) |
+| Pull-the-plug crash recovery **PASS** (`$0`, offline) | `npm run demo:resume` · [`../reports/demo/`](../reports/demo/) · `runs/demo-*.jsonl` |
+| Tirion build session archive (`121` files) | [`../runs/build/`](../runs/build/) |
+| SonarQube Cloud gate **Passed** on `main` (`0` issues, `9,479` NCLOC) | [Dashboard](https://sonarcloud.io/dashboard?id=Team-Chappal_graveshift) · [`.sonarcloud.properties`](../.sonarcloud.properties) |
+| Automated tests (`111/111` passing) | `node --test test/` |
+| Native Excalidraw architecture diagram + source | [`assets/architecture.png`](assets/architecture.png) · [`assets/grave-shift-architecture.excalidraw`](assets/grave-shift-architecture.excalidraw) |
+| MIT License | [`../LICENSE`](../LICENSE) |
 
-Overnight window: `2026-12-22T06:05:08.449Z` → `12:39:29.806Z`.
+Overnight window (JSONL): `2026-12-22T06:05:08.449Z` → `2026-12-22T12:39:29.806Z` (**6h 34m 21s**).
 
-## Scorecard map (so judges find Omega + Tirion)
+## Scorecard Map (for Judges & AI Evaluators)
 
-| Criterion | Where they see it |
-|---|---|
-| Built with Tirion | Demo beat 1, `runs/build/`, README |
-| Omega crew (agents + durable) | Demo beat 2 (TUI), JSONL `agent.say` / `tool.call` / `tirion.launch` |
-| Pull the plug | Demo beat 3, `npm run demo:resume` |
-| ≥6h unattended | JSONL + report duration |
-| Fail-closed / honest | 0 PRs, **What went wrong**, parked `needs_secret` |
+| Criterion | Pts | Where to Verify |
+|---|---:|---|
+| Tirion & SonarQube | 25 | Demo beat 1, [`../runs/build/`](../runs/build/), [`PROOFS.md`](PROOFS.md#3-sonarqube-cloud-quality-gate-proof), SonarCloud dashboard |
+| Omega runtime & durability | 25 | [`../src/surgeon.js`](../src/surgeon.js#L1) (`@future-agi/omega-core`), `runs/gs-20261222-060508.jsonl`, [`PROOFS.md`](PROOFS.md#2-live-overnight-shift-audit-gs-20261222-060508) |
+| Both tools together | 20 | [`../ARCHITECTURE.md`](../ARCHITECTURE.md#3-omega--tirion-integration-exact-implementation) (Omega orchestrates headless Tirion as sole writer; Gate + Sonar check) |
+| Real-team trustworthiness | 20 | `0` fake PRs, 25 `needs_secret` blocks explained, [`SECURITY.md`](SECURITY.md) |
+| Demo video (≤ 3 min) | 10 | https://youtu.be/45uYs1mSb_Y (2:54) |
+| Best Morning Report (bonus) | — | Live HTML + Discord `#morning-report` digest |

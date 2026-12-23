@@ -1,463 +1,205 @@
-# Grave Shift — Architecture & Build Spec
+# Grave Shift — As-Built Architecture & Engineering Specification
 
-> **Green gates that lie.** An overnight, crash-safe **Omega** agent crew that re-opens quality silencers (`NOSONAR`, `eslint-disable`, `@ts-ignore`, `as any`, skipped/hollow tests), proves each one in isolation, hands real failures to headless **Tirion**, refuses secret access and anti-cheat edits, gates draft PRs on tests + **SonarQube**, and leaves a brutally honest morning report.
+> **Green gates that lie.** An overnight, crash-safe **Omega + Tirion** multi-agent crew that reopens silenced quality checks (`eslint-disable`, `NOSONAR`, `@ts-ignore`, `@ts-nocheck`, `@ts-expect-error`, unjustified `as any`, `it.skip`/`test.skip`/`describe.skip`/`xit`/`xtest`, `.only`, hollow tests), proves each silencer in an isolated worktree at **$0 LLM cost**, routes real failures to headless **Tirion** via Omega's `CommandSubagentRunner`, enforces a fail-closed deterministic **Gate + Sentinel**, and produces an honest offline **Morning Report** (plus optional **Discord** webhook digest).
 
-- **Project:** **Grave Shift** — *Suppression Autopsy* is the thesis, not the product name.
-- **Repo:** `https://github.com/Team-Chappal/graveshift`
-- **Hackathon:** WeMakeDevs **Night Shift** (Dec 17–23, 2026 · deadline **Wed, Dec 23, 11:59 PM IST**)
-- **Status:** Idea + name locked 2026-12-21. Architecture ready for implementation in Tirion.
-- **Local checkout:** `C:\Rishabh\Hackathons\nightshift` (folder name is historical; the git remote is `graveshift`).
+- **Repository:** https://github.com/Team-Chappal/graveshift (MIT)
+- **Hackathon:** WeMakeDevs **Night Shift** (Dec 17–23, 2026)
+- **Status:** Shipped, verified (`111/111` tests passing, SonarQube Cloud `main` gate **Passed**, `6h 34m 21s` live shift archived, offline crash-recovery verified).
+- **Local checkout:** `C:\Rishabh\Hackathons\nightshift` (historical folder name; remote is `graveshift`).
+- **Visual diagram:** [`docs/assets/architecture.png`](docs/assets/architecture.png) · editable Excalidraw v2 source: [`docs/assets/grave-shift-architecture.excalidraw`](docs/assets/grave-shift-architecture.excalidraw)
+- **Audit dossier & exact numbers:** [`docs/PROOFS.md`](docs/PROOFS.md) · **Security model:** [`docs/SECURITY.md`](docs/SECURITY.md) · **Operations:** [`docs/RUNBOOK.md`](docs/RUNBOOK.md)
 
 ---
 
-## 1. Scope — One Cohesive Flow
+## 1. Scope & Proving Lanes
 
-Every item answers one question: **"Is this green check actually honest?"**
+Every queued item answers one question: **"Is this green check actually honest?"**
 
-### In scope — three parallel proving lanes
-
-| Lane | Silencers targeted | Deterministic verification |
+| Lane | Silencers Targeted | Deterministic Verification |
 |---|---|---|
-| **A — Static / Quality** | `eslint-disable`, `eslint-disable-next-line`, `eslint-disable-line` | Target repo's own lint command (ESLint or equivalent) |
-| **A2 — Sonar suppressions** | `// NOSONAR`, `/* NOSONAR */` | SonarQube Cloud **PR/branch analysis** when the plan supports it; otherwise park as `sonar_proof_unavailable` — never claim a local lint run proves a Sonar suppression |
-| **B — Types** | `@ts-ignore`, `@ts-nocheck`, `@ts-expect-error`, unjustified `as any` | `tsc --noEmit` or the target's typecheck script |
-| **C — Tests & Flakes** | `it.skip`, `test.skip`, `describe.skip`, `xit`, `xtest`, `.only`, hollow tests (no assertion) | Single-file test run **3×** → `PASSING` / `BROKEN` / `FLAKY` / `NEEDS_ENV`; a flaky fix needs **5× consecutive passes** at Gate |
+| **A — Static / Quality** | `eslint-disable`, `eslint-disable-next-line`, `eslint-disable-line` | Target repo's lint command (ESLint or equivalent) |
+| **A2 — Sonar Suppressions** | `// NOSONAR`, `/* NOSONAR */` | SonarQube Cloud PR/branch analysis when available; otherwise parked honestly as `sonar_proof_unavailable` (ESLint is never treated as proof for `NOSONAR`) |
+| **B — Types** | `@ts-ignore`, `@ts-nocheck`, `@ts-expect-error`, unjustified `as any` | `tsc --noEmit` or target typecheck script |
+| **C — Tests & Flakes** | `it.skip`, `test.skip`, `describe.skip`, `xit`, `xtest`, `.only`, hollow tests (no assertion) | Single-file test run **3×** → `PASSING` / `BROKEN` / `FLAKY` / `NEEDS_ENV`; flaky fixes require **5× consecutive passes** at Gate |
 
-### Out of scope (deliberately cut)
-
-Onboarding replay, dependency bumps, K8s/Terraform drift, issue triage, incident log watching, auto-merging to `main`, and any claim of OS-level sandboxing on Windows. One thesis keeps the 3-minute demo crisp and the build finishable.
-
-### Noise prevention (so a real team keeps it enabled)
-
-- **`KEPT_JUSTIFIED` filter:** a suppression with an explicit rationale, ticket ID, upstream-workaround note, or generated-file marker is recorded and **never** turned into a churn PR.
-- **Draft PR cap:** default **10** per shift (`limits.maxDraftPrs`). Trivial dead-suppression removals may be batched per file so engineers wake up to focused PRs.
-- **Single-file execution:** autopsy proving and 3×/5× flake checks run only the target test file. The relevant suite runs once at Gate.
-- **Never touch `main`:** draft PRs only.
+### Deliberate Non-Goals (Out of Scope)
+Onboarding replay, dependency bumps, K8s/Terraform drift, issue triage, incident log watching, auto-merging to `main`, and any claim of OS-level sandboxing on Windows.
 
 ---
 
-## 2. Roles & Runtime Topology
+## 2. System Topology & Control Flow
 
-```text
-  ┌──────────────────────────────────────────────────────────────┐
-  │  Shift Orchestrator — Omega durable workflow + work queue    │
-  │  atomic checkpoints · file mutex · git-op mutex · retries    │
-  │  dead-letter · budget cap · quota-aware pause/resume         │
-  └───────┬───────────────────────────────┬──────────────────────┘
-          │                               │
-          ▼                               ▼
-  ┌───────────────┐               ┌──────────────────────────────┐
-  │ 1. Scout      │──────────────►│ 2. Autopsy Crew (fan-out)    │
-  │ read-only     │               │ Lane A · Lane B · Lane C     │
-  │ source scan + │               │ `tirion worktree add`        │
-  │ SonarQube API │               │ strip 1 silencer, run check  │
-  │ risk + filter │               │ $0 LLM cost                  │
-  └───────────────┘               └──────────────┬───────────────┘
-                                                 │ failing / dead items
-                                                 ▼
-                                  ┌──────────────────────────────┐
-                                  │ 3. Surgeon — sole writer     │
-                                  │ Omega CommandSubagentRunner  │
-                                  │ headless `tirion --prompt`   │
-                                  │ fail-on-ask · timeout 300s   │
-                                  │ free model lane router       │
-                                  └──────────────┬───────────────┘
-                                                 ▼
-                                  ┌──────────────────────────────┐
-                                  │ 4. Gate + Sentinel (no LLM)  │
-                                  │ secrets scan · path deny     │
-                                  │ anti-cheat diff · re-check   │
-                                  │ 5× flake · tests · Sonar PR  │
-                                  │ proof receipt · inbox        │
-                                  └──────────────┬───────────────┘
-                                                 ▼
-                                  ┌──────────────────────────────┐
-                                  │ 5. Reporter                  │
-                                  │ verified ledger only         │
-                                  │ morning-report.html + .md    │
-                                  └──────────────────────────────┘
-```
+![Grave Shift architecture diagram](docs/assets/architecture.png)
 
-### Role responsibilities
+1. **Operator Entrypoints:**
+   - **TUI (`src/tui.js`, `src/tui-bin.js`):** Interactive slash-command shell (`/scan`, `/doctor`, `/start`, `/resume`, `/report`, `/demo`, `/ui`, `/mcp`) run inside the target repo folder.
+   - **CLI (`src/cli.js`, `src/ui-cli.js`):** Colorized TTY output, `--json` machine mode, `--no-color`.
+   - **MCP Server (`src/mcp.js`):** Zero-dependency stdio JSON-RPC server exposing `graveshift_scan`, `graveshift_doctor`, `graveshift_status`, `graveshift_inbox`, `graveshift_report`.
+   - **Local Web Dashboard (`src/ui.js`):** `127.0.0.1`-only HTTP + SSE live control panel.
+2. **Shift Orchestrator (`src/orchestrator.js`):** Durable loop managing checkpoints, file-level mutex, git-operation mutex, heartbeat ticks, retry/dead-letter transitions, quota cooldowns, drain, and crash reconciliation.
+3. **1. Scout (`src/scout.js` + `src/sonar.js`):** Walks `.js .jsx .ts .tsx .mjs .cjs` directly (never trusts Sonar alone for `NOSONAR`), masks comments/strings where appropriate, applies justification filter (`KEPT_JUSTIFIED`), scores risk (`HIGH`/`MEDIUM`/`LOW`), extracts `process.env.*` **names only**, and optionally enriches with read-only SonarQube Cloud API data.
+4. **2. Autopsy Crew (`src/autopsy.js` + `src/tirion.js`):** Creates one isolated worktree per item via `tirion worktree add --json`, links `node_modules` via NTFS junction on Windows (`dir` symlink elsewhere), strips exactly one silencer, and runs the real deterministic check at **$0 LLM cost**. Lane C classifies skipped tests across 3 runs.
+5. **3. Surgeon — Sole Code Writer (`src/surgeon.js`):** Uses Omega's `CommandSubagentRunner`, `LocalSandbox`, and `createShellSubagentProfile` (`@future-agi/omega-core` `1.9.0`) with `inheritEnv: false` to invoke headless `tirion --prompt --format result-json --prompt-permission-mode fail-on-ask`. Routes exclusively across `FREE_LANE_ALLOWLIST`, cools down quota-exhausted lanes, retries transient exit `75`, and enforces `FORBIDDEN_ARGS` (`--allow-network`, `--yes`, `--yolo`).
+6. **4. Gate + Sentinel (`src/guard.js`):** Deterministic fail-closed checks (0 LLM grading): `tirion secrets scan` diff comparison, protected path deny-list, anti-cheat diff guard, original check re-run (+ `5×` flake stability), relevant test suite, optional SonarQube PR gate, SHA-256 canonical proof receipt, approval inbox, and `gh pr create --draft` (never auto-merges).
+7. **5. Reporter (`src/reporter.js` + `src/report-template.js`):** Builds self-contained offline HTML (`reports/morning-report.html`, light theme default), Markdown twin (`MORNING_REPORT.md`), and machine-readable JSON (`report-data.json`) strictly from ledger/state/receipts — never model memory. If `DISCORD_WEBHOOK_URL` is configured, posts a redacted HTTPS embed via `sendDiscordDigest()`.
 
-| Role | Responsibility | Real tool / Omega pattern |
+---
+
+## 3. Omega & Tirion Integration (Exact Implementation)
+
+| Layer | Package / Binary | Exact Usage in Repo |
 |---|---|---|
-| **Orchestrator** | Durable queue, atomic state, file-level mutex (two lanes never edit one file), git-op mutex (Windows index locks), retries, dead-letter, spend cap, quota pause/resume, shutdown summary | Checkpointed Workflow (Recipe **39**), Fair Work Queue / leases / dead-letter (Recipe **43**), Spend Budget Cap (Recipe **09**) |
-| **1. Scout** | Scans source files directly (**never** trusts SonarQube alone for `NOSONAR`, which hides issues), pulls active issues + gate status, filters `KEPT_JUSTIFIED`, scores risk, records `process.env.*` names (never values) | Read-only scanner + SonarQube Cloud API |
-| **2. Autopsy Crew** | Fans out across lanes A/B/C; creates one isolated worktree per item; strips exactly one silencer; runs the deterministic check at **$0 LLM cost**; 3× classifies skipped tests | `tirion worktree add\|list\|remove` + Omega Parallel Fan-out (Recipe **37**) |
-| **3. Surgeon** | **Sole writer of target code.** Sends structured evidence to headless Tirion, parses `result-json`, routes free model lanes, retries exit `75`, max 2 attempts, 1 concurrent writer by default | Omega `CommandSubagentRunner` / `SubagentSupervisor` (Recipe **52**) + `tirion --prompt --format result-json --prompt-permission-mode fail-on-ask --timeout 300` |
-| **4. Gate + Sentinel** | Deterministic guard, zero self-grading: secrets scan, protected-path deny list, anti-cheat diff, original check + 5× flake + relevant tests, optional Sonar PR gate, hashed proof receipt, approval inbox, draft-PR cap | `tirion secrets scan`, default-deny firewall (Recipe **14**), memory gate (Recipe **22**), audit trail (Recipe **19**), approval inbox (Recipe **13**), proof receipts (Recipe **59**) |
-| **5. Reporter** | Builds both handover outputs strictly from `runs/*.jsonl`, receipts, inbox, and `tirion savings` — never from model memory | Deterministic report builder |
+| **Runtime subagent runner** | `@future-agi/omega-core` (`1.9.0`) | Imported directly in [`src/surgeon.js`](src/surgeon.js#L1): `CommandSubagentRunner`, `LocalSandbox`, `createShellSubagentProfile` (`inheritEnv: false`) |
+| **Declared Omega sibling packages** | `@future-agi/omega-sdk` (`1.9.0`), `@future-agi/omega-memory` (`1.9.0`) | Declared in `package.json`; **not** directly imported in `src/`. Durable workflow, queue, locks, receipts, and approval inbox are implemented in native ESM (`src/state.js`, `src/guard.js`, `src/orchestrator.js`) following Omega cookbook patterns (Recipes **09, 13, 14, 19, 22, 37, 39, 43, 52, 59**) |
+| **Primary coding agent & runtime writer** | `tirion` CLI (Sonar) | Authored M0–M4 (`runs/build/`); invoked at runtime for `worktree add\|list\|remove`, `secrets scan`, `savings`, and headless `--prompt --format result-json --prompt-permission-mode fail-on-ask` |
+| **Quality gate** | SonarQube Cloud | Automatic Analysis via [`.sonarcloud.properties`](.sonarcloud.properties) on `Team-Chappal_graveshift` (`main`: Passed, 0 issues) |
 
 ---
 
-## 3. Build Contracts
+## 4. Complete As-Built Module Inventory (`src/` — 21 Modules)
 
-### 3.1 Stack & conventions
+Runtime: **Node.js >= 22.18.0**, native ESM (`"type": "module"`), plain JavaScript, zero build step, **9,479 NCLOC** (per SonarQube Cloud).
 
-- **Runtime:** Node.js **>= 22.18**, native ESM (`"type": "module"`), plain JavaScript — no TypeScript build step for our own code.
-- **Dependencies:** only `@future-agi/omega-core`, `@future-agi/omega-sdk`, `@future-agi/omega-memory` (never `@omega/*`). Everything else uses Node built-ins: `node:fs`, `node:path`, `node:child_process`, `node:crypto`, `node:test`, `node:assert`, global `fetch`.
-- **No new dependency** without explicit approval — keeps the SonarQube gate, Windows install, and supply chain simple.
-- **Windows correctness:** `git config core.longpaths true`; spawn with `shell: false` where possible; kill process trees with `taskkill /PID <pid> /T /F` on timeout; use `path`/`fileURLToPath`, never hand-built separators.
-- **Worktree deps:** link `node_modules` from the base checkout into each worktree (`fs.symlinkSync(base, link, 'junction')` on Windows, `'dir'` elsewhere). Never run a full install per item.
-- **Quality bar:** zero `NOSONAR`, `eslint-disable`, `@ts-ignore`, `@ts-nocheck`, `as any`, or `.skip` in our own code. Never weaken `sonar-project.properties`. Never exclude `src/` from analysis.
-- **Determinism:** no `Math.random()` in state IDs (use counters + timestamps); no wall-clock-dependent tests; sort object keys before hashing receipts.
+| Module | Lines | Primary Role & Key Exports |
+|---|---:|---|
+| `src/autopsy.js` | 925 | Isolated worktree proving, 3× test classification: `autopsyItem`, `runLane`, `stripSilencer`, `detectChecks`, `runCommand`, `classifyTestRuns`, `AutopsyError` |
+| `src/chat-log.js` | 47 | Structured crew narrative helpers: `clipChat`, `agentSay`, `toolCall` |
+| `src/cli.js` | 326 | Command router (`tui`, `start`, `resume`, `status`, `report`, `scan`, `doctor`, `init`, `ui`, `mcp`, `demo:resume`): `parseArgs`, `runCli` |
+| `src/config.js` | 362 | Config merge, validation & free-lane guard: `FREE_LANE_ALLOWLIST`, `DEFAULTS`, `loadConfig`, `ConfigError` |
+| `src/demo.js` | 476 | Offline zero-token pull-the-plug harness: `runDemoWorker`, `runDemoResume` |
+| `src/doctor.js` | 136 | Prerequisite & key-name health check: `runDoctor` |
+| `src/env.js` | 46 | `.env` autoloader (never overwrites shell vars): `graveshiftHome`, `loadDotEnv` |
+| `src/guard.js` | 844 | Gate + Sentinel, anti-cheat, receipts, draft PRs: `DEFAULT_PROTECTED_PATHS`, `matchesProtectedPath`, `assertProtectedPaths`, `detectAntiCheat`, `compareSecretFindings`, `buildReceipt`, `verifyReceipt`, `openDraftPr`, `gateItem`, `GuardError` |
+| `src/mcp.js` | 280 | Zero-dependency stdio MCP server: `MCP_PROTOCOL_VERSION`, `MCP_TOOLS`, `callMcpTool`, `handleMcpMessage`, `startMcpServer` |
+| `src/orchestrator.js` | 677 | Durable shift loop, locks, reconcile, drain: `TERMINAL_STATES`, `ShiftOrchestrator`, `OrchestratorError` |
+| `src/report-template.js` | 954 | Self-contained offline HTML renderer (light default): `escapeHtml`, `renderReportHtml` |
+| `src/reporter.js` | 488 | Ledger aggregator, Markdown/HTML/JSON builders, Discord webhook: `collectReportData`, `renderMarkdown`, `renderHtml`, `buildDiscordPayload`, `sendDiscordDigest`, `buildReports`, `ReporterError` |
+| `src/scout.js` | 947 | Silencer scanner, masking, justification filter, risk scorer: `SILENCER_PATTERNS`, `maskSource`, `isTypeScriptFile`, `isTestFile`, `classifyJustification`, `scoreRisk`, `extractEnvNames`, `scanSource`, `scout`, `ScoutError` |
+| `src/sonar.js` | 366 | Read-only SonarQube Cloud client: `createSonarClient`, `fetchAllIssues`, `getGateStatus`, `SonarError` |
+| `src/state.js` | 785 | Atomic persistence, `TRANSITIONS`, mutex locks, SHA-256 canonical JSON, redaction, JSONL store: `TRANSITIONS`, `atomicWriteJson`, `appendJsonl`, `sha256Hex`, `canonicalJson`, `redactWithCount`, `redact`, `ShiftStore`, `StateError`, `TransitionError`, `LockError` |
+| `src/surgeon.js` | 647 | Omega `CommandSubagentRunner` + headless Tirion + free-lane router: `ALLOWED_ENV_VARS`, `PROVIDER_KEY_ENV_VARS`, `buildSubagentEnv`, `isAllowlistedLane`, `parseRetryAfterMs`, `isQuotaFailure`, `buildFixPrompt`, `parseResultJson`, `chooseLane`, `createOmegaRunner`, `fixItem`, `SurgeonError` |
+| `src/tirion.js` | 652 | Tirion CLI wrapper (headless, worktree, secrets, savings): `tirionBin`, `parseJsonLoose`, `worktreeAdd`, `worktreeList`, `worktreeRemove`, `secretsScan`, `savings`, `summarizeUsage`, `runHeadless`, `TirionError` |
+| `src/tui-bin.js` | 13 | Executable entrypoint for `graveshift-tui` |
+| `src/tui.js` | 862 | Interactive slash-command TUI & live crew board: `SLASH_COMMANDS`, `runTui`, `runLauncher`, `createLiveBoard`, `renderAppFrame`, etc. |
+| `src/ui-cli.js` | 199 | ANSI colorized banners, badges, lane/risk bars: `renderScanVisual`, `renderDoctorVisual`, `renderStatusVisual`, `renderDemoVisual`, `renderHelpVisual` |
+| `src/ui.js` | 390 | Local `127.0.0.1` dashboard server with SSE: `openBrowserUrl`, `buildUiSnapshot`, `renderUiHtml`, `startUiServer` |
 
-### 3.2 Repository layout
+---
 
-```text
-graveshift/
-├── AGENTS.md                     ← auto-loaded by Tirion
-├── ARCHITECTURE.md               ← this spec (contracts below are binding)
-├── LICENSE                       ← MIT
-├── README.md                     ← setup, architecture, Windows limits, AI disclosure
-├── SUBMISSION_CHECKLIST.md
-├── GUIDE.md
-├── package.json                  ← ESM, scripts: start/resume/status/report/test/demo:resume
-├── .env.example                  ← variable names only
-├── sonar-project.properties      ← never excludes src/
-├── graveshift.config.json        ← committed defaults
-├── src/
-│   ├── config.js                 ← load + validate config, target resolution
-│   ├── state.js                  ← atomic persistence, transitions, locks, redaction, JSONL
-│   ├── tirion.js                 ← tirion CLI wrapper (headless, worktree, secrets, savings)
-│   ├── sonar.js                  ← SonarQube Cloud API client (read-only)
-│   ├── scout.js                  ← silencer scanner, justification filter, risk scoring
-│   ├── autopsy.js                ← lane fan-out, strip, deterministic proving, 3× classify
-│   ├── surgeon.js                ← Omega runner + headless Tirion + free model lane router
-│   ├── guard.js                  ← Gate + Sentinel, receipts, inbox, draft PR
-│   ├── reporter.js               ← HTML + Markdown morning report
-│   ├── orchestrator.js           ← durable shift loop, reconcile, heartbeat, drain
-│   └── cli.js                    ← start · resume · status · report · demo:resume
-├── demo-target/                  ← zero-token fixture for judge pull-the-plug repro
-├── test/                         ← node:test unit + crash-resume tests
-├── state/                        ← runtime state (gitignored temp/lock files)
-├── runs/                         ← timestamped redacted JSONL (COMMITTED evidence)
-└── reports/                      ← generated morning report (COMMITTED evidence)
-```
+## 5. Configuration & Free-Lane Allowlist (`graveshift.config.json`)
 
-### 3.3 Configuration
-
-`graveshift.config.json` is committed. Machine overrides live in `graveshift.config.local.json` (gitignored) and merge shallowly.
+Committed defaults (overridable via gitignored `graveshift.config.local.json`):
 
 ```json
 {
-  "target": { "dir": "../graveshift-target", "baseBranch": "main" },
+  "target": { "dir": ".", "baseBranch": "main" },
   "shift": { "hours": 6.5, "minHours": 6, "heartbeatMinutes": 5, "idPrefix": "gs" },
   "lanes": { "A": true, "B": true, "C": true },
   "limits": {
     "maxConcurrentWriters": 1,
-    "maxAttemptsPerItem": 2,
+    "maxAttemptsPerItem": 5,
     "maxDraftPrs": 10,
     "tirionTimeoutSec": 300,
     "checkTimeoutSec": 180,
     "maxShiftCostUsd": 0.05
   },
   "modelLanes": [
+    { "name": "groq-oss-120b", "profile": "groq", "model": "openai/gpt-oss-120b" },
+    { "name": "freepi-deepseek", "profile": "freepi", "model": "deepseek-v4.1-flash" },
     { "name": "gemini-3.5-flash", "profile": "google", "model": "gemini-3.5-flash" },
     { "name": "gemini-3.5-flash-lite", "profile": "google", "model": "gemini-3.5-flash-lite" },
-    { "name": "nemotron-lightning", "profile": "openrouter", "model": "nvidia/nemotron-3.5-lightning:free" },
-    { "name": "groq-oss-120b", "profile": "groq", "model": "openai/gpt-oss-120b" }
+    { "name": "nemotron-lightning", "profile": "openrouter", "model": "nvidia/nemotron-3.5-lightning:free" }
   ],
-  "sonar": { "hostUrl": "https://sonarcloud.io", "organization": "team-chappal", "projectKey": "Team-Chappal_graveshift" },
-  "guard": {
-    "protectedPaths": [
-      ".env*", "**/*.pem", "**/*.key", "**/id_rsa*", "**/credentials*",
-      ".github/workflows/**", "sonar-project.properties", "eslint.config.*",
-      "tsconfig*.json", "package.json", "package-lock.json", "pnpm-lock.yaml", "yarn.lock"
-    ]
-  },
-  "report": { "title": "Grave Shift — Morning Report" }
+  "sonar": { "hostUrl": "https://sonarcloud.io", "organization": "team-chappal", "projectKey": "Team-Chappal_graveshift" }
 }
 ```
 
-**Env vars (names only):** `GEMINI_API_KEY`, `GROQ_API_KEY`, optional `OPENROUTER_API_KEY`, `SONAR_TOKEN`, `TIRION_BIN`, `TIRION_SETTINGS_PATH`, `GRAVESHIFT_CONFIG`, `GRAVESHIFT_TARGET_DIR`, `GRAVESHIFT_MODE` (`live` | `demo`). No secret values in config, logs, receipts, PR bodies, or reports.
+Any lane not present in `FREE_LANE_ALLOWLIST` or containing `fortytwo` fails config validation immediately. `maxShiftCostUsd` (`0.05`) is an emergency hard ceiling; expected and actual spend on free lanes is `$0.00`.
 
-**Config guard:** `modelLanes` must only reference the free profiles above; any lane whose profile is `fortytwo` or whose model is not in the free allow-list fails validation. Lanes whose provider profile is unconfigured (e.g. no `GROQ_API_KEY`) are skipped at startup and logged. `maxShiftCostUsd` is a **5-cent hard ceiling**, not expected spend — every lane is free and reports `$0` spent. Any positive provider-reported charge counts against the cap and stops the shift immediately; reference list-price estimates for free lanes are recorded in `usage` for transparency but never counted as spend.
+---
 
-### 3.4 State, events, receipts, inbox, quota
+## 6. Item State Machine & Atomic Persistence
 
-#### Item state machine
+Exact `TRANSITIONS` map exported by [`src/state.js`](src/state.js):
+
+```javascript
+export const TRANSITIONS = Object.freeze({
+  QUEUED: Object.freeze(['KEPT_JUSTIFIED', 'PARKED_NEEDS_USER', 'STRIPPED']),
+  STRIPPED: Object.freeze(['PROVEN_CLEAN', 'PROVEN_FAILING', 'SONAR_PROVING', 'PARKED_NEEDS_USER']),
+  SONAR_PROVING: Object.freeze(['PROVEN_CLEAN', 'PROVEN_FAILING', 'PARKED_NEEDS_USER']),
+  PROVEN_CLEAN: Object.freeze([]),
+  PROVEN_FAILING: Object.freeze(['FIXING', 'DEAD_LETTER']),
+  FIXING: Object.freeze(['GATED', 'RESTORED_NEEDS_USER', 'DEAD_LETTER', 'PARKED_NEEDS_USER']),
+  GATED: Object.freeze(['PR_OPENED', 'RESTORED_NEEDS_USER', 'DEAD_LETTER']),
+  PR_OPENED: Object.freeze([]),
+  KEPT_JUSTIFIED: Object.freeze([]),
+  PARKED_NEEDS_USER: Object.freeze([]),
+  RESTORED_NEEDS_USER: Object.freeze([]),
+  DEAD_LETTER: Object.freeze([])
+});
+```
+
+### Atomic Write Protocol
+1. Serialize JSON.
+2. Write `file + ".tmp-<pid>-<counter>"` in the same directory.
+3. `fsync` the file descriptor.
+4. `rename` over the target file (atomic on same-volume NTFS/POSIX).
+5. Best-effort directory `fsync`.
+6. Append redacted event line to `runs/<shiftId>.jsonl`.
+
+### Crash Recovery (`demo:resume` Verified)
+On restart, `ShiftOrchestrator` reloads `shift-state.json` (ignoring `.tmp-*`), reconciles active worktrees with `tirion worktree list --json`, skips all terminal states, continues `STRIPPED`/`FIXING` items from their next unfinished step, and logs `shift.resume`.
+
+---
+
+## 7. Security Summary (Full Details in [`docs/SECURITY.md`](docs/SECURITY.md))
+
+- **Honest Windows limit:** Omega `LocalSandbox` on `win32` does **not** enforce OS-level network/filesystem isolation. Use **WSL2 (Linux)** or **Docker** for OS-level confinement.
+- **Compensating layers enforced:** `inheritEnv: false` + 11 non-secret OS vars + 3 optional provider keys; `--prompt-permission-mode fail-on-ask`; `FORBIDDEN_ARGS` (`--allow-network`, `--yes`, `--yolo`); free-lane allowlist; 13 protected-path globs; anti-cheat diff guard; pre-push `tirion secrets scan` diff; regex redaction on every log/receipt/report/Discord embed; `127.0.0.1` dashboard binding with `/api/scan` confined to workspace root; draft PRs only, never auto-merge.
+
+---
+
+## 8. Repository Layout
 
 ```text
-QUEUED
-  ├──► KEPT_JUSTIFIED            (documented rationale / vendor workaround)
-  ├──► PARKED_NEEDS_USER         (protected path / undeclared env / auth-crypto)
-  └──► STRIPPED                  (worktree created, exactly 1 silencer removed)
-         ├──► PROVEN_CLEAN       (check passed without the silencer)
-         ├──► PROVEN_FAILING     (error returned, or test broken/flaky)
-         └──► SONAR_PROVING      (A2 `NOSONAR` only: branch pushed, waiting for Sonar)
-                ├──► PROVEN_CLEAN   (Sonar reports no new issues)
-                └──► PROVEN_FAILING (Sonar reports new issues)
-                └──► FIXING      (Tirion attempt 1 or 2; exit 75 retried)
-                       └──► GATED (secrets + anti-cheat + check + tests + Sonar)
-                              ├──► PR_OPENED
-                              ├──► RESTORED_NEEDS_USER
-                              └──► DEAD_LETTER
+graveshift/
+├── llms.txt                     ← AI-agent entrypoint & fact index
+├── README.md                    ← Landing page, judges table, screenshots
+├── ARCHITECTURE.md              ← This as-built architecture spec
+├── GUIDE.md                     ← Concise user & setup guide
+├── SUBMISSION_CHECKLIST.md      ← Final hackathon checklist
+├── AGENTS.md                    ← Binding rules auto-loaded by Tirion
+├── .sonarcloud.properties       ← Active SonarQube Cloud Automatic Analysis config
+├── sonar-project.properties     ← CLI/CI scanner mirror
+├── graveshift.config.json       ← Committed defaults (5 free model lanes)
+├── .env.example                 ← Variable names only (no secret values)
+├── src/                         ← 21 native ESM modules (9,479 NCLOC)
+├── test/                        ← 17 node:test suites (111/111 passing) + 2 fixtures
+├── demo-target/                 ← Zero-token offline crash-recovery fixture
+├── runs/
+│   ├── gs-20261222-060508.jsonl ← 6h 34m 21s live overnight ledger (2,575 events)
+│   ├── demo-*.jsonl             ← 3 verified offline crash-resume ledgers
+│   └── build/                   ← 121 Tirion build session artifacts (+ attempts/)
+├── reports/
+│   ├── overnight/               ← Live shift HTML/MD/JSON (served on GitHub Pages)
+│   └── demo/                    ← Offline demo HTML/MD/JSON (kept separate)
+└── docs/
+    ├── README.md                ← Documentation portal
+    ├── PROOFS.md                ← Forensic audit dossier (all numbers & root causes)
+    ├── SECURITY.md              ← Security model & Windows confinement analysis
+    ├── RUNBOOK.md               ← Operations, Discord, MCP, Sonar, troubleshooting
+    ├── SUBMISSION.md            ← Submission form values & scorecard map
+    ├── FEEDBACK.md              ← Tirion & Omega product feedback
+    ├── DEMO.md                  ← 2:54 video shot list
+    ├── SOCIAL.md                ← X & LinkedIn copy
+    ├── RULES.md / SCHEDULE.md / JUDGES.md / FAQ.md
+    └── assets/                  ← architecture.png, .excalidraw, demo/tui/report/discord/sonar jpgs
 ```
 
-`state.js` exports a `TRANSITIONS` map; `transition()` rejects any edge not in the map.
-
-#### `state/shift-state.json`
-
-```json
-{
-  "schemaVersion": 1,
-  "shiftId": "gs-20261222-2300",
-  "phase": "RUNNING",
-  "target": { "dir": "C:/...", "repo": "Team-Chappal/<fork>", "baseSha": "..." },
-  "startedAt": "2026-12-22T17:30:00.000Z",
-  "updatedAt": "...",
-  "endedAt": null,
-  "items": {
-    "gs-a-0001": {
-      "id": "gs-a-0001", "lane": "A", "file": "src/foo.ts", "line": 42,
-      "kind": "ESLINT_DISABLE", "raw": "// eslint-disable-next-line ...",
-      "justification": null, "risk": "MEDIUM", "status": "QUEUED",
-      "attempts": 0, "worktree": null, "branch": null,
-      "check": { "cmd": null, "exitCode": null, "summary": null },
-      "classify": null,
-      "tirion": { "sessionId": null, "profile": null, "model": null, "usage": null, "exitCode": null },
-      "receipt": { "sha256": null, "path": null },
-      "pr": { "number": null, "url": null },
-      "reason": null, "createdAt": "...", "updatedAt": "..."
-    }
-  },
-  "counters": { "queued": 0, "autopsied": 0, "deadRemoved": 0, "fixed": 0, "prs": 0, "parked": 0, "deadLetter": 0 },
-  "locks": { "files": {}, "git": null },
-  "budget": { "spentUsd": 0, "maxUsd": 0 }
-}
-```
-
-#### `runs/<shiftId>.jsonl` — one JSON object per line
-
-```json
-{"ts":"2026-12-22T17:30:01.123Z","shiftId":"gs-20261222-2300","event":"shift.start","data":{"target":"...","baseSha":"..."},"redactions":0}
-{"ts":"...","event":"item.transition","itemId":"gs-a-0001","from":"QUEUED","to":"STRIPPED","step":"autopsy.strip","attempt":1,"data":{...},"redactions":0}
-{"ts":"...","event":"tirion.call","itemId":"gs-a-0001","data":{"sessionId":"sess_...","profile":"google","model":"gemini-3.5-flash","exitCode":0,"usage":{...}},"redactions":0}
-{"ts":"...","event":"shift.pause_quota","data":{"lane":"gemini-flash","until":"..."},"redactions":0}
-{"ts":"...","event":"shift.heartbeat","data":{"done":12,"queued":88,"prs":3,"parked":2},"redactions":0}
-```
-
-Event names: `shift.start`, `shift.resume`, `shift.heartbeat`, `shift.pause_quota`, `shift.resume_quota`, `shift.drain`, `shift.end`, `item.transition`, `tirion.call`, `guard.block`, `pr.open`, `error`. Every line passes through `redact()` first.
-
-#### `state/receipts/<itemId>.json` — proof receipt
-
-```json
-{
-  "schemaVersion": 1, "itemId": "gs-a-0001", "shiftId": "gs-20261222-2300",
-  "targetSha": "...",
-  "before": { "file": "src/foo.ts", "line": 42, "silencer": "...", "check": { "cmd": "...", "exitCode": 1, "stderrSha256": "..." } },
-  "after": {
-    "diffSha256": "...", "diffStat": "1 file changed, 2 insertions(+), 1 deletion(-)",
-    "check": { "cmd": "...", "exitCode": 0 },
-    "tests": { "cmd": "...", "exitCode": 0 },
-    "flakeRuns": null
-  },
-  "tirion": { "sessionId": "sess_...", "profile": "google", "model": "gemini-3.5-flash", "exitCode": 0, "usage": {}, "durationMs": 41234 },
-  "sonar": { "gate": "OK", "url": "..." },
-  "guard": { "secrets": "clean", "antiCheat": "pass", "protectedPaths": "pass" },
-  "receiptSha256": "...", "createdAt": "..."
-}
-```
-
-`receiptSha256` = SHA-256 of canonical JSON (sorted keys) **excluding** the `receiptSha256` field. `verifyReceipt()` recomputes it.
-
-#### `state/approval-inbox.jsonl`
-
-Append-only entries: `{ id, itemId, reason, file, line, snippetRedacted, risk, suggestedAction, status: "OPEN", createdAt, resolvedAt }`. Reasons: `needs_secret`, `undeclared_env`, `auth_crypto`, `protected_path`, `anti_cheat_blocked`, `sonar_gate_failed`, `pr_cap_reached`, `test_needs_env`, `tirion_failed`.
-
-#### `state/quota.json`
-
-Per lane: `{ attempts, successes, failures, lastRateLimitAt, cooldownUntil, exhaustedUntil }`. The router skips cooling lanes and never selects a paid profile.
-
-#### Atomic persistence protocol
-
-1. Serialize JSON.
-2. Write `file + ".tmp-<pid>-<counter>"` in the **same directory**.
-3. `fsync` the file handle.
-4. `rename` over the target (atomic on NTFS for same-volume).
-5. Best-effort `fsync` the directory.
-6. Append the corresponding event line and flush.
-
-Never mutate the in-memory state before the write resolves. On write failure, keep the previous file and surface a fatal error.
-
 ---
 
-### 3.5 Module contracts
+## 9. AI Tooling Disclosure (per Hackathon FAQ)
 
-These signatures are binding. Implementation details are Tirion's job; exported names and behavior are not.
-
-| Module | Exports | Acceptance |
-|---|---|---|
-| `config.js` | `loadConfig({ cwd, overrides })`, `DEFAULTS`, `ConfigError` | Merges local overrides, validates model lanes/paths/limits, resolves absolute target dir, never reads `.env` values |
-| `state.js` | `ShiftStore` (`open`, `transition`, `save`, `appendEvent`, `acquireFileLock`, `releaseFileLock`, `acquireGitLock`, `releaseGitLock`, `writeReceipt`, `addInboxEntry`, `setQuota`), `atomicWriteJson`, `redact`, `appendJsonl`, `TRANSITIONS` | Atomic writes survive a hard kill; transition validation; redaction covers tokens/keys/URLs with credentials; concurrent lock tests pass |
-| `tirion.js` | `tirionBin`, `runHeadless`, `worktreeAdd({ slug, branch, from })`, `worktreeList`, `worktreeRemove`, `secretsScan`, `savings` | Parses `--json` / `result-json`; enforces timeout + process-tree kill; never prints env values; returns structured errors |
-| `sonar.js` | `createSonarClient`, `fetchAllIssues` | Read-only; handles missing token (returns `{ available: false }`); paginates `/api/issues/search`; reads `/api/qualitygates/project_status` |
-| `scout.js` | `SILENCER_PATTERNS`, `scanSource`, `classifyJustification`, `scoreRisk`, `scout` | Finds all lane patterns with file:line; ignores vendor/build dirs; `KEPT_JUSTIFIED` only on strong evidence; dedupes against state |
-| `autopsy.js` | `autopsyItem`, `runLane`, `stripSilencer`, `detectChecks`, `runCommand`, `classifyTestRuns` | Strips exactly one silencer; one worktree per item; 3× classification correct; A2 `NOSONAR` uses the Sonar proof path or parks honestly; check timeouts kill trees; base checkout never modified |
-| `surgeon.js` | `fixItem`, `buildFixPrompt`, `parseResultJson`, `chooseLane` | Uses Omega `CommandSubagentRunner` with `inheritEnv: false`; fail-on-ask; exit 75 retried; max 2 attempts; paid profiles impossible; records real `session_id` + usage |
-| `guard.js` | `gateItem`, `detectAntiCheat`, `assertProtectedPaths`, `openDraftPr`, `buildReceipt`, `verifyReceipt` | Blocks new silencers/`as any`/deleted assertions/config weakening; 5× flake verification; secrets scan compared to base; receipt verifies; draft PR cap enforced |
-| `reporter.js` | `buildReports`, `renderHtml`, `renderMarkdown` | HTML is one self-contained offline file; every number traces to state/events/receipts; all target text HTML-escaped; honest "not done" section |
-| `orchestrator.js` | `ShiftOrchestrator` (`run`, `tick`, `reconcile`, `heartbeat`, `drain`) | Start/resume identical after kill; 0 terminal items repeated; quota pause + resume logged; shift ends at `hours` or queue exhaustion |
-| `cli.js` | command router | `start`, `resume`, `status`, `report`, `demo:resume`; clear exit codes; `--json` for status |
-
----
-
-## 4. Execution Flow
-
-### 4.1 Scout rules
-
-- Walk `.js .jsx .ts .tsx .mjs .cjs` under the target; skip `node_modules`, `.git`, `dist`, `build`, `coverage`, `vendor`, `*.min.js`, and generated files.
-- Patterns are line-anchored and case-sensitive where the language is. `as any` uses a word-boundary regex; `.only` is only a silencer inside `describe`/`it`/`test` calls.
-- **Justification filter** (same or adjacent line): ticket ID (`ABC-123`), URL, or words `reason`, `because`, `workaround`, `upstream`, `intentional`, `generated`, `security`, `legacy` in a comment. Anything weaker is autopsied.
-- Risk: `HIGH` for auth/crypto/payment/security paths or skipped tests with no assertions; `MEDIUM` for core `src/`; `LOW` for docs/examples.
-- `process.env.X` names are recorded for the Sentinel; values are never read.
-- SonarQube Cloud: fetch active issues and project gate status. Sonar issues enrich items but never replace direct source scanning.
-
-### 4.2 Autopsy rules
-
-- Create worktree: `tirion worktree add gs-<shiftShort>-<itemId> --branch graveshift/<shiftId>/<itemId> --from <baseBranch> --json` → path + branch. Slug must be filesystem-safe and unique.
-- Junction `node_modules` from the base checkout before running checks.
-- Strip exactly one silencer with a precise line edit (no reformatting).
-- Detect the target's commands from `package.json` scripts, falling back to local binaries (`npx --no-install eslint`, `npx --no-install tsc --noEmit`, `npx --no-install vitest run <file>`, `npx --no-install jest <file> --runInBand`, `npx --no-install mocha <file>`).
-- Lane C runs the single test file 3×: all pass → `PASSING`; all fail → `BROKEN`; mixed → `FLAKY`; environment error signatures (missing env/db/docker/network) → `NEEDS_ENV`.
-- **`NOSONAR` items:** the only honest proof is Sonar analysis. If the project has PR/branch analysis, strip the comment, push a branch, and let the SonarQube PR gate prove it (new issues → restore/park; clean → dead suppression). If the plan or token is unavailable, park as `sonar_proof_unavailable`; never mark a `NOSONAR` item `PROVEN_CLEAN` from ESLint/tsc alone.
-- Timeout per check (`checkTimeoutSec`, default 180). Capture at most 8 KB of redacted stderr/stdout.
-- `PROVEN_CLEAN` means the check passes **without** the silencer. `PROVEN_FAILING` means it fails or the test is broken/flaky.
-
-### 4.3 Surgeon rules
-
-- Prompt contains: item, file:line, exact silencer, check command, exit code, redacted error excerpt, target `AGENTS.md` conventions if present, and hard constraints:
-  - fix the root cause; do not re-add or add any suppression;
-  - no `as any`, no `@ts-ignore`, no `.skip`, no config weakening;
-  - no dependency changes, no network, no unrelated files;
-  - run the check command before finishing.
-- Invocation: Omega `CommandSubagentRunner` (`inheritEnv: false`, explicit env allowlist) running
-  `tirion --prompt <prompt> --cd <worktree> --format result-json --prompt-permission-mode fail-on-ask --timeout 300 --build-provider-profile <profile> --build-base-model <model>`.
-- Do **not** pass `--allow-network`.
-- Parse `{ final_text, outcome, session_id, usage }`; persist session id and usage into state + event log.
-- Exit codes: `0` ok; `75` transient provider drop → retry same lane after backoff; `143` timeout → one retry; `1` permission/failure → retry once on the next free lane, then `DEAD_LETTER`.
-- **Free lane router:** first lane not in cooldown; on `429` / `quota` / `RESOURCE_EXHAUSTED` / `rate limit` in output, mark cooldown and try next; if all lanes are cooling, log `shift.pause_quota`, sleep until the earliest reset, then resume. Never select a paid profile. If the shift ends while paused, drain and report honestly.
-
-### 4.4 Gate + Sentinel rules
-
-1. `tirion secrets scan <worktree> --format json` → block any **new** secret-shaped finding vs. the base scan.
-2. Protected paths: reject diffs touching `.env*`, keys, credentials, workflows, Sonar/ESLint/TS config, lockfiles, `package.json`.
-3. Anti-cheat on `git diff -U0 <base>...HEAD`: reject added silencers (`NOSONAR`, `eslint-disable`, `@ts-ignore`, `@ts-nocheck`, `@ts-expect-error`, `as any`, `.skip(`, `.only(`), deleted assertions without replacements, and any weakening of the gate.
-4. Re-run the original check. For flakes, require **5 consecutive passes** of the single test file.
-5. Run the relevant test suite once (same package/directory when possible; full suite with a 600s cap otherwise).
-6. SonarQube PR gate when PR analysis is available; otherwise record `NOT_AVAILABLE` and rely on local checks. Never weaken the gate.
-7. Build the proof receipt, commit the worktree with a message containing item id + Tirion session id, push the branch, open a **draft** PR via `gh pr create --draft` with a redacted evidence body.
-8. If cap reached or any guard fails: restore/reset the worktree, park the item in the approval inbox with a reason, log `guard.block`, and continue the queue.
-
-### 4.5 Reporter rules
-
-`reports/morning-report.html` is a single self-contained file (inline CSS/JS, no external requests), plus `reports/MORNING_REPORT.md`. Sections:
-
-1. **Shift header** — start/end, unattended duration, target repo + SHA, Sonar gate status, crash/resume pill.
-2. **KPI strip** — autopsied · dead silencers deleted · real fixes proven · parked · Tirion `$` cost/savings · anti-cheat catches.
-3. **Needs your morning call** — parked items with reason, risk, `file:line`, redacted snippet, copyable action/PR link.
-4. **Proven fixes** — filterable by lane; before (silencer + reopened error) → after (diff stat, receipt hash, draft PR, Tirion cost/duration).
-5. **What went wrong & not done** — timeouts, rejected cheat attempts, dead letters, unstabilized flakes, exit-75 retries, quota pauses.
-6. **Sentinel security ledger** — protected paths blocked, redactions, secret-shaped hits (`file:line` only), audit hash verification, honest Windows confinement note.
-7. **Timeline + raw evidence** — swimlane bars, crash/resume marker, expandable JSONL excerpts linked to `runs/`.
-
----
-
-## 5. Crash Safety — Pull-the-Plug Contract
-
-Every transition is persisted **before** the next side effect. On `Ctrl+C`, `taskkill /F`, or power loss:
-
-1. Reload `state/shift-state.json` (ignore `.tmp` files).
-2. Reconcile worktrees via `tirion worktree list --json`; map branch/path back to items.
-3. If an item is `STRIPPED` / `FIXING` and its worktree exists → continue from the next step, never re-strip.
-4. If the worktree is missing → recreate it and repeat only the **unfinished** step.
-5. If a receipt exists → mark `GATED`; if a PR exists → mark `PR_OPENED`; never redo them.
-6. Skip every terminal state: `KEPT_JUSTIFIED`, `PARKED_NEEDS_USER`, `PR_OPENED`, `RESTORED_NEEDS_USER`, `DEAD_LETTER`.
-7. Log `shift.resume` with the crash/resume gap and the resumed item/step id.
-
-**Demo proof:** `npm run demo:resume` runs the fixture, kills the process at a known checkpoint, restarts it, and asserts:
-- terminal item ids before the kill are untouched after resume;
-- no completed item is processed twice;
-- the resumed item continues at its next step;
-- both runs write separate, timestamped `runs/demo-*.jsonl` evidence.
-
----
-
-## 6. Security Model (Honest)
-
-`omega doctor sandbox` confirms that on Windows (`win32`) Omega's `LocalSandbox` has **no OS-level network confinement** and does not confine arbitrary child filesystem access. We do not claim otherwise.
-
-Enforced layers:
-
-1. `inheritEnv: false` on the subagent runner; only explicit non-secret Windows path vars (`LOCALAPPDATA`, `APPDATA`, `USERPROFILE`, `SYSTEMROOT`, `TIRION_SETTINGS_PATH`) plus the selected provider key are passed.
-2. `--prompt-permission-mode fail-on-ask` — unexpected approval requests fail instead of hanging overnight.
-3. `tirion secrets scan` before any push or report.
-4. Path deny-list + `process.env.*` **name-only** inspection.
-5. Regex/entropy redaction for every log line, receipt, PR body, and report.
-6. Anti-cheat diff guard; **draft PRs only**, never auto-merge.
-7. For real OS isolation, document running the shift in **WSL2 (Linux) or Docker**.
-
----
-
-## 7. Targets
-
-| Target | Purpose | External tokens |
-|---|---|---|
-| **Real MIT/Apache JS/TS OSS fork** (under `Team-Chappal/`, **80–150+ natural silencers**) | Authentic **6+ hour unattended run**, real draft PRs, zero fake comments, zero sleep padding | GitHub + SonarQube + free model lane |
-| **`demo-target/`** (`npm run demo:resume`) | Zero-token local fixture so finalist judges can verify pull-the-plug on any machine | **None** (offline, deterministic fixture mode) |
-
-Keep logs strictly separated and labeled (`mode: "live"` vs `mode: "demo"`). The fixture is a crash-recovery harness, not a staged live run.
-
-**Fixture design:** plain Node.js package with one silencer per lane plus one justified suppression; deterministic check scripts (`node scripts/check-*.js`) so no npm install and no network are needed. `GRAVESHIFT_MODE=demo` uses a fixture surgeon that applies a pre-authored patch file — clearly labeled in every log line and report.
-
----
-
-## 8. Day-1 Smoke Tests (run before building the crew)
-
-1. `tirion doctor` → no missing-provider failure. Headless check:
-   ```powershell
-   tirion --prompt "Reply with ok" --format result-json --prompt-permission-mode fail-on-ask --timeout 60 --build-provider-profile google --build-base-model gemini-3.5-flash
-   ```
-2. Omega `CommandSubagentRunner` + `inheritEnv: false` test: `tirion.exe` runs with only the explicit path env vars + `GEMINI_API_KEY`; unrelated parent secrets are invisible.
-3. Inspect installed `@future-agi/omega-{core,sdk,memory}` exports before importing any recipe symbol (the `^1.8.3` range resolved to 1.9.0 on 2026-12-21; the Omega CLI is 1.8.3).
-4. `git config core.longpaths true`; verify worktree `node_modules` junction works.
-5. SonarQube Cloud: import `Team-Chappal/graveshift`, confirm OSS vs Free plan, green default gate on `main`.
-6. Free lane check: Groq key (if added) returns a valid completion; OpenRouter free model responds; no lane can select a paid model.
-
----
-
-## 9. Build Milestones (module-by-module in Tirion)
-
-Every milestone = one or more real Tirion sessions, a commit, tests passing, and a `runs/` session record.
-
-| # | Milestone | Definition of done |
-|---|---|---|
-| **M0** | Skeleton + smoke | `package.json`, `.env.example`, `sonar-project.properties`, config, dirs; Day-1 tests pass; Omega exports verified |
-| **M1** | `state.js` + `config.js` | Atomic write/rename survives kill test; transitions validated; redaction tests; config validation |
-| **M2** | `tirion.js` + `sonar.js` | Headless JSON parse, worktree add/list/remove, secrets scan, savings; Sonar client degrades cleanly without token |
-| **M3** | `scout.js` | Finds all lane patterns, justification filter, risk scoring, dedupe, unit tests |
-| **M4** | `autopsy.js` | One-worktree-per-item, strip exactly one, 3× classification, A2 Sonar proof/park path, timeout kills tree, fixture lane tests |
-| **M5** | `surgeon.js` | Omega runner + fail-on-ask + exit-75 retry + free lane router + session id/usage capture; mock-runner tests |
-| **M6** | `guard.js` | Secrets/protected-path/anti-cheat/receipt/inbox/draft-PR cap tests; 5× flake verification |
-| **M7** | `orchestrator.js` + `cli.js` | Start/resume parity, file+git locks, quota pause, heartbeat, drain, status/report commands |
-| **M8** | `reporter.js` | Self-contained HTML + Markdown from ledger only; escaping and empty-state tests |
-| **M9** | `demo-target/` + `demo:resume` | Offline kill/restart passes with zero repeated work; report artifact generated |
-| **M10** | Live rehearsal | One real item per lane end-to-end on the OSS fork; draft PR opened; anti-cheat catch verified |
-
----
-
-## 10. Remaining Timeline (Dec 21 → 23)
-
-- **Dec 21 (today):** name + repo rename done; clean repo; finalize architecture; pick/fork the OSS target; import SonarQube; run Day-1 smoke tests; scaffold in Tirion.
-- **Dec 22:** finish M1–M9, rehearse one item per lane, then disable Windows sleep/hibernate and start the genuine **≥6.5–7 hour** unattended run (do not touch it).
-- **Dec 23:** build the final morning report from real data; run the separate pull-the-plug recording (outside the 6h window); record the ≤3-minute demo; verify Sonar green on `main`; post on X + LinkedIn; submit the feedback form and project before **11:59 PM IST**.
-
----
-
-## 11. AI Tooling Disclosure (per FAQ)
-
-- **Primary builder:** **Tirion** (Sonar) — M0–M4 (`config.js`, `state.js`, `tirion.js`, `sonar.js`, `scout.js`, `autopsy.js`, and tests) authored in real Tirion sessions, with session logs exported in `runs/build/`.
-- **Auxiliary tools:** **T3 Code / OpenCode** — hackathon research, idea critique, architecture/specification writing, test execution, code review, documentation, M2–M4 bugfixes, and M5–M8 (`surgeon.js`, `guard.js`, `orchestrator.js`, `cli.js`, `reporter.js`, and tests) completed after free-tier API quota limits blocked further Tirion sessions.
-- **Agent runtime:** **Omega** (Future AGI) — durable workflow, queue, fan-out, subagent supervision (`CommandSubagentRunner` + `LocalSandbox`), guardrails, and recovery.
+- **Primary builder:** **Tirion** (Sonar) — authored **M0–M4** (`config.js`, `state.js`, `tirion.js`, `sonar.js`, `scout.js`, `autopsy.js`, and tests). Session artifacts are archived in [`runs/build/`](runs/build/) (`121` files, including failed attempts kept honestly in `runs/build/attempts/`).
+- **Auxiliary tools:** **T3 Code / OpenCode** — hackathon research, architecture/spec writing, test runs, code review, docs, M2–M4 bugfixes, and completing **M5–M8** (`surgeon.js`, `guard.js`, `orchestrator.js`, `cli.js`, `reporter.js`, TUI, MCP server, web dashboard, and tests) after free-tier API quota limits blocked further Tirion sessions.
+- **Agent runtime:** **Omega** (`@future-agi/omega-core` `1.9.0`) in [`src/surgeon.js`](src/surgeon.js#L1).

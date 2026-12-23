@@ -185,20 +185,32 @@ Live shift failover: Groq → Freepi DeepSeek → Gemini flash → Gemini lite �
 
 Omega `LocalSandbox` is not OS-level isolation on Windows. Overnight safety is `inheritEnv: false`, Tirion `fail-on-ask`, secrets scan, path deny-lists, redaction, anti-cheat diffs, draft PRs only.
 
+## Documentation
+
+For human judges and AI review agents:
+
+| Doc | What's inside |
+|---|---|
+| [`llms.txt`](llms.txt) | Agent-friendly single-page manifest, verified metrics, and explicit non-claims |
+| [`docs/README.md`](docs/README.md) | Master documentation portal & reading paths |
+| [`ARCHITECTURE.md`](ARCHITECTURE.md) | As-built spec: all 21 `src/*.js` modules, exports, state machine, Omega + Tirion wiring |
+| [`docs/PROOFS.md`](docs/PROOFS.md) | Forensic audit dossier: event counts, 167-call model matrix, `needs_secret` root causes, Sonar API record, demo logs |
+| [`docs/SECURITY.md`](docs/SECURITY.md) | Threat model, honest Windows `LocalSandbox` disclosure, 7 defense-in-depth layers |
+| [`docs/RUNBOOK.md`](docs/RUNBOOK.md) | Operations runbook: CLI, TUI, MCP, web UI, Discord digest, SonarQube setup, troubleshooting |
+| [`GUIDE.md`](GUIDE.md) | Quick setup & usage reference |
+
 ## Repo map
 
 ```text
-src/                 orchestrator, scout, autopsy, surgeon, gate, TUI, reporter
-demo-target/         fixture for npm run demo:resume
-runs/                redacted JSONL, 6h live shift + Tirion build sessions
-reports/overnight/   morning report from the live shift
+src/                 21 native ESM modules (orchestrator, scout, autopsy, surgeon, gate, TUI, MCP, UI, reporter)
+test/                17 node:test suites (111/111 passing) + 2 fixtures
+demo-target/         offline fixture for npm run demo:resume
+runs/                redacted JSONL, 6h live shift + 3 demo logs + 121 Tirion build artifacts
+reports/overnight/   morning report from the live shift (HTML, MD, JSON)
 reports/demo/        morning report from demo:resume
-docs/assets/         architecture, demo, TUI, report, Discord, Sonar
-GUIDE.md             setup, slash commands, env
-ARCHITECTURE.md      lanes, roles, fail-closed rules
+docs/                portal, proofs, security, runbook, submission archive, assets
+llms.txt             AI-agent entrypoint & fact index
 ```
-
-More: [GUIDE.md](GUIDE.md) · [ARCHITECTURE.md](ARCHITECTURE.md)
 
 ## License
 

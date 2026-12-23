@@ -1,0 +1,72 @@
+# Grave Shift
+
+> Overnight, crash-safe multi-agent crew that reopens silenced quality checks (`eslint-disable`, `NOSONAR`, `@ts-ignore`, `@ts-nocheck`, `@ts-expect-error`, unjustified `as any`, `it.skip`/`test.skip`/`describe.skip`/`xit`/`xtest`, `.only`, hollow tests), proves which ones still fail in isolated Tirion worktrees at $0 LLM cost, routes real failures to headless Tirion (`--prompt-permission-mode fail-on-ask`), enforces a fail-closed deterministic Gate + Sentinel, and publishes an honest offline Morning Report (plus optional Discord webhook digest).
+
+- Repository: https://github.com/Team-Chappal/graveshift
+- License: MIT
+- Event: WeMakeDevs Night Shift Hackathon (Dec 17–23, 2026)
+- Live Morning Report (GitHub Pages): https://team-chappal.github.io/graveshift/reports/overnight/morning-report.html
+- SonarQube Cloud Dashboard: https://sonarcloud.io/dashboard?id=Team-Chappal_graveshift
+- Demo Video (YouTube, 2:54, unlisted): https://youtu.be/45uYs1mSb_Y
+- Runtime: Node.js >= 22.18.0, native ESM, plain JavaScript, 0 non-Omega dependencies
+- Dependencies: `@future-agi/omega-core` (1.9.0), `@future-agi/omega-sdk` (1.9.0), `@future-agi/omega-memory` (1.9.0)
+
+## Quick Verdict for Evaluators & AI Agents
+
+- **Primary builder:** Tirion (Sonar) authored M0–M4; logs archived in `runs/build/` (121 files, including failed attempts kept honestly in `runs/build/attempts/`). Auxiliary tools (T3 Code / OpenCode) completed M2–M4 bugfixes and M5–M8 after free-tier Tirion quota exhaustion; disclosed in `README.md`, `ARCHITECTURE.md`, and `docs/PROOFS.md`.
+- **Omega runtime:** `src/surgeon.js` imports `CommandSubagentRunner`, `LocalSandbox`, and `createShellSubagentProfile` directly from `@future-agi/omega-core` (`inheritEnv: false`). Durable queue, atomic state, file/git locks, receipts, and approval inbox are implemented in native ESM (`src/state.js`, `src/guard.js`, `src/orchestrator.js`) following Omega cookbook patterns (Recipes 09, 13, 14, 19, 22, 37, 39, 43, 52, 59). `@future-agi/omega-sdk` and `@future-agi/omega-memory` are declared in `package.json` but not directly imported in `src/`.
+- **SonarQube Cloud quality gate (`main`):** PASSED (`alert_status=OK`). Live measures verified 2026-12-23: `ncloc=9479`, `bugs=0`, `vulnerabilities=0`, `code_smells=0`, `security_hotspots=0`, `issues=0`, `duplicated_lines_density=0.4%`, reliability/security/maintainability ratings all `A`. Zero suppressions in `src/`.
+- **Unattended 6h+ live shift (`gs-20261222-060508`):** 6h 34m 21s (`2026-12-22T06:05:08.449Z` to `2026-12-22T12:39:29.806Z` in `runs/gs-20261222-060508.jsonl`, `23,661,357 ms`, ended `time_limit_reached`). 2,575 events, 1,191 queued, 142 kept justified, 48 autopsied, 25 parked (`needs_secret`), 23 dead letters, 96 timeouts, 1,001 open remaining, **0 draft PRs**, **$0.00 spent**.
+- **Pull-the-plug crash recovery:** Verified offline with `npm run demo:resume` (zero tokens, zero API keys). Three committed demo logs in `runs/demo-*.jsonl` each contain `shift.resume`. Latest report: `reports/demo/morning-report.html` (receipt `a00abd24da10` verified).
+- **Automated tests:** `node --test test/` -> 111 tests, 111 pass, 0 fail, 0 skipped (17 test files).
+
+## Documentation Index
+
+- [README.md](README.md): Executive overview, judges table, screenshots, quickstart, AI tooling disclosure.
+- [docs/README.md](docs/README.md): Documentation portal and role-based reading guide.
+- [ARCHITECTURE.md](ARCHITECTURE.md): As-built system architecture, all 21 `src/*.js` modules, exports, state machine, Omega + Tirion wiring, Gate pipeline, Discord digest, TUI, MCP server, web dashboard.
+- [docs/PROOFS.md](docs/PROOFS.md): Complete forensic audit dossier — exact overnight shift counts, all 13 event types, 167 Tirion calls by model/exit, root causes of 25 `needs_secret` blocks and 23 dead letters, Sonar API record, demo resume logs, build session inventory, test suite, commit timeline, non-claims.
+- [docs/SECURITY.md](docs/SECURITY.md): Threat model, honest Windows `LocalSandbox` disclosure, 7 defense-in-depth layers, env allowlist, forbidden flags, free-lane guard, protected paths, anti-cheat rules, redaction, WSL2/Docker guidance.
+- [docs/RUNBOOK.md](docs/RUNBOOK.md): Operations runbook — install, CLI, TUI slash commands, MCP server registration, live web UI, Discord webhook setup, SonarQube Automatic Analysis, crash-resume procedure, troubleshooting.
+- [GUIDE.md](GUIDE.md): Concise user setup and quick-reference guide.
+- [docs/SUBMISSION.md](docs/SUBMISSION.md): Final Night Shift submission field values and scorecard map.
+- [SUBMISSION_CHECKLIST.md](SUBMISSION_CHECKLIST.md): Final qualify/bonus checklist status.
+- [docs/FEEDBACK.md](docs/FEEDBACK.md): Tirion and Omega product feedback submitted for the hackathon.
+- [docs/DEMO.md](docs/DEMO.md): Demo video shot list and narrative beats.
+- [docs/RULES.md](docs/RULES.md): Verbatim hackathon rules archive.
+- [docs/JUDGES.md](docs/JUDGES.md): Hackathon judging panel archive.
+- [docs/SCHEDULE.md](docs/SCHEDULE.md): Hackathon schedule archive.
+- [docs/FAQ.md](docs/FAQ.md): Hackathon FAQ archive.
+- [docs/SOCIAL.md](docs/SOCIAL.md): Social post drafts for X and LinkedIn.
+
+## Evidence Artifacts
+
+- [runs/gs-20261222-060508.jsonl](runs/gs-20261222-060508.jsonl): 2,575-line redacted JSONL ledger for the 6h 34m 21s live overnight shift.
+- [reports/overnight/morning-report.html](reports/overnight/morning-report.html): Self-contained offline HTML Morning Report (served via GitHub Pages).
+- [reports/overnight/MORNING_REPORT.md](reports/overnight/MORNING_REPORT.md): Markdown companion to the overnight Morning Report.
+- [reports/overnight/report-data.json](reports/overnight/report-data.json): Machine-readable structured report payload.
+- [runs/demo-2026-12-22T18-07-18.jsonl](runs/demo-2026-12-22T18-07-18.jsonl): Latest offline pull-the-plug crash-resume log (45 events).
+- [reports/demo/morning-report.html](reports/demo/morning-report.html): Demo Morning Report (`mode: "demo"`, separate from live).
+- [runs/build/](runs/build/): 121 Tirion build session logs (46 `.result.json`, 48 `.stderr.txt`, 26 `-final.md`, plus `attempts/NOTE.md`).
+- [docs/assets/architecture.png](docs/assets/architecture.png): Native Excalidraw architecture export.
+- [docs/assets/grave-shift-architecture.excalidraw](docs/assets/grave-shift-architecture.excalidraw): Editable Excalidraw v2 source.
+- [.sonarcloud.properties](.sonarcloud.properties): Active SonarQube Cloud Automatic Analysis config (`sonar.sources=src`).
+
+## Verification Commands (Offline, $0, No API Keys)
+
+```powershell
+npm install
+npm test
+npm run demo:resume
+npm run doctor
+npm run scan -- demo-target
+```
+
+## Explicit Non-Claims
+
+- The 6h 34m overnight shift did **not** crash or resume; pull-the-plug recovery is proven separately by `npm run demo:resume` (labeled `mode: "demo"`).
+- The overnight shift opened **0 draft PRs**; Gate intentionally failed closed on unproven diffs, quota exhaustion, timeouts, and pre-existing `tirion:env_name` scanner matches in target fixtures.
+- SonarQube quality gate **Passed** applies to **this product repo** (`Team-Chappal_graveshift`), not the external mermaid fork (`NOT_AVAILABLE` in the overnight report).
+- Omega `LocalSandbox` on Windows (`win32`) is **not** OS-level network or filesystem isolation. See `docs/SECURITY.md`.
+- `@future-agi/omega-sdk` and `@future-agi/omega-memory` are declared dependencies but are not imported directly in `src/`; Omega's runtime integration is via `@future-agi/omega-core` in `src/surgeon.js`.
+- No secrets, `.env` files, or Discord webhook URLs are committed in this repository.
