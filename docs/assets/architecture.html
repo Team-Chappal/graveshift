@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Grave Shift architecture</title>
+<style>
+  html, body { margin: 0; background: #0b0d10; }
+  .board {
+    width: 1600px;
+    height: 900px;
+    position: relative;
+    background:
+      radial-gradient(1200px 500px at 50% -10%, #151922 0%, #0b0d10 55%);
+    color: #e8eaed;
+    font-family: "Ink Free", "Segoe Print", "Comic Sans MS", cursive;
+    overflow: hidden;
+  }
+  h1 {
+    position: absolute;
+    left: 48px; top: 28px;
+    margin: 0;
+    font-family: "Ink Free", "Segoe Print", cursive;
+    font-size: 42px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+  }
+  .legend {
+    position: absolute;
+    right: 48px; top: 38px;
+    display: flex; gap: 18px;
+    font-size: 18px;
+    color: #c5c9d1;
+  }
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
+  .box {
+    position: absolute;
+    border: 2.5px solid #d7dbe3;
+    border-radius: 14px 18px 12px 16px;
+    padding: 10px 14px 12px;
+    background: rgba(18, 21, 28, 0.92);
+    box-shadow: 2px 3px 0 rgba(255,255,255,0.04);
+  }
+  .box h2 { margin: 0 0 4px; font-size: 24px; font-weight: 700; font-family: Caveat, cursive; }
+  .box p { margin: 0; font-size: 16px; line-height: 1.25; color: #c9ced6; }
+  .blue { border-color: #5aa7ff; }
+  .white { border-color: #d7dbe3; }
+  .orange { border-color: #f0a14a; }
+  .green { border-color: #5dce7a; }
+  .red { border-color: #ef6b6b; }
+  .purple { border-color: #b48cff; }
+  .diamond {
+    position: absolute;
+    width: 168px; height: 168px;
+    transform: rotate(45deg);
+    border: 2.5px solid #f0a14a;
+    border-radius: 18px;
+    background: rgba(18, 21, 28, 0.95);
+  }
+  .diamond span {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transform: rotate(-45deg);
+    text-align: center;
+    font-family: "Ink Free", "Segoe Print", cursive;
+    font-size: 26px;
+    line-height: 1.05;
+    padding: 28px;
+  }
+  svg.wires { position: absolute; inset: 0; width: 1600px; height: 900px; pointer-events: none; }
+  .note { position: absolute; font-size: 16px; color: #b7bec8; }
+  .layer {
+    position: absolute;
+    left: 40px; right: 40px; bottom: 28px;
+    height: 118px;
+    border: 2px dashed #6d7380;
+    border-radius: 16px;
+    padding: 10px 16px 12px;
+  }
+  .layer h3 {
+    margin: 0 0 8px;
+    font-size: 18px;
+    color: #9aa3af;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .pills { display: flex; gap: 12px; }
+  .pill {
+    flex: 1;
+    border: 2px solid #8b93a1;
+    border-radius: 12px 16px 11px 14px;
+    padding: 8px 12px;
+    min-height: 58px;
+  }
+  .pill strong { display: block; font-family: Caveat, cursive; font-size: 22px; }
+  .pill span { font-size: 15px; color: #c5c9d1; }
+</style>
+</head>
+<body>
+  <div class="board">
+    <h1>Grave Shift · overnight suppression autopsy</h1>
+    <div class="legend">
+      <span><i class="dot" style="background:#5aa7ff"></i>Sonar / Tirion</span>
+      <span><i class="dot" style="background:#b48cff"></i>Future AGI Omega</span>
+      <span><i class="dot" style="background:#ef6b6b"></i>fail closed</span>
+    </div>
+
+    <svg class="wires" viewBox="0 0 1600 900">
+      <defs>
+        <marker id="arr" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+          <path d="M0,0 L8,3 L0,6" fill="none" stroke="#d7dbe3" stroke-width="1.6"/>
+        </marker>
+        <marker id="arrg" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+          <path d="M0,0 L8,3 L0,6" fill="none" stroke="#5dce7a" stroke-width="1.6"/>
+        </marker>
+        <marker id="arrr" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+          <path d="M0,0 L8,3 L0,6" fill="none" stroke="#ef6b6b" stroke-width="1.6"/>
+        </marker>
+      </defs>
+      <path d="M168 250 C 200 250, 210 268, 236 268" fill="none" stroke="#d7dbe3" stroke-width="2.2" marker-end="url(#arr)"/>
+      <path d="M168 430 C 200 430, 210 340, 236 300" fill="none" stroke="#d7dbe3" stroke-width="2.2" marker-end="url(#arr)"/>
+      <path d="M430 278 L 500 278" fill="none" stroke="#d7dbe3" stroke-width="2.2" marker-end="url(#arr)"/>
+      <path d="M668 278 C 710 278, 730 278, 768 278" fill="none" stroke="#5dce7a" stroke-width="2.4" marker-end="url(#arrg)"/>
+      <path d="M584 362 C 584 430, 584 470, 584 508" fill="none" stroke="#ef6b6b" stroke-width="2.4" marker-end="url(#arrr)"/>
+      <path d="M980 278 L 1048 278" fill="none" stroke="#d7dbe3" stroke-width="2.2" marker-end="url(#arr)"/>
+      <path d="M1248 278 L 1310 278" fill="none" stroke="#5dce7a" stroke-width="2.4" marker-end="url(#arrg)"/>
+      <path d="M1428 348 L 1428 392" fill="none" stroke="#d7dbe3" stroke-width="2.2" marker-end="url(#arr)"/>
+      <path d="M760 560 C 980 560, 1180 520, 1310 470" fill="none" stroke="#ef6b6b" stroke-width="2" stroke-dasharray="7 6" marker-end="url(#arrr)"/>
+      <path d="M873 158 L 873 214" fill="none" stroke="#b48cff" stroke-width="2.2" marker-end="url(#arr)"/>
+      <path d="M998 140 C 1080 140, 1120 180, 1148 214" fill="none" stroke="#b48cff" stroke-width="2.2" marker-end="url(#arr)"/>
+    </svg>
+
+    <div class="box blue" style="left:40px; top:196px; width:128px;">
+      <h2>Target repo</h2>
+      <p>JS / TS folder<br>Omega + Tirion</p>
+    </div>
+    <div class="box blue" style="left:40px; top:372px; width:128px;">
+      <h2>Silencers</h2>
+      <p>eslint-disable<br>NOSONAR<br>@ts-ignore<br>it.skip</p>
+    </div>
+
+    <div class="box white" style="left:236px; top:214px; width:194px;">
+      <h2>1. Scout</h2>
+      <p>source scan + Sonar<br>keep justified<br>queue the rest</p>
+    </div>
+
+    <div class="diamond" style="left:500px; top:194px;">
+      <span>2. Autopsy<br>$0 LLM<br>worktree</span>
+    </div>
+    <div class="note" style="left:678px; top:228px; color:#5dce7a;">still failing</div>
+    <div class="note" style="left:596px; top:430px; color:#ef6b6b;">clean / justified</div>
+
+    <div class="box white" style="left:768px; top:214px; width:212px;">
+      <h2>3. Surgeon</h2>
+      <p>only writer<br>headless Tirion<br>fail-on-ask</p>
+    </div>
+
+    <div class="box purple" style="left:748px; top:78px; width:250px;">
+      <h2>Omega memory</h2>
+      <p>queue · checkpoints · JSONL<br>verified lessons only</p>
+    </div>
+
+    <div class="box white" style="left:1048px; top:214px; width:200px;">
+      <h2>4. Gate</h2>
+      <p>secrets · anti-cheat<br>tests · Sonar<br>draft PR only</p>
+    </div>
+
+    <div class="box green" style="left:1310px; top:214px; width:236px;">
+      <h2>5. Reporter</h2>
+      <p>HTML + Markdown<br>from the ledger<br>Discord digest</p>
+    </div>
+
+    <div class="box red" style="left:470px; top:508px; width:290px;">
+      <h2>Parked / dead letter</h2>
+      <p>needs a human · secret-shaped<br>timeout · unproven NOSONAR</p>
+    </div>
+
+    <div class="box white" style="left:1310px; top:392px; width:236px;">
+      <h2>6. Morning</h2>
+      <p>live report<br>0 fake PRs<br>#morning-report</p>
+    </div>
+
+    <div class="note" style="left:1048px; top:360px;">fail closed: unproven diffs never ship</div>
+
+    <div class="layer">
+      <h3>Durability layer · under every step</h3>
+      <div class="pills">
+        <div class="pill" style="border-color:#d7dbe3">
+          <strong>Crash recovery</strong>
+          <span>kill -9 safe · resume checkpoint</span>
+        </div>
+        <div class="pill" style="border-color:#d7dbe3">
+          <strong>JSONL WAL</strong>
+          <span>runs/*.jsonl · audit log</span>
+        </div>
+        <div class="pill" style="border-color:#b48cff">
+          <strong>Omega checkpoints</strong>
+          <span>sync JSONL + atomic state</span>
+        </div>
+        <div class="pill" style="border-color:#5aa7ff">
+          <strong>Fail closed + budget</strong>
+          <span>no merge · $0 overnight spend</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

@@ -48,15 +48,7 @@ Grave Shift clocks in on a target folder and works the queue until the hour cap 
 | **Gate** | Secrets, anti-cheat diff, tests, Sonar. Draft PRs only. Never auto-merges. |
 | **Reporter** | Morning HTML and Markdown from the JSONL. Discord digest if a webhook is set. |
 
-```mermaid
-flowchart LR
-  Scout -->|"silencers + Sonar issues"| Autopsy
-  Autopsy -->|"proven failing, $0 LLM"| Surgeon
-  Surgeon -->|"headless Tirion patch"| Gate
-  Gate -->|"secrets, tests, Sonar"| Reporter
-  Gate -.->|"park / dead letter"| Reporter
-  Reporter -->|"webhook"| Discord
-```
+![Grave Shift crew: Scout, Autopsy, Surgeon, Gate, Reporter, morning report, Discord](docs/assets/architecture.png)
 
 ## Overnight run
 
@@ -199,7 +191,7 @@ demo-target/         fixture for npm run demo:resume
 runs/                redacted JSONL, 6h live shift + Tirion build sessions
 reports/overnight/   morning report from the live shift
 reports/demo/        morning report from demo:resume
-docs/assets/         demo, TUI, report, Discord, Sonar screenshots
+docs/assets/         architecture, demo, TUI, report, Discord, Sonar
 GUIDE.md             setup, slash commands, env
 ARCHITECTURE.md      lanes, roles, fail-closed rules
 ```
