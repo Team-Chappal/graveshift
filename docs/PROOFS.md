@@ -11,14 +11,15 @@
 | Public MIT repository | **PASS** | https://github.com/Team-Chappal/graveshift · [`../LICENSE`](../LICENSE) · HTTP `200` |
 | Built with Tirion (Sonar) | **PASS** | [`../runs/build/`](../runs/build/) (121 files: 46 `.result.json`, 48 `.stderr.txt`, 26 `-final.md`, 1 `NOTE.md`) |
 | Auxiliary AI tooling disclosed | **PASS** | T3 Code / OpenCode disclosed in `README.md`, `ARCHITECTURE.md` §11, and §6 below |
-| Runtime uses Omega (`@future-agi/omega-core`) | **PASS** | [`../src/surgeon.js`](../src/surgeon.js#L1) imports `CommandSubagentRunner`, `LocalSandbox`, `createShellSubagentProfile` (`1.9.0`) |
-| SonarQube Cloud quality gate on `main` | **PASSED** | `alert_status=OK`, `0` issues, `0` bugs, `0` vulnerabilities, `0` code smells, `0` hotspots, `0.4%` dup, `9,479` NCLOC |
-| ≥ 6h unattended run log | **PASS** | [`../runs/gs-20261222-060508.jsonl`](../runs/gs-20261222-060508.jsonl) — **6h 34m 21s** (`23,661,357 ms`), **2,575** events |
-| Pull-the-plug crash recovery | **PASS** | `npm run demo:resume` (offline, `$0`) · 3 committed `runs/demo-*.jsonl` logs, each containing `shift.resume` |
+| Runtime uses Omega (`@future-agi/omega-core`, `omega-sdk`, `omega-memory`) | **PASS** | [`../src/omega-crew.js`](../src/omega-crew.js) (`createOmega`, `defineCrew`, `defineWorkflow`, `AgentWorkflowRunner`, `FileDurableRunStore`, `InMemoryMemoryStore`) + [`../src/surgeon.js`](../src/surgeon.js#L1) (`CommandSubagentRunner`, `LocalSandbox`) |
+| SonarQube Cloud quality gate on `main` (product repo only) | **PASSED** | `alert_status=OK` for `Team-Chappal_graveshift`; target Sonar is separated via `targetSonar` |
+| ≥ 6h unattended run log (unchanged qualification log) | **PASS** | [`../runs/gs-20261222-060508.jsonl`](../runs/gs-20261222-060508.jsonl) — **6h 34m 21s** (`23,661,357 ms`), **2,575** events, **0 draft PRs** |
+| Pull-the-plug crash recovery | **PASS** | `npm run demo:resume` (offline $0 simulated exit) + `npm run demo:kill` (real `taskkill /T /F` PID 18828 while `STRIPPED`, [`../runs/demo-kill-2026-12-23T17-15-43.jsonl`](../runs/demo-kill-2026-12-23T17-15-43.jsonl), 52 events, 6/6 assertions PASS) |
+| Local live fixture proof (6 planted silencers, disclosed) | **PASS** | [`../runs/gs-livefix-20261223171658.jsonl`](../runs/gs-livefix-20261223171658.jsonl) (62 events) · [`../reports/live-fixture/MORNING_REPORT.md`](../reports/live-fixture/MORNING_REPORT.md) · `doctor --live` PASS, 1 valid receipt, stopped at `git push` (no remote) |
 | Demo video ≤ 3 minutes | **PASS** | https://youtu.be/45uYs1mSb_Y (unlisted, **2:54**, *"Grave Shift : overnight agents that reopen fake-green silencers"*) |
 | Honest Morning Report (live HTML) | **PASS** | https://team-chappal.github.io/graveshift/reports/overnight/morning-report.html (HTTP `200`, `text/html; charset=utf-8`) |
 | Discord webhook digest integration | **PASS** | Posted to `#morning-report` on private Grave Shift server · screenshot [`assets/discord.jpg`](assets/discord.jpg) |
-| Automated test suite | **PASS** | `node --test test/` — **111 / 111 passing**, 0 failed, 0 skipped (`13,948.92 ms`) |
+| Automated test suite | **PASS** | `node --test test/` — **122 / 122 passing**, 0 failed, 0 skipped (18 test files) |
 | Secrets hygiene | **PASS** | `.env` untracked (`git ls-files .env` returns empty); webhook URL stored locally only |
 
 ---
@@ -275,6 +276,8 @@ Every committed visual artifact lives in [`assets/`](assets/) and is linked belo
 | Overnight PR count | **0 draft PRs** were opened; see §2.5 for exact forensic breakdown. |
 | Sonar gate scope | `alert_status=OK` applies to `Team-Chappal_graveshift`, **not** the target mermaid fork (`NOT_AVAILABLE`). |
 | Windows isolation | Omega `LocalSandbox` on `win32` is **not** OS-level filesystem/network isolation. See [`SECURITY.md`](SECURITY.md). |
-| Omega packages imported | Only `@future-agi/omega-core` is imported in `src/surgeon.js`; `omega-sdk` and `omega-memory` are declared dependencies not directly imported in `src/`. |
-| Overnight `target.repo` label | `report-data.json` shows `Team-Chappal_graveshift` from default `sonar.projectKey`; actual scanned checkout is `C:\rishabh\Hackathons\graveshift-target` at `bee40e84`. |
+| Omega packages imported | `src/omega-crew.js` imports `@future-agi/omega-sdk` (`createOmega`), `@future-agi/omega-core` (`defineCrew`, `defineWorkflow`, `AgentWorkflowRunner`, `FileDurableRunStore`), and `@future-agi/omega-memory` (`InMemoryMemoryStore` snapshot-persisted to avoid win32 `FileMemoryStore` symlink `EPERM`). `src/surgeon.js` keeps `CommandSubagentRunner` + `LocalSandbox`. |
+| New local live fixture (`gs-livefix-20261223171658`) | Uses 6 **disclosed planted silencers** in a local git repo with no remote (`0` GitHub PRs; 1 valid SHA-256 receipt sealed, stopped at `git push`). |
+| Real hard-kill proof (`demo:kill`) | Uses `demo-target/` (offline $0 fixture) killed via `taskkill /T /F` while `demo-a-0001` was `STRIPPED` (`runs/demo-kill-2026-12-23T17-15-43.jsonl`, 52 events, 6/6 assertions pass). |
+| Overnight `target.repo` label | Historical `reports/overnight/report-data.json` (intentionally unmodified) shows `Team-Chappal_graveshift` from old default `sonar.projectKey`; fixed in `src/orchestrator.js` + `src/reporter.js` for all new shifts. |
 | Build quota & auxiliary tools | Interactive/headless Tirion hit free-tier quota limits during development; M5–M8 were completed in T3 Code / OpenCode and disclosed in §6. |

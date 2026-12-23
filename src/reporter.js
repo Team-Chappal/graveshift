@@ -110,6 +110,8 @@ export function collectReportData({
     .filter((i) => i.status === 'PR_OPENED' || i.status === 'GATED')
     .map((i) => {
       const receipt = receiptsByItem.get(i.id) || null;
+      const itemSonarGate = i.sonarGate || receipt?.sonar?.gate || 'NOT_AVAILABLE';
+      const sonarVerified = itemSonarGate === 'OK';
       return {
         id: i.id,
         lane: i.lane || 'A',
@@ -125,6 +127,9 @@ export function collectReportData({
         diffStat: receipt?.after?.diffStat || null,
         receiptSha256: receipt?.receiptSha256 || i.receipt?.sha256 || null,
         receiptVerified: receipt ? receipt._verified : false,
+        sonarGate: itemSonarGate,
+        sonarVerified,
+        proven: sonarVerified,
         prNumber: i.pr?.number ?? null,
         prUrl: i.pr?.url ?? null,
         sessionId: i.tirion?.sessionId || receipt?.tirion?.sessionId || null,
@@ -171,9 +176,14 @@ export function collectReportData({
     target: {
       dir: safeState.target?.dir || null,
       repo: safeState.target?.repo || null,
-      baseSha: safeState.target?.baseSha || null
+      remoteUrl: safeState.target?.remoteUrl || null,
+      baseSha: safeState.target?.baseSha || null,
+      sonarProjectKey: safeState.target?.sonarProjectKey || null,
+      productSonarProjectKey: safeState.target?.productSonarProjectKey || 'Team-Chappal_graveshift'
     },
     sonarGate: effectiveSonarGate,
+    targetSonarGate: effectiveSonarGate,
+    productSonarProjectKey: safeState.target?.productSonarProjectKey || 'Team-Chappal_graveshift',
     crashedAndResumed: resumeEvents.length > 0,
     resumeCount: resumeEvents.length,
     kpis: {
@@ -181,6 +191,8 @@ export function collectReportData({
       autopsied: Number(safeState.counters?.autopsied ?? (provenClean.length + items.filter((i) => i.status === 'PROVEN_FAILING').length)),
       deadRemoved: Number(safeState.counters?.deadRemoved ?? provenClean.length),
       provenFixes: provenFixes.length,
+      sonarProvenFixes: provenFixes.filter((f) => f.sonarVerified).length,
+      sonarUnverifiedFixes: provenFixes.filter((f) => !f.sonarVerified).length,
       prsOpened: Number(safeState.counters?.prs ?? items.filter((i) => i.status === 'PR_OPENED').length),
       parked: parkedItems.length,
       keptJustified: keptJustified.length,
@@ -263,8 +275,10 @@ export function renderMarkdown(data) {
   lines.push(`- **Phase:** \`${d.phase}\``);
   lines.push(`- **Started:** ${d.startedAt || 'n/a'} · **Ended:** ${d.endedAt || 'in progress'}`);
   lines.push(`- **Duration:** ${d.durationLabel}`);
-  lines.push(`- **Target:** ${d.target.repo || d.target.dir || 'n/a'} (SHA: \`${d.target.baseSha || 'n/a'}\`)`);
-  lines.push(`- **Sonar Quality Gate:** \`${d.sonarGate}\``);
+  lines.push(`- **Target:** ${d.target.repo || d.target.dir || 'n/a'}${d.target.remoteUrl ? ` (${d.target.remoteUrl})` : ''} (SHA: \`${d.target.baseSha || 'n/a'}\`)`);
+  if (d.target.dir) lines.push(`- **Target Path:** \`${d.target.dir}\``);
+  lines.push(`- **Target Sonar Quality Gate:** \`${d.sonarGate}\`${d.target.sonarProjectKey ? ` (\`${d.target.sonarProjectKey}\`)` : ' (target Sonar project not configured)'}`);
+  lines.push(`- **Product Sonar Project (Grave Shift repo):** \`${d.productSonarProjectKey || 'Team-Chappal_graveshift'}\``);
   lines.push(`- **Crash / Resume:** ${d.crashedAndResumed ? `YES (${d.resumeCount} resume event(s))` : 'No'}`);
   lines.push('');
 
@@ -274,7 +288,7 @@ export function renderMarkdown(data) {
   lines.push('|---|---:|');
   lines.push(`| Autopsied | ${d.kpis.autopsied} |`);
   lines.push(`| Dead silencers removed | ${d.kpis.deadRemoved} |`);
-  lines.push(`| Real fixes proven (gated / PR) | ${d.kpis.provenFixes} (${d.kpis.prsOpened} draft PRs) |`);
+  lines.push(`| Fixes gated / PR (Sonar-proven) | ${d.kpis.provenFixes} (${d.kpis.prsOpened} draft PRs, ${d.kpis.sonarProvenFixes ?? 0} Sonar OK) |`);
   lines.push(`| Kept justified | ${d.kpis.keptJustified} |`);
   lines.push(`| Parked (needs morning call) | ${d.kpis.parked} |`);
   lines.push(`| Dead letters | ${d.kpis.deadLetters} |`);
@@ -300,12 +314,13 @@ export function renderMarkdown(data) {
   if (d.provenFixes.length === 0) {
     lines.push('_No fixes have passed Gate yet._');
   } else {
-    lines.push('| Item | Lane | File | Silencer | Diff | Receipt | PR | Model |');
-    lines.push('|---|---|---|---|---|---|---|---|');
+    lines.push('| Item | Lane | File | Silencer | Diff | Receipt | Sonar | PR | Model |');
+    lines.push('|---|---|---|---|---|---|---|---|---|');
     for (const f of d.provenFixes) {
       const hash = f.receiptSha256 ? `\`${f.receiptSha256.slice(0, 12)}\` (${f.receiptVerified ? 'verified' : 'INVALID'})` : 'n/a';
+      const sonarCol = f.sonarVerified ? '`OK`' : `\`${f.sonarGate || 'NOT_AVAILABLE'}\` (unverified)`;
       const pr = f.prUrl ? `[#${f.prNumber || 'PR'}](${f.prUrl})` : f.status;
-      lines.push(`| \`${f.id}\` | ${f.lane} | \`${f.file}${f.line ? `:${f.line}` : ''}\` | \`${f.kind}\` | ${f.diffStat || 'n/a'} | ${hash} | ${pr} | \`${f.model || 'n/a'}\` |`);
+      lines.push(`| \`${f.id}\` | ${f.lane} | \`${f.file}${f.line ? `:${f.line}` : ''}\` | \`${f.kind}\` | ${f.diffStat || 'n/a'} | ${hash} | ${sonarCol} | ${pr} | \`${f.model || 'n/a'}\` |`);
     }
   }
   lines.push('');

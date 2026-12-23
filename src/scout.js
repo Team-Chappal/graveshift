@@ -819,6 +819,7 @@ export async function scout({
 
   let sonarResult = {
     available: false,
+    projectKey: sonar?.projectKey || null,
     gate: 'NOT_AVAILABLE',
     gateUrl: null,
     issuesFetched: 0,

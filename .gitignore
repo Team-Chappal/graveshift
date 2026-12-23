@@ -8,6 +8,9 @@ dist/
 state/shift-state.json
 state/quota.json
 state/approval-inbox.jsonl
+state/secrets-baseline.json
+state/omega-memory.json
+state/omega-durable-runs.json
 state/*.tmp*
 state/*.lock
 !state/.gitkeep
@@ -48,3 +51,4 @@ runs/build/**/*.stderr.txt
 # Extra local demo-harness logs; the official matching proof is tracked
 runs/demo-*.jsonl
 !runs/demo-2026-12-22T18-07-18.jsonl
+!runs/demo-kill-2026-12-23T17-15-43.jsonl

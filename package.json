@@ -20,7 +20,8 @@
     "ui": "node src/cli.js ui",
     "mcp": "node src/cli.js mcp",
     "test": "node --test test/",
-    "demo:resume": "node src/cli.js demo:resume"
+    "demo:resume": "node src/cli.js demo:resume",
+    "demo:kill": "node src/cli.js demo:kill"
   },
   "dependencies": {
     "@future-agi/omega-core": "^1.8.3",

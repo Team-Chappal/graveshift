@@ -52,6 +52,12 @@ export const DEFAULTS = Object.freeze({
     organization: 'team-chappal',
     projectKey: 'Team-Chappal_graveshift'
   }),
+  targetSonar: Object.freeze({
+    hostUrl: 'https://sonarcloud.io',
+    organization: '',
+    projectKey: '',
+    required: false
+  }),
   guard: Object.freeze({
     protectedPaths: Object.freeze([
       '.env*',
@@ -174,6 +180,7 @@ export function loadConfig({ cwd = process.cwd(), overrides = {} } = {}) {
     'limits',
     'modelLanes',
     'sonar',
+    'targetSonar',
     'guard',
     'report',
     'mode'
@@ -198,6 +205,7 @@ export function loadConfig({ cwd = process.cwd(), overrides = {} } = {}) {
       'maxShiftCostUsd'
     ]),
     sonar: new Set(['hostUrl', 'organization', 'projectKey']),
+    targetSonar: new Set(['hostUrl', 'organization', 'projectKey', 'required']),
     guard: new Set(['protectedPaths']),
     report: new Set(['title'])
   };
@@ -333,6 +341,37 @@ export function loadConfig({ cwd = process.cwd(), overrides = {} } = {}) {
   }
   if (typeof sonar.projectKey !== 'string' || !sonar.projectKey.trim()) {
     throw new ConfigError('sonar.projectKey must be a non-empty string');
+  }
+
+  // Target Sonar validation (separate from product Sonar)
+  const targetSonar = rawConfig.targetSonar;
+  if (targetSonar !== undefined && targetSonar !== null) {
+    if (typeof targetSonar.hostUrl !== 'string' || !targetSonar.hostUrl.trim()) {
+      throw new ConfigError('targetSonar.hostUrl must be a non-empty string');
+    }
+    try {
+      const parsedTargetUrl = new URL(targetSonar.hostUrl);
+      if (parsedTargetUrl.protocol !== 'http:' && parsedTargetUrl.protocol !== 'https:') {
+        throw new Error();
+      }
+      let norm = targetSonar.hostUrl;
+      while (norm.endsWith('/')) norm = norm.slice(0, -1);
+      targetSonar.hostUrl = norm;
+    } catch {
+      throw new ConfigError('targetSonar.hostUrl must be a valid http(s) URL');
+    }
+    if (targetSonar.organization !== undefined && targetSonar.organization !== null && typeof targetSonar.organization !== 'string') {
+      throw new ConfigError('targetSonar.organization must be a string');
+    }
+    if (targetSonar.projectKey !== undefined && targetSonar.projectKey !== null && typeof targetSonar.projectKey !== 'string') {
+      throw new ConfigError('targetSonar.projectKey must be a string');
+    }
+    if (targetSonar.required !== undefined && typeof targetSonar.required !== 'boolean') {
+      throw new ConfigError('targetSonar.required must be a boolean');
+    }
+    targetSonar.organization = (targetSonar.organization || '').trim();
+    targetSonar.projectKey = (targetSonar.projectKey || '').trim();
+    targetSonar.required = Boolean(targetSonar.required);
   }
 
   // Guard validation

@@ -163,9 +163,17 @@ export function renderStatusVisual(summary, p = createPalette()) {
 export function renderDemoVisual(res, p = createPalette()) {
   const lines = [];
   const verdict = res.ok ? p.bold(p.green('PASS')) : p.bold(p.red('FAIL'));
-  lines.push(banner('GRAVE SHIFT  ·  PULL-THE-PLUG DEMO', `${res.shiftId}   ·   mode: demo   ·   $0 tokens`, p));
+  const isKill = res.mode === 'demo-kill';
+  const title = isKill ? 'GRAVE SHIFT  ·  REAL SIGKILL / TASKKILL DEMO' : 'GRAVE SHIFT  ·  OFFLINE $0 RESUME HARNESS';
+  const subtitle = isKill
+    ? `${res.shiftId}   ·   ${res.killMethod} pid ${res.killedPid}   ·   $0 tokens`
+    : `${res.shiftId}   ·   offline $0 resume harness (simulated exit)`;
+  lines.push(banner(title, subtitle, p));
   lines.push('');
   lines.push(`  Result: ${verdict}   ·   Items: ${p.bold(String(res.totalItems))}   (${res.terminalBeforeCount} terminal before kill → ${res.pendingBeforeCount} resumed)`);
+  if (isKill && Array.isArray(res.inFlightBefore)) {
+    lines.push(`  In-flight at kill: ${res.inFlightBefore.map((i) => `${i.id} (${i.status})`).join(', ')}`);
+  }
   lines.push('');
   for (const [k, v] of Object.entries(res.assertions)) {
     lines.push(`  ${v ? badge('PASS', 'ok', p) : badge('FAIL', 'fail', p)}  ${k}`);
@@ -182,9 +190,10 @@ export function renderHelpVisual(p = createPalette()) {
   lines.push('');
   lines.push(p.bold('  Quick Commands'));
   lines.push(`    ${p.cyan('graveshift scan')} ${p.dim('[dir] [--json]')}              Instant $0 silencer audit (no API key)`);
-  lines.push(`    ${p.cyan('graveshift doctor')} ${p.dim('[--target <dir>] [--json]')} Check Node, Git, Tirion, gh & keys`);
+  lines.push(`    ${p.cyan('graveshift doctor')} ${p.dim('[--target <dir>] [--live] [--json]')} Check Node, Git, Tirion, runners, baseline & Sonar`);
   lines.push(`    ${p.cyan('graveshift init')} ${p.dim('[--target <dir>] [--force]')}  Write graveshift.config.local.json`);
-  lines.push(`    ${p.cyan('graveshift demo:resume')} ${p.dim('[--json]')}             Offline pull-the-plug recovery demo`);
+    lines.push(`    ${p.cyan('graveshift demo:resume')} ${p.dim('[--json]')}             Offline $0 resume harness (simulated exit)`);
+    lines.push(`    ${p.cyan('graveshift demo:kill')} ${p.dim('[--json]')}               Real SIGKILL / taskkill pull-the-plug test`);
   lines.push(`    ${p.cyan('graveshift ui')} ${p.dim('[--port 4319] [--open]')}        Live local dashboard (127.0.0.1)`);
   lines.push(`    ${p.cyan('graveshift mcp')}                              Start stdio MCP server for AI tools`);
   lines.push(`    ${p.cyan('graveshift')} / ${p.cyan('graveshift-tui')}           Slash-command TUI (same flags as CLI)`);

@@ -1,7 +1,12 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { tirionBin } from './tirion.js';
+import { tirionBin, secretsScan, runHeadless } from './tirion.js';
+import { detectChecks, repairWorktreeDeps } from './autopsy.js';
+import { createSonarClient } from './sonar.js';
+import { FREE_LANE_ALLOWLIST } from './config.js';
+import { redact } from './state.js';
 
 function checkCommand(cmd, args = ['--version']) {
   try {
@@ -129,6 +134,208 @@ export function runDoctor({ cwd = process.cwd(), targetDir = null, env = process
     ok: requiredOk,
     readyForLive,
     readyForDemo,
+    platform: process.platform,
+    checks
+  };
+}
+
+/**
+ * Live preflight check required before `start --mode live`.
+ * Verifies: Tirion binary, one free lane one-file dry run, target git health,
+ * check runner resolution (test/lint/typecheck), secrets baseline scan, and
+ * target Sonar token/project when target gating is claimed.
+ */
+export async function runDoctorLive({
+  cwd = process.cwd(),
+  targetDir = '.',
+  config = null,
+  env = process.env,
+  bin = null,
+  requireSonar = null,
+  skipLaneProbe = false,
+  secretsScanImpl = secretsScan,
+  laneDryRunImpl = null,
+  sonarClientImpl = null
+} = {}) {
+  const base = runDoctor({ cwd, targetDir, env });
+  const checks = [...base.checks];
+  const resolvedTarget = path.resolve(cwd, targetDir || config?.target?.dir || '.');
+  const effectiveBin = bin || tirionBin();
+  const mustCheckSonar = requireSonar !== null
+    ? Boolean(requireSonar)
+    : Boolean(config?.targetSonar?.required || (config?.targetSonar?.projectKey && config?.targetSonar?.organization));
+
+  // Make tirion required in live mode
+  const tirionCheck = checks.find((c) => c.name === 'tirion');
+  if (tirionCheck) {
+    tirionCheck.required = true;
+    if (!tirionCheck.ok) {
+      tirionCheck.hint = 'Install Tirion CLI or set TIRION_BIN before running live mode';
+    }
+  }
+
+  // 1. Target git health
+  let gitOk = false;
+  let gitDetail = 'not a git repository';
+  try {
+    const inside = execFileSync('git', ['rev-parse', '--is-inside-work-tree'], {
+      cwd: resolvedTarget,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+      windowsHide: true,
+      timeout: 5000
+    }).trim();
+    if (inside === 'true') {
+      const sha = execFileSync('git', ['rev-parse', '--short', 'HEAD'], {
+        cwd: resolvedTarget,
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'pipe'],
+        windowsHide: true,
+        timeout: 5000
+      }).trim();
+      gitOk = Boolean(sha);
+      gitDetail = gitOk ? `ok (HEAD ${sha})` : 'no commits';
+    }
+  } catch (err) {
+    gitDetail = redact(err?.message ? String(err.message).split(/\r?\n/)[0] : 'git check failed');
+  }
+  checks.push({
+    name: 'target.git',
+    required: true,
+    ok: gitOk,
+    detail: gitDetail,
+    hint: gitOk ? null : 'Ensure target directory is a valid git repository with at least one commit'
+  });
+
+  // 2. Test/lint/typecheck runner resolution
+  const enabledLanes = config?.lanes || { A: true, B: true, C: true };
+  const laneResults = [];
+  for (const lane of ['A', 'B', 'C']) {
+    if (enabledLanes[lane] === false) continue;
+    const { commands } = detectChecks({ targetDir: resolvedTarget, lane });
+    const cmd = commands[0] || null;
+    const rep = repairWorktreeDeps({ targetDir: resolvedTarget, wtPath: resolvedTarget, lane, command: cmd });
+    laneResults.push({ lane, ok: rep.ok, runner: rep.requiredRunner || cmd?.id || 'default', reason: rep.reason });
+  }
+  const runnersOk = laneResults.length === 0 || laneResults.every((r) => r.ok);
+  const runnerSummary = laneResults.map((r) => `${r.lane}:${r.ok ? 'ok' : `missing(${r.runner})`}`).join(', ');
+  checks.push({
+    name: 'target.runners',
+    required: true,
+    ok: runnersOk,
+    detail: runnerSummary || 'none enabled',
+    hint: runnersOk ? null : 'Install target repo dependencies (npm/pnpm/yarn install) so lint/typecheck/test runners resolve'
+  });
+
+  // 3. Secrets baseline scan succeeds
+  let baselineOk = false;
+  let baselineDetail = 'skipped';
+  try {
+    const scanRes = await secretsScanImpl({ target: '.', cwd: resolvedTarget, bin: effectiveBin, timeoutMs: 60000 });
+    baselineOk = Boolean(scanRes && scanRes.ok);
+    baselineDetail = baselineOk
+      ? `ok (${(scanRes.findings || []).length} pre-existing finding(s))`
+      : redact(scanRes?.error || 'secrets scan failed closed');
+  } catch (err) {
+    baselineDetail = redact(err?.message || String(err));
+  }
+  checks.push({
+    name: 'secrets.baseline',
+    required: true,
+    ok: baselineOk,
+    detail: baselineDetail,
+    hint: baselineOk ? null : 'Fix tirion secrets scan before starting a live shift (never falls back to [])'
+  });
+
+  // 4. One free lane one-file dry run
+  let laneProbeOk = false;
+  let laneProbeDetail = 'no free lane succeeded';
+  if (skipLaneProbe) {
+    laneProbeOk = true;
+    laneProbeDetail = 'skipped by caller';
+  } else if (tirionCheck?.ok) {
+    const lanes = (config?.modelLanes || FREE_LANE_ALLOWLIST).filter((l) =>
+      FREE_LANE_ALLOWLIST.some((a) => a.profile === l.profile && a.model === l.model)
+    );
+    const probeDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gs-doctor-probe-'));
+    try {
+      fs.writeFileSync(path.join(probeDir, 'probe.js'), 'export const answer = 42;\n', 'utf8');
+      for (const lane of lanes) {
+        try {
+          const probeRes = laneDryRunImpl
+            ? await laneDryRunImpl({ lane, cwd: probeDir, bin: effectiveBin })
+            : await runHeadless({
+                prompt: 'Read probe.js and reply with only the word OK. Do not edit any file.',
+                cwd: probeDir,
+                timeoutSec: 45,
+                profile: lane.profile,
+                model: lane.model,
+                permissionMode: 'fail-on-ask',
+                bin: effectiveBin
+              });
+          if (probeRes && probeRes.ok) {
+            laneProbeOk = true;
+            laneProbeDetail = `ok (${lane.profile}/${lane.model})`;
+            break;
+          }
+          laneProbeDetail = `${lane.profile}/${lane.model} failed (${redact(String(probeRes?.error || probeRes?.exitCode || 'error')).slice(0, 80)})`;
+        } catch (err) {
+          laneProbeDetail = `${lane.profile}/${lane.model} threw (${redact(err?.message || String(err)).slice(0, 80)})`;
+        }
+      }
+    } finally {
+      fs.rmSync(probeDir, { recursive: true, force: true });
+    }
+  } else {
+    laneProbeDetail = 'tirion missing';
+  }
+  checks.push({
+    name: 'lane.dryrun',
+    required: true,
+    ok: laneProbeOk,
+    detail: laneProbeDetail,
+    hint: laneProbeOk ? null : 'Ensure at least one free model lane (GROQ_API_KEY / GEMINI_API_KEY / OPENROUTER_API_KEY) responds'
+  });
+
+  // 5. Target Sonar token & project check (required whenever target gating is claimed)
+  if (mustCheckSonar) {
+    const ts = config?.targetSonar || {};
+    const tokenPresent = typeof env.SONAR_TOKEN === 'string' && env.SONAR_TOKEN.trim().length > 0;
+    const projectSet = Boolean(ts.organization && ts.projectKey);
+    let sonarOk = false;
+    let sonarDetail = '';
+    if (!projectSet) {
+      sonarDetail = 'targetSonar.organization/projectKey not set';
+    } else if (!tokenPresent) {
+      sonarDetail = 'SONAR_TOKEN missing';
+    } else {
+      const client = sonarClientImpl || createSonarClient({
+        hostUrl: ts.hostUrl || 'https://sonarcloud.io',
+        organization: ts.organization,
+        projectKey: ts.projectKey,
+        token: env.SONAR_TOKEN
+      });
+      const gs = await client.getGateStatus({});
+      sonarOk = Boolean(gs && gs.ok);
+      sonarDetail = sonarOk
+        ? `ok (${ts.projectKey} gate=${gs.gate})`
+        : redact(gs?.error || 'target Sonar gate check failed');
+    }
+    checks.push({
+      name: 'sonar.target',
+      required: true,
+      ok: sonarOk,
+      detail: sonarDetail,
+      hint: sonarOk ? null : 'Set valid SONAR_TOKEN and targetSonar.organization/projectKey before claiming target Sonar gating'
+    });
+  }
+
+  const requiredOk = checks.filter((c) => c.required).every((c) => c.ok);
+  return {
+    ok: requiredOk,
+    live: true,
+    readyForLive: requiredOk,
+    readyForDemo: base.readyForDemo,
     platform: process.platform,
     checks
   };

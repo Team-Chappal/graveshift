@@ -47,6 +47,7 @@ export async function runDemoWorker({
   shiftId,
   worktreeRoot,
   stopAfterTicks = null,
+  killHoldMs = 0,
   fresh = false,
   onEvent = null
 }) {
@@ -134,6 +135,9 @@ export async function runDemoWorker({
             data: { worktree: wt.path, branch: wt.branch, mode: 'demo' },
             patch: { worktree: wt.path, branch: wt.branch }
           });
+          if (killHoldMs > 0) {
+            await new Promise((resolve) => setTimeout(resolve, killHoldMs));
+          }
         }
 
         // Deterministic offline check
@@ -168,6 +172,9 @@ export async function runDemoWorker({
             step: 'demo.surgeon.start',
             data: { mode: 'demo' }
           });
+          if (killHoldMs > 0) {
+            await new Promise((resolve) => setTimeout(resolve, killHoldMs));
+          }
         }
         await agentSay(store, {
           agent: 'Tirion',
@@ -451,6 +458,193 @@ export async function runDemoResume({
       shiftId,
       terminalBeforeCount: terminalBefore.length,
       pendingBeforeCount: pendingBefore.length,
+      totalItems: Object.keys(finalState.items).length,
+      counters: finalState.counters,
+      assertions,
+      eventsPath: path.join(runsDir, `${shiftId}.jsonl`),
+      htmlReport: demoReport.htmlPath,
+      mdReport: demoReport.mdPath
+    };
+  } finally {
+    if (!keepTemp) {
+      fs.rmSync(tmpRoot, { recursive: true, force: true });
+    }
+  }
+}
+
+function spawnWorkerSubprocess(payload) {
+  const selfPath = fileURLToPath(import.meta.url);
+  return spawn(process.execPath, [selfPath, '--worker'], {
+    env: { ...process.env, GRAVESHIFT_DEMO_PAYLOAD: JSON.stringify(payload), GRAVESHIFT_MODE: 'demo' },
+    stdio: ['ignore', 'pipe', 'pipe'],
+    windowsHide: true
+  });
+}
+
+function hardKillProcess(child) {
+  if (!child || !child.pid) return 'none';
+  if (process.platform === 'win32') {
+    const taskkillExe = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'taskkill.exe');
+    try {
+      execFileSync(taskkillExe, ['/PID', String(child.pid), '/T', '/F'], {
+        windowsHide: true,
+        stdio: 'ignore'
+      });
+      return 'taskkill /T /F';
+    } catch {
+      try { child.kill('SIGKILL'); } catch {}
+      return 'SIGKILL';
+    }
+  }
+  try { child.kill('SIGKILL'); } catch {}
+  return 'SIGKILL';
+}
+
+export async function runDemoKill({
+  cwd = process.cwd(),
+  demoDir = path.resolve(cwd, 'demo-target'),
+  reportsDir = path.resolve(cwd, 'reports'),
+  runsDir = path.resolve(cwd, 'runs'),
+  keepTemp = false,
+  killTimeoutMs = 15000
+} = {}) {
+  if (!fs.existsSync(path.join(demoDir, 'package.json'))) {
+    throw new Error(`demo-target fixture missing at ${demoDir}`);
+  }
+
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'graveshift-demokill-'));
+  const targetCopy = path.join(tmpRoot, 'target');
+  const stateDir = path.join(tmpRoot, 'state');
+  const worktreeRoot = path.join(tmpRoot, 'worktrees');
+  const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+  const shiftId = `demo-kill-${stamp}`;
+  const statePath = path.join(stateDir, 'shift-state.json');
+
+  try {
+    copyDir(demoDir, targetCopy);
+
+    // Phase 1: spawn real worker, wait until an item is STRIPPED or FIXING, then hard-kill it
+    const worker1 = spawnWorkerSubprocess({
+      targetDir: targetCopy,
+      stateDir,
+      runsDir,
+      reportsDir,
+      shiftId,
+      worktreeRoot,
+      stopAfterTicks: null,
+      killHoldMs: 5000,
+      fresh: true
+    });
+    let stderr1 = '';
+    worker1.stderr.on('data', (d) => { stderr1 += d.toString(); });
+    const worker1Done = new Promise((resolve) => {
+      worker1.on('close', (code, signal) => resolve({ code, signal }));
+    });
+
+    const deadline = Date.now() + killTimeoutMs;
+    let inFlightSnapshot = [];
+    let midState = null;
+    while (Date.now() < deadline) {
+      if (worker1.exitCode !== null) break;
+      if (fs.existsSync(statePath)) {
+        try {
+          const st = JSON.parse(fs.readFileSync(statePath, 'utf8'));
+          const active = Object.values(st.items || {}).filter((i) => i.status === 'STRIPPED' || i.status === 'FIXING');
+          if (active.length > 0) {
+            midState = st;
+            inFlightSnapshot = active.map((i) => ({ id: i.id, status: i.status }));
+            break;
+          }
+        } catch {
+          // mid-write race — keep polling
+        }
+      }
+      await new Promise((r) => setTimeout(r, 40));
+    }
+
+    if (!midState || inFlightSnapshot.length === 0) {
+      hardKillProcess(worker1);
+      await worker1Done;
+      throw new Error(`demo:kill never observed a STRIPPED or FIXING item before timeout. stderr: ${stderr1}`);
+    }
+
+    const killMethod = hardKillProcess(worker1);
+    const killResult = await worker1Done;
+    const killedPid = worker1.pid;
+
+    const terminalBefore = Object.values(midState.items)
+      .filter((i) => TERMINAL_STATES.has(i.status))
+      .map((i) => ({ id: i.id, status: i.status, updatedAt: i.updatedAt }));
+
+    // Phase 2: resume in a brand-new process (no hold)
+    const phase2 = await runWorkerSubprocess({
+      targetDir: targetCopy,
+      stateDir,
+      runsDir,
+      reportsDir,
+      shiftId,
+      worktreeRoot,
+      stopAfterTicks: null,
+      killHoldMs: 0,
+      fresh: false
+    });
+    if (phase2.code !== 0) {
+      throw new Error(`demo:kill resume failed (exit ${phase2.code}): ${phase2.stderr}`);
+    }
+
+    const finalState = JSON.parse(fs.readFileSync(statePath, 'utf8'));
+    const events = readJsonl(path.join(runsDir, `${shiftId}.jsonl`));
+
+    const killedWithHardKill = killResult.signal === 'SIGKILL' || (killResult.code !== null && killResult.code !== 0);
+    const terminalUntouched = terminalBefore.every((t) => {
+      const after = finalState.items[t.id];
+      return after && after.status === t.status && after.updatedAt === t.updatedAt;
+    });
+    const resumeEventSeen = events.some((e) => e.event === 'shift.resume');
+    const inFlightContinued = inFlightSnapshot.every((inf) => {
+      const after = finalState.items[inf.id];
+      return after && TERMINAL_STATES.has(after.status);
+    });
+    const allTerminalAfter = Object.values(finalState.items).every((i) => TERMINAL_STATES.has(i.status));
+    const transitionCounts = new Map();
+    for (const ev of events) {
+      if (ev.event === 'item.transition' && ev.itemId && ev.to) {
+        const key = `${ev.itemId}:${ev.to}`;
+        transitionCounts.set(key, (transitionCounts.get(key) || 0) + 1);
+      }
+    }
+    const zeroRepeatedWork = Array.from(transitionCounts.values()).every((count) => count === 1);
+
+    const demoReport = await buildReports({
+      stateDir,
+      runsDir,
+      reportsDir: path.join(reportsDir, 'demo-kill'),
+      shiftId,
+      mode: 'demo',
+      title: 'Grave Shift — Real SIGKILL Pull-the-Plug Report'
+    });
+
+    const assertions = {
+      killedWithHardKill,
+      terminalUntouched,
+      resumeEventSeen,
+      inFlightContinued,
+      allTerminalAfter,
+      zeroRepeatedWork
+    };
+    const ok = Object.values(assertions).every(Boolean);
+
+    return {
+      ok,
+      mode: 'demo-kill',
+      shiftId,
+      killedPid,
+      killMethod,
+      killExitCode: killResult.code,
+      killSignal: killResult.signal,
+      inFlightBefore: inFlightSnapshot,
+      terminalBeforeCount: terminalBefore.length,
+      pendingBeforeCount: Object.values(midState.items).filter((i) => !TERMINAL_STATES.has(i.status)).length,
       totalItems: Object.keys(finalState.items).length,
       counters: finalState.counters,
       assertions,

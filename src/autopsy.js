@@ -144,6 +144,245 @@ export function stripSilencer(source, { line, kind } = {}) {
   throw new AutopsyError(`Unknown or unsupported silencer kind: ${kind}`);
 }
 
+export const ENV_ERROR_REGEX = new RegExp([
+  'missing required env',
+  'required environment variable',
+  'environment variable .*?(?:not set|missing)',
+  'process\\.env\\.[A-Z0-9_]+ is not defined',
+  'Cannot find module',
+  'Cannot find package',
+  'MODULE_NOT_FOUND',
+  'ERR_MODULE_NOT_FOUND',
+  'cjs/loader',
+  'esm/loader',
+  'is not recognized as an internal or external command',
+  'command not found',
+  'could not determine executable to run',
+  'ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL',
+  'spawn .* ENOENT',
+  'ECONNREFUSED',
+  'ENOTFOUND',
+  'EAI_AGAIN',
+  'getaddrinfo',
+  'fetch failed',
+  'network error',
+  'cannot connect to the docker daemon',
+  'docker daemon'
+].join('|'), 'i');
+
+export function isEnvErrorOutput(text = '', exitCode = null, error = null) {
+  if (exitCode === 127) return true;
+  const combined = [text, error].filter(Boolean).join('\n');
+  if (!combined) return false;
+  return ENV_ERROR_REGEX.test(combined);
+}
+
+export function detectPackageManager(targetDir) {
+  if (!targetDir || typeof targetDir !== 'string') return 'npm';
+  if (fs.existsSync(path.join(targetDir, 'pnpm-lock.yaml'))) return 'pnpm';
+  if (fs.existsSync(path.join(targetDir, 'yarn.lock'))) return 'yarn';
+  return 'npm';
+}
+
+function resolveBinPath(rootDir, runnerName) {
+  const isWin = process.platform === 'win32';
+  const binDir = path.join(rootDir, 'node_modules', '.bin');
+  const candidates = isWin
+    ? [`${runnerName}.cmd`, `${runnerName}.exe`, `${runnerName}.ps1`, runnerName]
+    : [runnerName];
+  for (const cand of candidates) {
+    const p = path.join(binDir, cand);
+    if (fs.existsSync(p)) return p;
+  }
+  // Fallback: check pnpm store virtual layout or direct package dir
+  const pkgJson = path.join(rootDir, 'node_modules', runnerName, 'package.json');
+  if (fs.existsSync(pkgJson)) return path.join(rootDir, 'node_modules', runnerName);
+  return null;
+}
+
+function isEmptyOrStubNodeModules(nmPath, requiredRunner = null, packageManager = 'npm') {
+  let stat;
+  try {
+    stat = fs.lstatSync(nmPath);
+  } catch {
+    return true;
+  }
+  if (stat.isSymbolicLink()) {
+    try {
+      const targetStat = fs.statSync(nmPath);
+      if (!targetStat.isDirectory()) return true;
+    } catch {
+      return true; // dangling symlink/junction
+    }
+  } else if (!stat.isDirectory()) {
+    return true;
+  }
+  if (requiredRunner && !resolveBinPath(path.dirname(nmPath), requiredRunner)) {
+    return true;
+  }
+  if (packageManager === 'pnpm') {
+    const pnpmDir = path.join(nmPath, '.pnpm');
+    const binDir = path.join(nmPath, '.bin');
+    if (!fs.existsSync(pnpmDir) && !fs.existsSync(binDir)) {
+      return true;
+    }
+  }
+  try {
+    const entries = fs.readdirSync(nmPath);
+    if (entries.length === 0) return true;
+  } catch {
+    return true;
+  }
+  return false;
+}
+
+function safeReplaceWithLink(srcNm, dstNm) {
+  const linkType = process.platform === 'win32' ? 'junction' : 'dir';
+  if (fs.existsSync(dstNm) || isLstatPresent(dstNm)) {
+    const st = fs.lstatSync(dstNm);
+    if (st.isSymbolicLink()) {
+      fs.unlinkSync(dstNm);
+    } else if (st.isDirectory()) {
+      // Only remove empty/stub dirs inside worktree (never real large trees)
+      fs.rmSync(dstNm, { recursive: true, force: true });
+    } else {
+      fs.unlinkSync(dstNm);
+    }
+  }
+  fs.symlinkSync(srcNm, dstNm, linkType);
+}
+
+function isLstatPresent(p) {
+  try {
+    fs.lstatSync(p);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function inferRequiredRunner(command, packageJson = {}, lane = 'C') {
+  if (command) {
+    const cmdLine = [command.cmd, ...(command.args || [])].join(' ');
+    for (const r of ['vitest', 'jest', 'mocha', 'eslint', 'tsc']) {
+      if (new RegExp(`\\b${r}\\b`, 'i').test(cmdLine)) return r;
+    }
+  }
+  const scripts = packageJson?.scripts || {};
+  if (lane === 'A') {
+    if (scripts.lint && /\beslint\b/i.test(scripts.lint)) return 'eslint';
+    if (!scripts.lint) return 'eslint';
+  } else if (lane === 'B') {
+    const tc = scripts.typecheck || scripts['type-check'] || '';
+    if (tc && /\btsc\b/i.test(tc)) return 'tsc';
+    if (!tc) return 'tsc';
+  } else if (lane === 'C') {
+    const t = scripts.test || '';
+    if (/\bnode\s+--test\b/i.test(t)) return null;
+    for (const r of ['vitest', 'jest', 'mocha']) {
+      if (new RegExp(`\\b${r}\\b`, 'i').test(t)) return r;
+    }
+  }
+  return null;
+}
+
+export function repairWorktreeDeps({ targetDir, wtPath, itemFile = null, lane = 'C', command = null } = {}) {
+  const resolvedTarget = path.resolve(targetDir);
+  const resolvedWt = path.resolve(wtPath);
+  const packageManager = detectPackageManager(resolvedTarget);
+
+  let pkg = {};
+  try {
+    const pkgPath = path.join(resolvedWt, 'package.json');
+    const fallbackPkgPath = path.join(resolvedTarget, 'package.json');
+    const usePath = fs.existsSync(pkgPath) ? pkgPath : fallbackPkgPath;
+    if (fs.existsSync(usePath)) {
+      pkg = JSON.parse(fs.readFileSync(usePath, 'utf8'));
+    }
+  } catch {
+    pkg = {};
+  }
+
+  const requiredRunner = inferRequiredRunner(command, pkg, lane);
+  const targetNm = path.join(resolvedTarget, 'node_modules');
+  const wtNm = path.join(resolvedWt, 'node_modules');
+  const actions = [];
+
+  if (fs.existsSync(targetNm) && isEmptyOrStubNodeModules(wtNm, requiredRunner, packageManager)) {
+    const targetHasRunner = !requiredRunner || Boolean(resolveBinPath(resolvedTarget, requiredRunner));
+    if (targetHasRunner || !isLstatPresent(wtNm)) {
+      try {
+        safeReplaceWithLink(targetNm, wtNm);
+        actions.push(`linked:${packageManager}:root`);
+      } catch (err) {
+        return {
+          ok: false,
+          packageManager,
+          requiredRunner,
+          actions,
+          reason: `Failed to link node_modules: ${redact(err.message || String(err))}`
+        };
+      }
+    }
+  }
+
+  // Handle pnpm/monorepo package-level node_modules if item lives under a workspace package
+  if (itemFile && packageManager === 'pnpm') {
+    const parts = itemFile.replace(/\\/g, '/').split('/');
+    for (let i = parts.length - 1; i >= 1; i--) {
+      const relPkgDir = parts.slice(0, i).join('/');
+      const targetSubNm = path.join(resolvedTarget, relPkgDir, 'node_modules');
+      const wtSubNm = path.join(resolvedWt, relPkgDir, 'node_modules');
+      if (fs.existsSync(targetSubNm) && isEmptyOrStubNodeModules(wtSubNm, null, packageManager)) {
+        if (fs.existsSync(path.join(resolvedWt, relPkgDir))) {
+          try {
+            safeReplaceWithLink(targetSubNm, wtSubNm);
+            actions.push(`linked:pnpm:${relPkgDir}`);
+          } catch (err) {
+            return {
+              ok: false,
+              packageManager,
+              requiredRunner,
+              actions,
+              reason: `Failed to link ${relPkgDir}/node_modules: ${redact(err.message || String(err))}`
+            };
+          }
+        }
+      }
+    }
+  }
+
+  if (requiredRunner) {
+    const rootBin = resolveBinPath(resolvedWt, requiredRunner);
+    let subBin = null;
+    if (!rootBin && itemFile) {
+      const parts = itemFile.replace(/\\/g, '/').split('/');
+      for (let i = parts.length - 1; i >= 1; i--) {
+        const subDir = path.join(resolvedWt, ...parts.slice(0, i));
+        subBin = resolveBinPath(subDir, requiredRunner);
+        if (subBin) break;
+      }
+    }
+    if (!rootBin && !subBin) {
+      return {
+        ok: false,
+        packageManager,
+        requiredRunner,
+        actions,
+        reason: `Missing required runner '${requiredRunner}' (${packageManager} worktree node_modules unavailable or incomplete)`
+      };
+    }
+  }
+
+  return {
+    ok: true,
+    packageManager,
+    requiredRunner,
+    actions,
+    reason: null
+  };
+}
+
 export function detectChecks({ targetDir, file = null, lane = 'C', kind = null } = {}) {
   if (!targetDir || typeof targetDir !== 'string') {
     throw new AutopsyError('targetDir is required');
@@ -242,36 +481,75 @@ export function detectChecks({ targetDir, file = null, lane = 'C', kind = null }
     }
 
     if (/\bvitest\b/.test(testScript)) {
+      const vitestBin = isWin ? path.join(binDir, 'vitest.cmd') : path.join(binDir, 'vitest');
+      if (fs.existsSync(vitestBin)) {
+        return {
+          lane,
+          commands: [{
+            id: 'test-script-vitest',
+            cmd: vitestBin,
+            args: ['run', ...(relFile ? [relFile] : [])],
+            source: 'local-bin'
+          }],
+          warnings
+        };
+      }
       return {
         lane,
         commands: [{
           id: 'test-script-vitest',
           cmd: npxCmd,
-          args: ['vitest', 'run', ...(relFile ? [relFile] : [])],
+          args: ['--no-install', 'vitest', 'run', ...(relFile ? [relFile] : [])],
           source: 'package.json'
         }],
         warnings
       };
     }
     if (/\bjest\b/.test(testScript)) {
+      const jestBin = isWin ? path.join(binDir, 'jest.cmd') : path.join(binDir, 'jest');
+      if (fs.existsSync(jestBin)) {
+        return {
+          lane,
+          commands: [{
+            id: 'test-script-jest',
+            cmd: jestBin,
+            args: [...(relFile ? [relFile] : []), '--runInBand'],
+            source: 'local-bin'
+          }],
+          warnings
+        };
+      }
       return {
         lane,
         commands: [{
           id: 'test-script-jest',
           cmd: npxCmd,
-          args: ['jest', ...(relFile ? [relFile] : []), '--runInBand'],
+          args: ['--no-install', 'jest', ...(relFile ? [relFile] : []), '--runInBand'],
           source: 'package.json'
         }],
         warnings
       };
     }
     if (/\bmocha\b/.test(testScript)) {
+      const mochaBin = isWin ? path.join(binDir, 'mocha.cmd') : path.join(binDir, 'mocha');
+      if (fs.existsSync(mochaBin)) {
+        return {
+          lane,
+          commands: [{
+            id: 'test-script-mocha',
+            cmd: mochaBin,
+            args: [...(relFile ? [relFile] : [])],
+            source: 'local-bin'
+          }],
+          warnings
+        };
+      }
       return {
         lane,
         commands: [{
           id: 'test-script-mocha',
           cmd: npxCmd,
-          args: ['mocha', ...(relFile ? [relFile] : [])],
+          args: ['--no-install', 'mocha', ...(relFile ? [relFile] : [])],
           source: 'package.json'
         }],
         warnings
@@ -537,8 +815,7 @@ export function classifyTestRuns(runs) {
     const timedOut = Boolean(r.timedOut);
     const output = r.output || [r.stdout, r.stderr].filter(Boolean).join('\n');
     const pass = exitCode === 0 && !timedOut;
-    const envErrorRegex = /missing required env|required environment variable|environment variable .*?(?:not set|missing)|process\.env\.[A-Z0-9_]+ is not defined|ECONNREFUSED|ENOTFOUND|EAI_AGAIN|getaddrinfo|fetch failed|network error|cannot connect to the docker daemon|docker daemon/i;
-    const envError = envErrorRegex.test(output);
+    const envError = !pass && isEnvErrorOutput(output, exitCode, r.error);
     return {
       pass,
       envError,
@@ -665,20 +942,66 @@ export async function autopsyItem({ item, targetDir, baseBranch = 'main', shiftI
     wtBranch = wt.branch || branch;
   }
 
-  const targetNm = path.join(resolvedTarget, 'node_modules');
-  const wtNm = path.join(wtPath, 'node_modules');
-  if (fs.existsSync(targetNm) && !fs.existsSync(wtNm)) {
-    try {
-      fs.symlinkSync(targetNm, wtNm, process.platform === 'win32' ? 'junction' : 'dir');
-    } catch (err) {
-      return {
-        ok: false,
-        itemId: item.id,
-        lane,
-        stage: 'junction',
-        error: redact(err.message)
-      };
+  const preChecks = detectChecks({ targetDir: wtPath, file: item.file, lane, kind: item.kind });
+  const preCmd = preChecks.commands[0] || null;
+  const depRepair = repairWorktreeDeps({
+    targetDir: resolvedTarget,
+    wtPath,
+    itemFile: item.file,
+    lane,
+    command: preCmd
+  });
+  if (depRepair.actions.length > 0) {
+    await toolCall(store, {
+      agent: 'Autopsy',
+      tool: 'worktree.deps',
+      args: { pm: depRepair.packageManager, runner: depRepair.requiredRunner },
+      ok: depRepair.ok,
+      result: depRepair.actions.join(', '),
+      itemId: item.id
+    });
+  }
+  if (!depRepair.ok) {
+    const envReason = lane === 'C' ? 'test_needs_env' : 'needs_env';
+    if (store) {
+      const currentItem = store.getItem(item.id);
+      if (currentItem && (currentItem.status === 'QUEUED' || currentItem.status === 'STRIPPED')) {
+        await store.transition(item.id, 'PARKED_NEEDS_USER', {
+          step: 'autopsy.env',
+          data: { reason: envReason, detail: depRepair.reason, packageManager: depRepair.packageManager, requiredRunner: depRepair.requiredRunner },
+          patch: { reason: envReason, worktree: wtPath, branch: wtBranch }
+        });
+        await store.addInboxEntry({
+          itemId: item.id,
+          reason: envReason,
+          file: item.file,
+          line: item.line,
+          risk: item.risk || 'MEDIUM',
+          snippetRedacted: redact(depRepair.reason || ''),
+          suggestedAction: `Install dependencies in target repo (${depRepair.packageManager} install) so '${depRepair.requiredRunner}' is available.`
+        });
+      }
     }
+    return {
+      ok: true,
+      itemId: item.id,
+      lane,
+      kind: item.kind,
+      status: 'PARKED_NEEDS_USER',
+      reason: envReason,
+      classify: { classification: 'NEEDS_ENV', runs: [], passes: 0, failures: 0, envErrors: 1 },
+      check: {
+        cmd: preCmd ? [preCmd.cmd, ...preCmd.args].join(' ') : null,
+        exitCode: 127,
+        timedOut: false,
+        classification: 'NEEDS_ENV',
+        summary: redact(depRepair.reason || 'NEEDS_ENV'),
+        stdout: '',
+        stderr: redact(depRepair.reason || ''),
+        durationMs: 0
+      },
+      worktree: { slug, branch: wtBranch, path: wtPath }
+    };
   }
 
   const targetFileRel = item.file.replace(/\\/g, '/');
@@ -734,6 +1057,10 @@ export async function autopsyItem({ item, targetDir, baseBranch = 'main', shiftI
       });
       sumDuration += res.durationMs;
       runResults.push(res);
+      const passed = res.exitCode === 0 && !res.timedOut;
+      if (!passed && isEnvErrorOutput(res.output, res.exitCode, res.error)) {
+        break; // runner never started / env error — do not retry 3x
+      }
     }
     classify = classifyTestRuns(runResults);
     const lastRes = runResults[runResults.length - 1];
@@ -772,11 +1099,21 @@ export async function autopsyItem({ item, targetDir, baseBranch = 'main', shiftI
       maxOutputBytes
     });
     const passed = res.exitCode === 0 && !res.timedOut;
-    status = passed ? 'PROVEN_CLEAN' : 'PROVEN_FAILING';
+    const isEnvErr = !passed && isEnvErrorOutput(res.output, res.exitCode, res.error);
+    if (passed) {
+      status = 'PROVEN_CLEAN';
+    } else if (isEnvErr) {
+      status = 'PARKED_NEEDS_USER';
+      reason = 'needs_env';
+      classify = { classification: 'NEEDS_ENV', runs: [{ pass: false, envError: true, exitCode: res.exitCode, timedOut: Boolean(res.timedOut) }], passes: 0, failures: 0, envErrors: 1 };
+    } else {
+      status = 'PROVEN_FAILING';
+    }
     check = {
       cmd: cmdLine,
       exitCode: res.exitCode,
       timedOut: res.timedOut,
+      ...(isEnvErr ? { classification: 'NEEDS_ENV' } : {}),
       summary: res.output.split('\n').find(l => l.trim().length > 0) || (passed ? 'passed' : `exit ${res.exitCode}`),
       stdout: res.stdout,
       stderr: res.stderr,
@@ -805,14 +1142,15 @@ export async function autopsyItem({ item, targetDir, baseBranch = 'main', shiftI
           patch: { classify, check: checkSummary, worktree: wtPath, branch: wtBranch }
         });
       } else if (status === 'PARKED_NEEDS_USER') {
+        const parkReason = reason || (lane === 'C' ? 'test_needs_env' : 'needs_env');
         await store.transition(item.id, status, {
           step: 'autopsy.check',
-          data: { classify, check: { cmd: checkConfig.cmd, exitCode: check.exitCode, summary: check.summary }, worktree: wtPath, branch: wtBranch },
-          patch: { classify, check: checkSummary, worktree: wtPath, branch: wtBranch, reason: reason || 'test_needs_env' }
+          data: { classify, check: { cmd: checkConfig.cmd, exitCode: check.exitCode, summary: check.summary }, worktree: wtPath, branch: wtBranch, reason: parkReason },
+          patch: { classify, check: checkSummary, worktree: wtPath, branch: wtBranch, reason: parkReason }
         });
         await store.addInboxEntry({
           itemId: item.id,
-          reason: reason || 'test_needs_env',
+          reason: parkReason,
           file: item.file,
           line: item.line,
           risk: item.risk || 'MEDIUM',

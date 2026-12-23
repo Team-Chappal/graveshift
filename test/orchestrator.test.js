@@ -176,3 +176,67 @@ test('ShiftOrchestrator resume skips terminal items and does not re-strip STRIPP
     fs.rmSync(reportsDir, { recursive: true, force: true });
   }
 });
+
+test('ShiftOrchestrator retries secrets baseline with longer timeout and aborts without mass-parking on failure', async () => {
+  const targetDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gs-sec-target-'));
+  const stateDir1 = fs.mkdtempSync(path.join(os.tmpdir(), 'gs-sec-state1-'));
+  const runsDir1 = fs.mkdtempSync(path.join(os.tmpdir(), 'gs-sec-runs1-'));
+  const reportsDir1 = fs.mkdtempSync(path.join(os.tmpdir(), 'gs-sec-rep1-'));
+  const stateDir2 = fs.mkdtempSync(path.join(os.tmpdir(), 'gs-sec-state2-'));
+  const runsDir2 = fs.mkdtempSync(path.join(os.tmpdir(), 'gs-sec-runs2-'));
+  const reportsDir2 = fs.mkdtempSync(path.join(os.tmpdir(), 'gs-sec-rep2-'));
+
+  try {
+    // Retry succeeds on 2nd attempt with longer timeout
+    const timeouts1 = [];
+    const orchRetry = new ShiftOrchestrator({
+      config: makeConfig(targetDir),
+      stateDir: stateDir1,
+      runsDir: runsDir1,
+      reportsDir: reportsDir1,
+      shiftId: 'gs-sec-retry',
+      fresh: true,
+      deps: {
+        secretsScan: async ({ timeoutMs }) => {
+          timeouts1.push(timeoutMs);
+          if (timeouts1.length === 1) return { ok: false, error: 'timeout' };
+          return { ok: true, findings: [{ path: 'docs/ex.js', line: 1, ruleId: 'generic-key' }] };
+        },
+        worktreeList: async () => ({ ok: true, worktrees: [] }),
+        runCommand: async () => ({ ok: true, exitCode: 0, stdout: 'abc123\n', stderr: '' }),
+        scout: async () => ({ ok: true, scannedFiles: 1, items: [], keptJustified: [] })
+      }
+    });
+    const res1 = await orchRetry.run();
+    assert.equal(res1.ok, true);
+    assert.equal(timeouts1.length, 2);
+    assert.ok(timeouts1[1] > timeouts1[0]);
+    assert.equal(fs.existsSync(path.join(stateDir1, 'secrets-baseline.json')), true);
+
+    // Persistent failure aborts with needs_secret_baseline and never calls scout/gate
+    let scoutCalled = false;
+    const orchFail = new ShiftOrchestrator({
+      config: makeConfig(targetDir),
+      stateDir: stateDir2,
+      runsDir: runsDir2,
+      reportsDir: reportsDir2,
+      shiftId: 'gs-sec-fail',
+      fresh: true,
+      deps: {
+        secretsScan: async () => ({ ok: false, error: 'scanner unavailable' }),
+        worktreeList: async () => ({ ok: true, worktrees: [] }),
+        runCommand: async () => ({ ok: true, exitCode: 0, stdout: 'abc123\n', stderr: '' }),
+        scout: async () => { scoutCalled = true; return { ok: true, scannedFiles: 1, items: [], keptJustified: [] }; }
+      }
+    });
+    const res2 = await orchFail.run();
+    assert.equal(res2.ok, false);
+    assert.equal(res2.reason, 'needs_secret_baseline');
+    assert.equal(scoutCalled, false);
+    assert.equal(orchFail.store.listItems().length, 0);
+  } finally {
+    for (const d of [targetDir, stateDir1, runsDir1, reportsDir1, stateDir2, runsDir2, reportsDir2]) {
+      fs.rmSync(d, { recursive: true, force: true });
+    }
+  }
+});

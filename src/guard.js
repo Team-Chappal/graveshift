@@ -490,10 +490,15 @@ export async function gateItem({
   secretsScanImpl = secretsScan,
   openDraftPrImpl = openDraftPr,
   baseFindings = [],
+  baseFindingsOk = true,
   isFlaky = false,
   currentPrCount = null,
   bin = null,
   dryRunPr = false,
+  requireSonarGate = null,
+  sonarPollAttempts = 12,
+  sonarPollIntervalMs = 10000,
+  sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
   checkTimeoutMs = 180000,
   suiteTimeoutMs = 600000
 } = {}) {
@@ -517,16 +522,53 @@ export async function gateItem({
     text: 'Checking secrets, protected paths, and the original failing check before any PR.'
   });
 
-  // 1. Secrets scan compared to base
+  // Compute changed files first so secrets scan focuses on Tirion writes (diff/changed files)
+  const diffRef = baseSha || 'HEAD';
+  const namesRes = await runCommandImpl({ cmd: 'git', args: ['diff', '--name-only', diffRef], cwd: worktreePath });
+  const statusRes = await runCommandImpl({ cmd: 'git', args: ['status', '--porcelain'], cwd: worktreePath });
+  const changedSet = new Set();
+  for (const line of (namesRes.stdout || '').split(/\r?\n/)) {
+    if (line.trim()) changedSet.add(normalizePath(line.trim()));
+  }
+  for (const line of (statusRes.stdout || '').split(/\r?\n/)) {
+    if (line.length > 3) {
+      const f = line.slice(3).trim();
+      const arrowIdx = f.lastIndexOf(' -> ');
+      changedSet.add(normalizePath(arrowIdx !== -1 ? f.slice(arrowIdx + 4) : f));
+    }
+  }
+  const changedFiles = Array.from(changedSet).sort((a, b) => a.localeCompare(b));
+
+  // 1. Fail closed if baseline scan did not succeed — never compare against []
+  if (baseFindingsOk === false || baseFindings === null) {
+    return blockItem({
+      store, item,
+      reason: 'needs_secret_baseline',
+      detail: 'Secrets baseline scan failed or is unavailable; refusing to compare against []',
+      snippet: item.raw || '',
+      worktreePath,
+      runCommandImpl
+    });
+  }
+
+  // Scan changed files when known, otherwise fallback to '.'
+  const scanTarget = changedFiles.length === 1 ? changedFiles[0] : '.';
   const scanStarted = Date.now();
-  const scanRes = await secretsScanImpl({ target: '.', cwd: worktreePath, untracked: true, bin });
+  const scanRes = await secretsScanImpl({
+    target: scanTarget,
+    targets: changedFiles.length > 0 ? changedFiles : null,
+    cwd: worktreePath,
+    untracked: true,
+    bin,
+    timeoutMs: 60000
+  });
   await toolCall(store, {
     agent: 'Gate',
     tool: 'tirion secrets',
-    args: { cwd: worktreePath, untracked: true },
+    args: { cwd: worktreePath, untracked: true, files: changedFiles.length || 'all' },
     ok: Boolean(scanRes?.ok),
     result: scanRes?.ok
-      ? `${(scanRes.findings || []).length} findings vs baseline`
+      ? `${(scanRes.findings || []).length} findings vs baseline (${changedFiles.length} changed file(s))`
       : (scanRes?.error || 'scan failed closed'),
     durationMs: Date.now() - scanStarted,
     itemId: item.id
@@ -534,7 +576,7 @@ export async function gateItem({
   if (!scanRes || !scanRes.ok) {
     return blockItem({
       store, item,
-      reason: 'needs_secret',
+      reason: 'needs_secret_baseline',
       detail: scanRes?.error || 'secrets scan failed closed',
       snippet: item.raw || '',
       worktreePath,
@@ -555,21 +597,6 @@ export async function gateItem({
   }
 
   // 2. Protected paths check
-  const diffRef = baseSha || 'HEAD';
-  const namesRes = await runCommandImpl({ cmd: 'git', args: ['diff', '--name-only', diffRef], cwd: worktreePath });
-  const statusRes = await runCommandImpl({ cmd: 'git', args: ['status', '--porcelain'], cwd: worktreePath });
-  const changedSet = new Set();
-  for (const line of (namesRes.stdout || '').split(/\r?\n/)) {
-    if (line.trim()) changedSet.add(normalizePath(line.trim()));
-  }
-  for (const line of (statusRes.stdout || '').split(/\r?\n/)) {
-    if (line.length > 3) {
-      const f = line.slice(3).trim();
-      const arrowIdx = f.lastIndexOf(' -> ');
-      changedSet.add(normalizePath(arrowIdx !== -1 ? f.slice(arrowIdx + 4) : f));
-    }
-  }
-  const changedFiles = Array.from(changedSet).sort((a, b) => a.localeCompare(b));
   const pathCheck = assertProtectedPaths({ changedFiles, protectedPaths });
   if (!pathCheck.ok) {
     const detail = pathCheck.violations.map((v) => v.detail).join('; ');
@@ -673,26 +700,13 @@ export async function gateItem({
     }
   }
 
-  // 6. Optional SonarQube PR gate (non-blocking if unavailable)
+  // 6. Build initial receipt before opening draft PR
   let sonarStatus = { gate: 'NOT_AVAILABLE', url: null };
-  if (sonarClient && sonarClient.available && item.pr?.number) {
-    const gateRes = await sonarClient.getGateStatus({ pullRequest: item.pr.number });
-    if (gateRes && gateRes.ok) {
-      sonarStatus = { gate: gateRes.gate || 'NOT_AVAILABLE', url: gateRes.url || null };
-      if (gateRes.gate === 'ERROR') {
-        return blockItem({
-          store, item,
-          reason: 'sonar_gate_failed',
-          detail: `SonarQube quality gate failed for PR #${item.pr.number}`,
-          snippet: gateRes.url || '',
-          worktreePath,
-          runCommandImpl
-        });
-      }
-    }
-  }
-
-  // 7. Build + verify proof receipt
+  const mustWaitSonar = Boolean(
+    requireSonarGate === true ||
+    (requireSonarGate !== false && config?.targetSonar?.required === true) ||
+    (sonarClient && sonarClient.available === true)
+  );
   const beforeInfo = {
     file: item.file,
     line: item.line,
@@ -719,7 +733,7 @@ export async function gateItem({
     durationMs: tirionResult?.durationMs ?? null
   };
 
-  const receipt = buildReceipt({
+  let receipt = buildReceipt({
     item,
     shiftId,
     targetSha: baseSha,
@@ -729,7 +743,7 @@ export async function gateItem({
     sonar: sonarStatus,
     guard: { secrets: 'clean', antiCheat: 'pass', protectedPaths: 'pass' }
   });
-  const verification = verifyReceipt(receipt);
+  let verification = verifyReceipt(receipt);
   if (!verification.ok) {
     throw new GuardError(`Receipt self-verification failed: ${verification.reason}`);
   }
@@ -754,7 +768,7 @@ export async function gateItem({
     }
   }
 
-  // 8. Enforce PR cap before opening draft PR
+  // 7. Enforce PR cap before opening draft PR
   const prsOpenedSoFar = currentPrCount !== null
     ? currentPrCount
     : (store?.state?.counters?.prs ?? 0);
@@ -773,6 +787,7 @@ export async function gateItem({
     return {
       ok: true,
       status: 'GATED',
+      proven: false,
       receipt,
       pr: null,
       sonar: sonarStatus,
@@ -781,6 +796,7 @@ export async function gateItem({
     };
   }
 
+  const effectiveBranch = branch || `graveshift/${shiftId}/${item.id}`;
   const prTitle = `fix(${item.lane || 'A'}): remove ${item.kind} in ${item.file} (${item.id})`;
   const prBody = buildPrBody({ item, before: beforeInfo, after: afterInfo, receipt, tirionResult, sonar: sonarStatus });
   const commitMessage = `${prTitle}\n\nItem: ${item.id}\nTirion-Session: ${tirionInfo.sessionId || 'none'}\nReceipt: ${receipt.receiptSha256}`;
@@ -788,7 +804,7 @@ export async function gateItem({
   const prStarted = Date.now();
   const prRes = await openDraftPrImpl({
     worktreePath,
-    branch: branch || `graveshift/${shiftId}/${item.id}`,
+    branch: effectiveBranch,
     baseBranch,
     title: prTitle,
     body: prBody,
@@ -798,7 +814,7 @@ export async function gateItem({
   await toolCall(store, {
     agent: 'Gate',
     tool: 'gh pr create --draft',
-    args: { title: prTitle, branch },
+    args: { title: prTitle, branch: effectiveBranch },
     ok: Boolean(prRes?.ok),
     result: prRes?.ok ? (prRes.url || `#${prRes.number}`) : (prRes?.error || 'PR create failed'),
     durationMs: Date.now() - prStarted,
@@ -816,17 +832,147 @@ export async function gateItem({
     });
   }
 
-  if (store) {
-    await store.appendEvent('pr.open', {
-      itemId: item.id,
-      data: { number: prRes.number, url: prRes.url, branch, receiptSha256: receipt.receiptSha256 }
+  // 8. Wait for SonarQube Cloud gate on the newly opened draft PR / branch
+  if (mustWaitSonar) {
+    if (!sonarClient || !sonarClient.available) {
+      sonarStatus = { gate: 'NOT_AVAILABLE', url: null };
+    } else {
+      const maxPolls = Math.max(1, Number(sonarPollAttempts) || 1);
+      for (let attempt = 0; attempt < maxPolls; attempt++) {
+        const gateRes = await sonarClient.getGateStatus({
+          pullRequest: prRes.number || undefined,
+          branch: effectiveBranch
+        });
+        if (gateRes && gateRes.ok) {
+          sonarStatus = { gate: gateRes.gate || 'NOT_AVAILABLE', url: gateRes.url || null };
+          if (sonarStatus.gate === 'OK' || sonarStatus.gate === 'ERROR') {
+            break;
+          }
+        } else {
+          sonarStatus = { gate: 'NOT_AVAILABLE', url: gateRes?.url || null };
+          if (gateRes && gateRes.available === false) break;
+        }
+        if (attempt < maxPolls - 1 && sonarPollIntervalMs > 0) {
+          await sleep(sonarPollIntervalMs);
+        }
+      }
+    }
+
+    // Re-seal receipt with real Sonar gate status
+    receipt = buildReceipt({
+      item,
+      shiftId,
+      targetSha: baseSha,
+      before: beforeInfo,
+      after: afterInfo,
+      tirion: tirionInfo,
+      sonar: sonarStatus,
+      guard: { secrets: 'clean', antiCheat: 'pass', protectedPaths: 'pass' }
     });
+    verification = verifyReceipt(receipt);
+    if (!verification.ok) {
+      throw new GuardError(`Receipt self-verification failed: ${verification.reason}`);
+    }
+    if (store) {
+      await store.writeReceipt(receipt);
+      await store.appendEvent('pr.open', {
+        itemId: item.id,
+        data: { number: prRes.number, url: prRes.url, branch: effectiveBranch, sonar: sonarStatus.gate, receiptSha256: receipt.receiptSha256 }
+      });
+    }
+
+    if (sonarStatus.gate === 'ERROR') {
+      // Leave draft PR open and park sonar_gate_failed
+      if (store) {
+        await store.appendEvent('guard.block', {
+          itemId: item.id,
+          data: { reason: 'sonar_gate_failed', prUrl: prRes.url, sonarUrl: sonarStatus.url }
+        });
+        await store.addInboxEntry({
+          itemId: item.id,
+          reason: 'sonar_gate_failed',
+          file: item.file || null,
+          line: item.line ?? null,
+          risk: item.risk || 'MEDIUM',
+          snippetRedacted: sonarStatus.url || prRes.url || '',
+          suggestedAction: `Draft PR ${prRes.url || `#${prRes.number}`} left open; fix SonarQube quality gate findings before marking ready.`
+        });
+        const current = store.getItem(item.id);
+        if (current && current.status === 'GATED') {
+          await store.transition(item.id, 'PARKED_NEEDS_USER', {
+            step: 'guard.sonar_failed',
+            data: { reason: 'sonar_gate_failed', sonar: sonarStatus },
+            patch: { reason: 'sonar_gate_failed', sonarGate: 'ERROR', proven: false, pr: { number: prRes.number, url: prRes.url } }
+          });
+        }
+      }
+      return {
+        ok: false,
+        status: 'PARKED_NEEDS_USER',
+        reason: 'sonar_gate_failed',
+        proven: false,
+        receipt,
+        pr: { number: prRes.number, url: prRes.url },
+        sonar: sonarStatus,
+        diffStat,
+        flakeRuns
+      };
+    }
+
+    if (sonarStatus.gate !== 'OK') {
+      // Sonar unavailable — leave draft PR open, NEVER mark proven with NOT_AVAILABLE
+      if (store) {
+        await store.appendEvent('guard.block', {
+          itemId: item.id,
+          data: { reason: 'sonar_proof_unavailable', prUrl: prRes.url, sonar: sonarStatus.gate }
+        });
+        await store.addInboxEntry({
+          itemId: item.id,
+          reason: 'sonar_proof_unavailable',
+          file: item.file || null,
+          line: item.line ?? null,
+          risk: item.risk || 'MEDIUM',
+          snippetRedacted: sonarStatus.url || prRes.url || 'sonar_proof_unavailable',
+          suggestedAction: `Draft PR ${prRes.url || `#${prRes.number}`} left open; SonarQube Cloud gate is ${sonarStatus.gate}. Verify manually.`
+        });
+        const current = store.getItem(item.id);
+        if (current && current.status === 'GATED') {
+          await store.transition(item.id, 'PARKED_NEEDS_USER', {
+            step: 'guard.sonar_unavailable',
+            data: { reason: 'sonar_proof_unavailable', sonar: sonarStatus },
+            patch: { reason: 'sonar_proof_unavailable', sonarGate: sonarStatus.gate, proven: false, pr: { number: prRes.number, url: prRes.url } }
+          });
+        }
+      }
+      return {
+        ok: false,
+        status: 'PARKED_NEEDS_USER',
+        reason: 'sonar_proof_unavailable',
+        proven: false,
+        receipt,
+        pr: { number: prRes.number, url: prRes.url },
+        sonar: sonarStatus,
+        diffStat,
+        flakeRuns
+      };
+    }
+  }
+
+  const proven = sonarStatus.gate === 'OK';
+
+  if (store) {
+    if (!mustWaitSonar) {
+      await store.appendEvent('pr.open', {
+        itemId: item.id,
+        data: { number: prRes.number, url: prRes.url, branch: effectiveBranch, sonar: sonarStatus.gate, receiptSha256: receipt.receiptSha256 }
+      });
+    }
     const current = store.getItem(item.id);
     if (current && current.status === 'GATED') {
       await store.transition(item.id, 'PR_OPENED', {
         step: 'guard.pr_opened',
-        data: { number: prRes.number, url: prRes.url },
-        patch: { pr: { number: prRes.number, url: prRes.url } }
+        data: { number: prRes.number, url: prRes.url, sonar: sonarStatus.gate, proven },
+        patch: { pr: { number: prRes.number, url: prRes.url }, sonarGate: sonarStatus.gate, proven }
       });
     }
   }
@@ -834,6 +980,7 @@ export async function gateItem({
   return {
     ok: true,
     status: 'PR_OPENED',
+    proven,
     receipt,
     pr: { number: prRes.number, url: prRes.url },
     sonar: sonarStatus,

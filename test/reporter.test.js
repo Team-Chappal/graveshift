@@ -111,3 +111,42 @@ test('sendDiscordDigest posts redacted embed payload and skips cleanly without U
   assert.equal(captured.body.username, 'Grave Shift');
   assert.match(captured.body.embeds[0].description, /gs-disc-1/);
 });
+
+test('collectReportData and renderMarkdown print real target identity and separate product vs target Sonar', () => {
+  const data = collectReportData({
+    state: {
+      shiftId: 'gs-id-1',
+      mode: 'live',
+      phase: 'ENDED',
+      startedAt: '2026-12-22T06:00:00.000Z',
+      endedAt: '2026-12-22T07:00:00.000Z',
+      target: {
+        dir: 'C:/repos/mermaid',
+        repo: 'Team-Chappal/mermaid',
+        remoteUrl: 'https://github.com/Team-Chappal/mermaid.git',
+        baseSha: 'cafe123',
+        sonarProjectKey: null,
+        productSonarProjectKey: 'Team-Chappal_graveshift'
+      },
+      items: {
+        'gs-a-1': { id: 'gs-a-1', lane: 'A', file: 'src/x.js', line: 1, kind: 'ESLINT_DISABLE', status: 'PR_OPENED', sonarGate: 'NOT_AVAILABLE', pr: { number: 5, url: 'https://github.com/Team-Chappal/mermaid/pull/5' } }
+      },
+      counters: { prs: 1 }
+    },
+    events: [],
+    receipts: [],
+    inbox: []
+  });
+
+  assert.equal(data.target.repo, 'Team-Chappal/mermaid');
+  assert.equal(data.kpis.sonarProvenFixes, 0);
+  assert.equal(data.kpis.sonarUnverifiedFixes, 1);
+  assert.equal(data.provenFixes[0].proven, false);
+
+  const md = renderMarkdown(data);
+  assert.match(md, /Team-Chappal\/mermaid/);
+  assert.match(md, /cafe123/);
+  assert.match(md, /Target Sonar Quality Gate:\*\* `NOT_AVAILABLE`/);
+  assert.match(md, /Product Sonar Project \(Grave Shift repo\):\*\* `Team-Chappal_graveshift`/);
+  assert.match(md, /`NOT_AVAILABLE` \(unverified\)/);
+});

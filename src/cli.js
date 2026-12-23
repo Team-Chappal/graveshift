@@ -4,11 +4,11 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { graveshiftHome, loadDotEnv } from './env.js';
 import { loadConfig } from './config.js';
-import { runDoctor } from './doctor.js';
+import { runDoctor, runDoctorLive } from './doctor.js';
 import { scout } from './scout.js';
 import { ShiftOrchestrator } from './orchestrator.js';
 import { buildReports } from './reporter.js';
-import { runDemoResume } from './demo.js';
+import { runDemoResume, runDemoKill } from './demo.js';
 import { startMcpServer } from './mcp.js';
 import { startUiServer, openBrowserUrl } from './ui.js';
 import {
@@ -138,7 +138,24 @@ export async function runCli(argv = process.argv.slice(2), io = {}) {
 
     if (command === 'doctor') {
       const targetDir = typeof flags.target === 'string' ? flags.target : (positionals[0] || '.');
-      const res = runDoctor({ cwd, targetDir });
+      const isLive = Boolean(flags.live);
+      let res;
+      if (isLive) {
+        let cfg = null;
+        try {
+          cfg = loadConfig({ cwd, overrides: { target: { dir: targetDir } } });
+        } catch {
+          cfg = null;
+        }
+        res = await runDoctorLive({
+          cwd,
+          targetDir,
+          config: cfg,
+          requireSonar: flags['require-sonar'] ? true : null
+        });
+      } else {
+        res = runDoctor({ cwd, targetDir });
+      }
       if (flags.json) {
         stdout(JSON.stringify(res, null, 2));
       } else {
@@ -229,6 +246,25 @@ export async function runCli(argv = process.argv.slice(2), io = {}) {
       if (flags.hours !== undefined) overrides.shift = { hours: Number(flags.hours) };
 
       const config = loadConfig({ cwd, overrides });
+      if (command === 'start' && config.mode === 'live' && !flags['skip-doctor']) {
+        const doctorFn = typeof io.runDoctorLiveImpl === 'function' ? io.runDoctorLiveImpl : runDoctorLive;
+        const preflight = await doctorFn({
+          cwd,
+          targetDir: config.target.dir,
+          config
+        });
+        if (!preflight || !preflight.ok) {
+          if (flags.json) {
+            stdout(JSON.stringify({ ok: false, reason: 'doctor_live_failed', preflight }, null, 2));
+          } else {
+            stderr('Refusing to start live shift: doctor --live failed.');
+            if (preflight?.checks) {
+              stderr(renderDoctorVisual(preflight, palette));
+            }
+          }
+          return 1;
+        }
+      }
       const shiftId = typeof flags['shift-id'] === 'string'
         ? flags['shift-id']
         : (existingState?.shiftId || null);
@@ -262,6 +298,16 @@ export async function runCli(argv = process.argv.slice(2), io = {}) {
 
     if (command === 'demo:resume') {
       const res = await runDemoResume({ cwd, runsDir, reportsDir });
+      if (flags.json) {
+        stdout(JSON.stringify(res, null, 2));
+      } else {
+        stdout(renderDemoVisual(res, palette));
+      }
+      return res.ok ? 0 : 1;
+    }
+
+    if (command === 'demo:kill') {
+      const res = await runDemoKill({ cwd, runsDir, reportsDir });
       if (flags.json) {
         stdout(JSON.stringify(res, null, 2));
       } else {

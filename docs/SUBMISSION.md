@@ -34,10 +34,11 @@ Full forensic audit dossier: [`PROOFS.md`](PROOFS.md)
 |---|---|
 | Unattended **6h 34m 21s** live shift (`time_limit_reached`) | [`../runs/gs-20261222-060508.jsonl`](../runs/gs-20261222-060508.jsonl) (`2,575` events) |
 | Honest Morning Report (**0 draft PRs**, `$0.00` spent) | [`../reports/overnight/`](../reports/overnight/) |
-| Pull-the-plug crash recovery **PASS** (`$0`, offline) | `npm run demo:resume` · [`../reports/demo/`](../reports/demo/) · `runs/demo-*.jsonl` |
+| Pull-the-plug crash recovery **PASS** (`$0`, offline + real kill) | `npm run demo:resume` (simulated exit) · `npm run demo:kill` (real `taskkill /T /F`, [`../runs/demo-kill-2026-12-23T17-15-43.jsonl`](../runs/demo-kill-2026-12-23T17-15-43.jsonl)) |
+| Local live fixture proof (6 planted silencers, disclosed) | [`../runs/gs-livefix-20261223171658.jsonl`](../runs/gs-livefix-20261223171658.jsonl) · [`../reports/live-fixture/MORNING_REPORT.md`](../reports/live-fixture/MORNING_REPORT.md) |
 | Tirion build session archive (`121` files) | [`../runs/build/`](../runs/build/) |
-| SonarQube Cloud gate **Passed** on `main` (`0` issues, `9,479` NCLOC) | [Dashboard](https://sonarcloud.io/dashboard?id=Team-Chappal_graveshift) · [`.sonarcloud.properties`](../.sonarcloud.properties) |
-| Automated tests (`111/111` passing) | `node --test test/` |
+| SonarQube Cloud gate **Passed** on `main` (product repo) | [Dashboard](https://sonarcloud.io/dashboard?id=Team-Chappal_graveshift) · [`.sonarcloud.properties`](../.sonarcloud.properties) |
+| Automated tests (`122/122` passing, 18 files) | `node --test test/` |
 | Native Excalidraw architecture diagram + source | [`assets/architecture.png`](assets/architecture.png) · [`assets/grave-shift-architecture.excalidraw`](assets/grave-shift-architecture.excalidraw) |
 | MIT License | [`../LICENSE`](../LICENSE) |
 
@@ -48,7 +49,7 @@ Overnight window (JSONL): `2026-12-22T06:05:08.449Z` → `2026-12-22T12:39:29.80
 | Criterion | Pts | Where to Verify |
 |---|---:|---|
 | Tirion & SonarQube | 25 | Demo beat 1, [`../runs/build/`](../runs/build/), [`PROOFS.md`](PROOFS.md#3-sonarqube-cloud-quality-gate-proof), SonarCloud dashboard |
-| Omega runtime & durability | 25 | [`../src/surgeon.js`](../src/surgeon.js#L1) (`@future-agi/omega-core`), `runs/gs-20261222-060508.jsonl`, [`PROOFS.md`](PROOFS.md#2-live-overnight-shift-audit-gs-20261222-060508) |
+| Omega runtime & durability | 25 | [`../src/omega-crew.js`](../src/omega-crew.js) (`createOmega`, `defineCrew`, `AgentWorkflowRunner`, `FileDurableRunStore`, `omega-memory`), [`../src/surgeon.js`](../src/surgeon.js#L1), `runs/demo-kill-2026-12-23T17-15-43.jsonl`, `runs/gs-20261222-060508.jsonl` |
 | Both tools together | 20 | [`../ARCHITECTURE.md`](../ARCHITECTURE.md#3-omega--tirion-integration-exact-implementation) (Omega orchestrates headless Tirion as sole writer; Gate + Sonar check) |
 | Real-team trustworthiness | 20 | `0` fake PRs, 25 `needs_secret` blocks explained, [`SECURITY.md`](SECURITY.md) |
 | Demo video (≤ 3 min) | 10 | https://youtu.be/45uYs1mSb_Y (2:54) |

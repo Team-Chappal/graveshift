@@ -1,0 +1,535 @@
+{
+  "title": "Grave Shift — Real SIGKILL Pull-the-Plug Report",
+  "mode": "demo",
+  "shiftId": "demo-kill-2026-12-23T17-15-43",
+  "phase": "ENDED",
+  "generatedAt": "2026-12-23T17:15:51.933Z",
+  "startedAt": "2026-12-23T17:15:47.466Z",
+  "endedAt": "2026-12-23T17:15:51.871Z",
+  "durationMs": 4405,
+  "durationLabel": "4s",
+  "target": {
+    "dir": "C:\\Users\\akash\\AppData\\Local\\Temp\\graveshift-demokill-hTVs3L\\target",
+    "repo": "target",
+    "remoteUrl": null,
+    "baseSha": null,
+    "sonarProjectKey": null,
+    "productSonarProjectKey": "Team-Chappal_graveshift"
+  },
+  "sonarGate": "NOT_AVAILABLE",
+  "targetSonarGate": "NOT_AVAILABLE",
+  "productSonarProjectKey": "Team-Chappal_graveshift",
+  "crashedAndResumed": true,
+  "resumeCount": 1,
+  "kpis": {
+    "totalItems": 5,
+    "autopsied": 3,
+    "deadRemoved": 2,
+    "provenFixes": 1,
+    "sonarProvenFixes": 0,
+    "sonarUnverifiedFixes": 1,
+    "prsOpened": 1,
+    "parked": 1,
+    "keptJustified": 1,
+    "deadLetters": 0,
+    "openRemaining": 0,
+    "antiCheatCatches": 0,
+    "spentUsd": 0,
+    "spentLabel": "$0.00",
+    "estimatedSavingsUsd": 0,
+    "savingsLabel": "$0.00"
+  },
+  "needsUser": [
+    {
+      "id": "inbox-demo-a2-0003-1",
+      "itemId": "demo-a2-0003",
+      "reason": "sonar_proof_unavailable",
+      "risk": "MEDIUM",
+      "file": "src/sonar.js",
+      "line": 1,
+      "snippetRedacted": "// NOSONAR",
+      "suggestedAction": "",
+      "status": "OPEN"
+    }
+  ],
+  "provenFixes": [
+    {
+      "id": "demo-a-0002",
+      "lane": "A",
+      "file": "src/failing.js",
+      "line": 1,
+      "kind": "ESLINT_DISABLE",
+      "risk": "MEDIUM",
+      "status": "PR_OPENED",
+      "raw": "// eslint-disable-next-line no-var",
+      "beforeError": "src\\failing.js:1: error no-var: Unexpected var, use let or const instead.",
+      "beforeCmd": "node scripts/check-lint.js",
+      "afterCmd": "node scripts/check-lint.js",
+      "diffStat": "1 file changed, 1 insertion(+), 1 deletion(-)",
+      "receiptSha256": "fb5f646aba0b03fa529e4b2171ebcb15afb83cc84e6a0bd7accd40e8eb25b6b3",
+      "receiptVerified": true,
+      "sonarGate": "NOT_AVAILABLE",
+      "sonarVerified": false,
+      "proven": false,
+      "prNumber": null,
+      "prUrl": null,
+      "sessionId": "demo-fixture-0",
+      "model": "fixture-patch",
+      "durationMs": 5,
+      "flakeRuns": null
+    }
+  ],
+  "provenClean": [
+    {
+      "id": "demo-a-0001",
+      "lane": "A",
+      "file": "src/clean.js",
+      "line": 1,
+      "kind": "ESLINT_DISABLE",
+      "raw": "// eslint-disable-next-line no-var"
+    },
+    {
+      "id": "demo-c-0004",
+      "lane": "C",
+      "file": "test/sample.test.js",
+      "line": 4,
+      "kind": "TEST_SKIP",
+      "raw": "test.skip('adds numbers deterministically', () => {"
+    }
+  ],
+  "keptJustifiedList": [
+    {
+      "id": "demo-a-0005",
+      "lane": "A",
+      "file": "src/justified.js",
+      "line": 1,
+      "kind": "ESLINT_DISABLE",
+      "evidence": "PROJ-101",
+      "raw": "// eslint-disable-next-line no-var -- workaround PROJ-101 legacy contract"
+    }
+  ],
+  "issues": {
+    "timeouts": 0,
+    "exit75Retries": 0,
+    "antiCheatCatches": 0,
+    "quotaPauses": 0,
+    "deadLetters": [],
+    "unstabilizedFlakes": [],
+    "errorCount": 0,
+    "openRemaining": 0
+  },
+  "security": {
+    "protectedPathBlocks": 0,
+    "secretBlocks": 0,
+    "secretFindings": [],
+    "totalRedactions": 0,
+    "receiptsValid": 1,
+    "receiptsInvalid": 0,
+    "windowsConfinementNote": "On Windows (win32), Omega LocalSandbox does not enforce OS-level network or filesystem confinement. Grave Shift enforces inheritEnv:false, fail-on-ask, tirion secrets scan, protected-path deny lists, regex redaction, anti-cheat diff guards, and draft PRs only. Use WSL2 (Linux) or Docker for OS-level isolation."
+  },
+  "quota": {},
+  "timeline": [
+    {
+      "ts": "2026-12-23T17:15:47.678Z",
+      "event": "tool.call",
+      "itemId": null,
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-23T17:15:47.705Z",
+      "event": "tool.call",
+      "itemId": null,
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-23T17:15:47.714Z",
+      "event": "item.transition",
+      "itemId": "demo-a-0001",
+      "from": null,
+      "to": "QUEUED",
+      "summary": "scout"
+    },
+    {
+      "ts": "2026-12-23T17:15:47.719Z",
+      "event": "item.transition",
+      "itemId": "demo-a-0002",
+      "from": null,
+      "to": "QUEUED",
+      "summary": "scout"
+    },
+    {
+      "ts": "2026-12-23T17:15:47.729Z",
+      "event": "item.transition",
+      "itemId": "demo-a2-0003",
+      "from": null,
+      "to": "QUEUED",
+      "summary": "scout"
+    },
+    {
+      "ts": "2026-12-23T17:15:47.734Z",
+      "event": "item.transition",
+      "itemId": "demo-c-0004",
+      "from": null,
+      "to": "QUEUED",
+      "summary": "scout"
+    },
+    {
+      "ts": "2026-12-23T17:15:47.739Z",
+      "event": "item.transition",
+      "itemId": "demo-a-0005",
+      "from": null,
+      "to": "QUEUED",
+      "summary": "scout"
+    },
+    {
+      "ts": "2026-12-23T17:15:47.748Z",
+      "event": "item.transition",
+      "itemId": "demo-a-0005",
+      "from": "QUEUED",
+      "to": "KEPT_JUSTIFIED",
+      "summary": "scout.justified"
+    },
+    {
+      "ts": "2026-12-23T17:15:47.750Z",
+      "event": "omega.handoff",
+      "itemId": null,
+      "from": null,
+      "to": null,
+      "summary": "4 item(s) queued"
+    },
+    {
+      "ts": "2026-12-23T17:15:47.801Z",
+      "event": "omega.autopsy",
+      "itemId": "demo-a-0001",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-23T17:15:47.803Z",
+      "event": "agent.say",
+      "itemId": "demo-a-0001",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-23T17:15:47.816Z",
+      "event": "tool.call",
+      "itemId": "demo-a-0001",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-23T17:15:47.824Z",
+      "event": "item.transition",
+      "itemId": "demo-a-0001",
+      "from": "QUEUED",
+      "to": "STRIPPED",
+      "summary": "demo.autopsy.strip"
+    },
+    {
+      "ts": "2026-12-23T17:15:51.313Z",
+      "event": "shift.resume",
+      "itemId": null,
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-23T17:15:51.357Z",
+      "event": "omega.autopsy",
+      "itemId": "demo-a-0001",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-23T17:15:51.360Z",
+      "event": "agent.say",
+      "itemId": "demo-a-0001",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-23T17:15:51.362Z",
+      "event": "tool.call",
+      "itemId": "demo-a-0001",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-23T17:15:51.417Z",
+      "event": "tool.call",
+      "itemId": "demo-a-0001",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-23T17:15:51.425Z",
+      "event": "item.transition",
+      "itemId": "demo-a-0001",
+      "from": "STRIPPED",
+      "to": "PROVEN_CLEAN",
+      "summary": "demo.autopsy.check"
+    },
+    {
+      "ts": "2026-12-23T17:15:51.536Z",
+      "event": "omega.autopsy",
+      "itemId": "demo-a-0002",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-23T17:15:51.538Z",
+      "event": "agent.say",
+      "itemId": "demo-a-0002",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-23T17:15:51.548Z",
+      "event": "tool.call",
+      "itemId": "demo-a-0002",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-23T17:15:51.554Z",
+      "event": "item.transition",
+      "itemId": "demo-a-0002",
+      "from": "QUEUED",
+      "to": "STRIPPED",
+      "summary": "demo.autopsy.strip"
+    },
+    {
+      "ts": "2026-12-23T17:15:51.609Z",
+      "event": "tool.call",
+      "itemId": "demo-a-0002",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-23T17:15:51.614Z",
+      "event": "item.transition",
+      "itemId": "demo-a-0002",
+      "from": "STRIPPED",
+      "to": "PROVEN_FAILING",
+      "summary": "demo.autopsy.check"
+    },
+    {
+      "ts": "2026-12-23T17:15:51.618Z",
+      "event": "omega.handoff",
+      "itemId": "demo-a-0002",
+      "from": null,
+      "to": null,
+      "summary": "src\\failing.js:1: error no-var: Unexpected var, use let or const instead."
+    },
+    {
+      "ts": "2026-12-23T17:15:51.647Z",
+      "event": "omega.surgeon",
+      "itemId": "demo-a-0002",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-23T17:15:51.650Z",
+      "event": "item.transition",
+      "itemId": "demo-a-0002",
+      "from": "PROVEN_FAILING",
+      "to": "FIXING",
+      "summary": "demo.surgeon.start"
+    },
+    {
+      "ts": "2026-12-23T17:15:51.652Z",
+      "event": "agent.say",
+      "itemId": "demo-a-0002",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-23T17:15:51.654Z",
+      "event": "tool.call",
+      "itemId": "demo-a-0002",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-23T17:15:51.656Z",
+      "event": "tirion.launch",
+      "itemId": "demo-a-0002",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-23T17:15:51.658Z",
+      "event": "tirion.call",
+      "itemId": "demo-a-0002",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-23T17:15:51.660Z",
+      "event": "omega.handoff",
+      "itemId": "demo-a-0002",
+      "from": null,
+      "to": null,
+      "summary": "demo-fixture-0"
+    },
+    {
+      "ts": "2026-12-23T17:15:51.665Z",
+      "event": "omega.gate",
+      "itemId": "demo-a-0002",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-23T17:15:51.667Z",
+      "event": "agent.say",
+      "itemId": "demo-a-0002",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-23T17:15:51.668Z",
+      "event": "tool.call",
+      "itemId": "demo-a-0002",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-23T17:15:51.717Z",
+      "event": "tool.call",
+      "itemId": "demo-a-0002",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-23T17:15:51.732Z",
+      "event": "item.transition",
+      "itemId": "demo-a-0002",
+      "from": "FIXING",
+      "to": "GATED",
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-23T17:15:51.736Z",
+      "event": "item.transition",
+      "itemId": "demo-a-0002",
+      "from": "GATED",
+      "to": "PR_OPENED",
+      "summary": "demo.pr_skipped"
+    },
+    {
+      "ts": "2026-12-23T17:15:51.738Z",
+      "event": "tool.call",
+      "itemId": "demo-a-0002",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-23T17:15:51.745Z",
+      "event": "omega.handoff",
+      "itemId": "demo-a-0002",
+      "from": null,
+      "to": null,
+      "summary": "PR_OPENED"
+    },
+    {
+      "ts": "2026-12-23T17:15:51.779Z",
+      "event": "omega.autopsy",
+      "itemId": "demo-a2-0003",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-23T17:15:51.783Z",
+      "event": "item.transition",
+      "itemId": "demo-a2-0003",
+      "from": "QUEUED",
+      "to": "PARKED_NEEDS_USER",
+      "summary": "demo.autopsy.sonar"
+    },
+    {
+      "ts": "2026-12-23T17:15:51.829Z",
+      "event": "omega.autopsy",
+      "itemId": "demo-c-0004",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-23T17:15:51.830Z",
+      "event": "agent.say",
+      "itemId": "demo-c-0004",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-23T17:15:51.839Z",
+      "event": "tool.call",
+      "itemId": "demo-c-0004",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-23T17:15:51.845Z",
+      "event": "item.transition",
+      "itemId": "demo-c-0004",
+      "from": "QUEUED",
+      "to": "STRIPPED",
+      "summary": "demo.autopsy.strip"
+    },
+    {
+      "ts": "2026-12-23T17:15:51.849Z",
+      "event": "item.transition",
+      "itemId": "demo-c-0004",
+      "from": "STRIPPED",
+      "to": "PROVEN_CLEAN",
+      "summary": "demo.autopsy.check"
+    },
+    {
+      "ts": "2026-12-23T17:15:51.875Z",
+      "event": "shift.drain",
+      "itemId": null,
+      "from": null,
+      "to": null,
+      "summary": "queue_exhausted"
+    },
+    {
+      "ts": "2026-12-23T17:15:51.877Z",
+      "event": "shift.end",
+      "itemId": null,
+      "from": null,
+      "to": null,
+      "summary": "queue_exhausted"
+    }
+  ],
+  "eventsCount": 52,
+  "eventsFile": "runs/demo-kill-2026-12-23T17-15-43.jsonl"
+}

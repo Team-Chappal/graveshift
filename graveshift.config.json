@@ -18,6 +18,7 @@
     { "name": "nemotron-lightning", "profile": "openrouter", "model": "nvidia/nemotron-3.5-lightning:free" }
   ],
   "sonar": { "hostUrl": "https://sonarcloud.io", "organization": "team-chappal", "projectKey": "Team-Chappal_graveshift" },
+  "targetSonar": { "hostUrl": "https://sonarcloud.io", "organization": "", "projectKey": "", "required": false },
   "guard": {
     "protectedPaths": [
       ".env*", "**/*.pem", "**/*.key", "**/id_rsa*", "**/credentials*",

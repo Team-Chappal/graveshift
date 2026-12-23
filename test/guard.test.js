@@ -213,3 +213,214 @@ test('gateItem enforces anti-cheat, 5x flake verification, receipt, and PR cap',
     fs.rmSync(runsDir, { recursive: true, force: true });
   }
 });
+
+test('gateItem fails closed on missing baseline, ignores unchanged pre-existing secrets, blocks true new secrets, and scopes scan to changed files', async () => {
+  const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gs-guard-sec-state-'));
+  const runsDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gs-guard-sec-runs-'));
+  try {
+    const store = await ShiftStore.open({ stateDir, runsDir, shiftId: 'gs-sec', fresh: true });
+    const mockGit = async ({ cmd, args }) => {
+      if (cmd === 'git' && args[1] === '--name-only') return { ok: true, exitCode: 0, stdout: 'src/a.js\n', stderr: '' };
+      if (cmd === 'git' && args[0] === 'status') return { ok: true, exitCode: 0, stdout: ' M src/a.js\n', stderr: '' };
+      if (cmd === 'git' && args[1] === '-U0') return { ok: true, exitCode: 0, stdout: '--- a/src/a.js\n+++ b/src/a.js\n@@ -1,1 +1,1 @@\n-var x = 1;\n+const x = 1;\n', stderr: '' };
+      if (cmd === 'git' && args[1] === '--shortstat') return { ok: true, exitCode: 0, stdout: '1 file changed\n', stderr: '' };
+      return { ok: true, exitCode: 0, stdout: '', stderr: '' };
+    };
+
+    // 1. Failed baseline -> needs_secret_baseline (never compares against [])
+    await store.addItem({ id: 'gs-s-1', lane: 'A', file: 'src/a.js', line: 1, kind: 'ESLINT_DISABLE', raw: '// eslint-disable' });
+    await store.transition('gs-s-1', 'STRIPPED');
+    await store.transition('gs-s-1', 'PROVEN_FAILING');
+    await store.transition('gs-s-1', 'FIXING');
+
+    let scanCalled = false;
+    const baseFailRes = await gateItem({
+      item: store.getItem('gs-s-1'),
+      worktree: { path: stateDir, branch: 'graveshift/gs-sec/gs-s-1' },
+      store,
+      baseFindings: null,
+      baseFindingsOk: false,
+      secretsScanImpl: async () => { scanCalled = true; return { ok: true, findings: [] }; },
+      runCommandImpl: mockGit
+    });
+    assert.equal(baseFailRes.ok, false);
+    assert.equal(baseFailRes.reason, 'needs_secret_baseline');
+    assert.equal(scanCalled, false);
+
+    // 2. Scanner timeout during gate -> needs_secret_baseline (not needs_secret)
+    await store.addItem({ id: 'gs-s-2', lane: 'A', file: 'src/a.js', line: 1, kind: 'ESLINT_DISABLE', raw: '// eslint-disable' });
+    await store.transition('gs-s-2', 'STRIPPED');
+    await store.transition('gs-s-2', 'PROVEN_FAILING');
+    await store.transition('gs-s-2', 'FIXING');
+
+    const scanErrRes = await gateItem({
+      item: store.getItem('gs-s-2'),
+      worktree: { path: stateDir, branch: 'graveshift/gs-sec/gs-s-2' },
+      store,
+      baseFindings: [],
+      baseFindingsOk: true,
+      secretsScanImpl: async () => ({ ok: false, error: 'timeout' }),
+      runCommandImpl: mockGit
+    });
+    assert.equal(scanErrRes.ok, false);
+    assert.equal(scanErrRes.reason, 'needs_secret_baseline');
+
+    // 3. Unchanged pre-existing secret in changed file -> allowed, scoped to changedFiles
+    await store.addItem({ id: 'gs-s-3', lane: 'A', file: 'src/a.js', line: 1, kind: 'ESLINT_DISABLE', raw: '// eslint-disable' });
+    await store.transition('gs-s-3', 'STRIPPED');
+    await store.transition('gs-s-3', 'PROVEN_FAILING');
+    await store.transition('gs-s-3', 'FIXING');
+
+    let seenTargets = null;
+    const preExisting = [{ path: 'src/a.js', line: 10, ruleId: 'generic-example' }];
+    const unchangedRes = await gateItem({
+      item: store.getItem('gs-s-3'),
+      worktree: { path: stateDir, branch: 'graveshift/gs-sec/gs-s-3' },
+      store,
+      baseFindings: preExisting,
+      baseFindingsOk: true,
+      dryRunPr: true,
+      secretsScanImpl: async (opts) => {
+        seenTargets = opts.targets;
+        return { ok: true, findings: preExisting };
+      },
+      runCommandImpl: mockGit
+    });
+    assert.equal(unchangedRes.ok, true);
+    assert.deepEqual(seenTargets, ['src/a.js']);
+
+    // 4. True new secret introduced -> still blocks with needs_secret
+    await store.addItem({ id: 'gs-s-4', lane: 'A', file: 'src/a.js', line: 1, kind: 'ESLINT_DISABLE', raw: '// eslint-disable' });
+    await store.transition('gs-s-4', 'STRIPPED');
+    await store.transition('gs-s-4', 'PROVEN_FAILING');
+    await store.transition('gs-s-4', 'FIXING');
+
+    const newSecretRes = await gateItem({
+      item: store.getItem('gs-s-4'),
+      worktree: { path: stateDir, branch: 'graveshift/gs-sec/gs-s-4' },
+      store,
+      baseFindings: preExisting,
+      baseFindingsOk: true,
+      secretsScanImpl: async () => ({
+        ok: true,
+        findings: [...preExisting, { path: 'src/a.js', line: 2, ruleId: 'github-token' }]
+      }),
+      runCommandImpl: mockGit
+    });
+    assert.equal(newSecretRes.ok, false);
+    assert.equal(newSecretRes.reason, 'needs_secret');
+  } finally {
+    fs.rmSync(stateDir, { recursive: true, force: true });
+    fs.rmSync(runsDir, { recursive: true, force: true });
+  }
+});
+
+test('gateItem opens draft PR before polling Sonar, parks sonar_gate_failed / sonar_proof_unavailable, and only marks proven on OK', async () => {
+  const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gs-guard-sonar-state-'));
+  const runsDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gs-guard-sonar-runs-'));
+  try {
+    const store = await ShiftStore.open({ stateDir, runsDir, shiftId: 'gs-sonar', fresh: true });
+    const mockGit = async ({ cmd, args }) => {
+      if (cmd === 'git' && args[1] === '--name-only') return { ok: true, exitCode: 0, stdout: 'src/a.js\n', stderr: '' };
+      if (cmd === 'git' && args[0] === 'status') return { ok: true, exitCode: 0, stdout: ' M src/a.js\n', stderr: '' };
+      if (cmd === 'git' && args[1] === '-U0') return { ok: true, exitCode: 0, stdout: '--- a/src/a.js\n+++ b/src/a.js\n@@ -1,1 +1,1 @@\n-var x = 1;\n+const x = 1;\n', stderr: '' };
+      if (cmd === 'git' && args[1] === '--shortstat') return { ok: true, exitCode: 0, stdout: '1 file changed\n', stderr: '' };
+      return { ok: true, exitCode: 0, stdout: '', stderr: '' };
+    };
+
+    const prep = async (id) => {
+      await store.addItem({ id, lane: 'A', file: 'src/a.js', line: 1, kind: 'ESLINT_DISABLE', raw: '// eslint-disable' });
+      await store.transition(id, 'STRIPPED');
+      await store.transition(id, 'PROVEN_FAILING');
+      await store.transition(id, 'FIXING');
+      return store.getItem(id);
+    };
+
+    // 1. Draft PR opens BEFORE Sonar poll; gate ERROR leaves draft open and parks sonar_gate_failed
+    const order = [];
+    const item1 = await prep('gs-sn-1');
+    const failRes = await gateItem({
+      item: item1,
+      worktree: { path: stateDir, branch: 'graveshift/gs-sonar/gs-sn-1' },
+      config: { limits: { maxDraftPrs: 10 }, target: { baseBranch: 'main' }, targetSonar: { required: true } },
+      store,
+      baseFindings: [],
+      baseFindingsOk: true,
+      secretsScanImpl: async () => ({ ok: true, findings: [] }),
+      runCommandImpl: mockGit,
+      openDraftPrImpl: async () => {
+        order.push('pr');
+        return { ok: true, number: 101, url: 'https://github.com/org/repo/pull/101' };
+      },
+      sonarClient: {
+        available: true,
+        projectKey: 'org_repo',
+        getGateStatus: async ({ pullRequest }) => {
+          order.push(`sonar:${pullRequest}`);
+          return { available: true, ok: true, gate: 'ERROR', url: 'https://sonarcloud.io/dashboard?id=org_repo&pullRequest=101' };
+        }
+      },
+      sonarPollAttempts: 2,
+      sonarPollIntervalMs: 0
+    });
+    assert.deepEqual(order, ['pr', 'sonar:101']);
+    assert.equal(failRes.ok, false);
+    assert.equal(failRes.status, 'PARKED_NEEDS_USER');
+    assert.equal(failRes.reason, 'sonar_gate_failed');
+    assert.equal(failRes.proven, false);
+    assert.equal(failRes.pr.number, 101);
+
+    // 2. Sonar unavailable -> parks sonar_proof_unavailable, never proven
+    const item2 = await prep('gs-sn-2');
+    const unavailRes = await gateItem({
+      item: item2,
+      worktree: { path: stateDir, branch: 'graveshift/gs-sonar/gs-sn-2' },
+      config: { limits: { maxDraftPrs: 10 }, target: { baseBranch: 'main' }, targetSonar: { required: true } },
+      store,
+      baseFindings: [],
+      baseFindingsOk: true,
+      secretsScanImpl: async () => ({ ok: true, findings: [] }),
+      runCommandImpl: mockGit,
+      openDraftPrImpl: async () => ({ ok: true, number: 102, url: 'https://github.com/org/repo/pull/102' }),
+      sonarClient: {
+        available: false,
+        projectKey: '',
+        getGateStatus: async () => ({ available: false, ok: false, gate: 'NOT_AVAILABLE', url: null })
+      },
+      sonarPollAttempts: 1,
+      sonarPollIntervalMs: 0
+    });
+    assert.equal(unavailRes.ok, false);
+    assert.equal(unavailRes.status, 'PARKED_NEEDS_USER');
+    assert.equal(unavailRes.reason, 'sonar_proof_unavailable');
+    assert.equal(unavailRes.proven, false);
+
+    // 3. Sonar OK -> PR_OPENED and proven: true
+    const item3 = await prep('gs-sn-3');
+    const okRes = await gateItem({
+      item: item3,
+      worktree: { path: stateDir, branch: 'graveshift/gs-sonar/gs-sn-3' },
+      config: { limits: { maxDraftPrs: 10 }, target: { baseBranch: 'main' }, targetSonar: { required: true } },
+      store,
+      baseFindings: [],
+      baseFindingsOk: true,
+      secretsScanImpl: async () => ({ ok: true, findings: [] }),
+      runCommandImpl: mockGit,
+      openDraftPrImpl: async () => ({ ok: true, number: 103, url: 'https://github.com/org/repo/pull/103' }),
+      sonarClient: {
+        available: true,
+        projectKey: 'org_repo',
+        getGateStatus: async () => ({ available: true, ok: true, gate: 'OK', url: 'https://sonarcloud.io/dashboard?id=org_repo&pullRequest=103' })
+      },
+      sonarPollAttempts: 1,
+      sonarPollIntervalMs: 0
+    });
+    assert.equal(okRes.ok, true);
+    assert.equal(okRes.status, 'PR_OPENED');
+    assert.equal(okRes.proven, true);
+    assert.equal(okRes.receipt.sonar.gate, 'OK');
+  } finally {
+    fs.rmSync(stateDir, { recursive: true, force: true });
+    fs.rmSync(runsDir, { recursive: true, force: true });
+  }
+});

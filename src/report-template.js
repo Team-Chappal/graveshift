@@ -597,6 +597,7 @@ export function renderReportHtml(data) {
       <div class="foot-meta">
         <div>${e(d.shiftId)}</div>
         <div>${e(d.target.repo || d.target.dir || 'n/a')}</div>
+        ${d.target.remoteUrl ? `<div>${e(d.target.remoteUrl)}</div>` : ''}
         <div>SHA ${e(d.target.baseSha || 'none')} · ${e(d.durationLabel)}</div>
       </div>
       <div class="foot-actions">
@@ -616,7 +617,7 @@ export function renderReportHtml(data) {
       </div>
       <div class="top-right">
         <span class="pill pill-info">${e(d.mode)}</span>
-        <span class="pill ${d.sonarGate === 'OK' ? 'pill-ok' : 'pill-warn'}">sonar: ${e(d.sonarGate)}</span>
+        <span class="pill ${d.sonarGate === 'OK' ? 'pill-ok' : 'pill-warn'}">target sonar: ${e(d.sonarGate)}</span>
         <span class="pill ${d.crashedAndResumed ? 'pill-warn' : 'pill-ok'}">${d.crashedAndResumed ? `resumed ${e(d.resumeCount)}×` : 'uninterrupted'}</span>
       </div>
     </header>
@@ -636,9 +637,9 @@ export function renderReportHtml(data) {
             <div class="kpi-sub">${e(d.kpis.parked)} parked in queue</div>
           </div>
           <div class="kpi">
-            <div class="kpi-label">Proven Fixes</div>
+            <div class="kpi-label">Gated / PR Fixes</div>
             <div class="kpi-val${d.kpis.provenFixes > 0 ? ' ok' : ''}">${e(d.kpis.provenFixes)}</div>
-            <div class="kpi-sub">${e(d.security.receiptsValid)}/${e(totalReceipts)} receipts valid</div>
+            <div class="kpi-sub">${e(d.kpis.sonarProvenFixes ?? 0)} Sonar OK · ${e(d.security.receiptsValid)}/${e(totalReceipts)} receipts valid</div>
           </div>
           <div class="kpi">
             <div class="kpi-label">Dead Silencers Cleared</div>

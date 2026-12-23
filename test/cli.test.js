@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { parseArgs, runCli } from '../src/cli.js';
+import { runDoctorLive } from '../src/doctor.js';
 import { loadDotEnv } from '../src/env.js';
 import { ShiftStore } from '../src/state.js';
 
@@ -81,5 +82,47 @@ test('runCli handles help, init, doctor, scan, status, and report', async () => 
     fs.rmSync(stateDir, { recursive: true, force: true });
     fs.rmSync(runsDir, { recursive: true, force: true });
     fs.rmSync(reportsDir, { recursive: true, force: true });
+  }
+});
+
+test('runDoctorLive fails missing target Sonar / secrets baseline and start --mode live refuses when preflight fails', async () => {
+  const workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gs-doclive-'));
+  try {
+    // 1. Fails when secrets baseline fails and target Sonar missing token
+    const badRes = await runDoctorLive({
+      cwd: workDir,
+      targetDir: workDir,
+      config: {
+        lanes: { A: false, B: false, C: false },
+        targetSonar: { hostUrl: 'https://sonarcloud.io', organization: 'team-chappal', projectKey: 'Team-Chappal_demo', required: true }
+      },
+      env: {},
+      skipLaneProbe: true,
+      secretsScanImpl: async () => ({ ok: false, error: 'scanner failed' })
+    });
+    assert.equal(badRes.ok, false);
+    assert.equal(badRes.checks.find((c) => c.name === 'secrets.baseline')?.ok, false);
+    assert.equal(badRes.checks.find((c) => c.name === 'sonar.target')?.ok, false);
+
+    // 2. CLI refuses start --mode live when doctor --live fails
+    const out = [];
+    const err = [];
+    const code = await runCli(['start', '--mode', 'live', '--target', workDir], {
+      cwd: workDir,
+      skipDotEnv: true,
+      stdout: (m) => out.push(m),
+      stderr: (m) => err.push(m),
+      runDoctorLiveImpl: async () => ({
+        ok: false,
+        platform: process.platform,
+        readyForLive: false,
+        readyForDemo: false,
+        checks: [{ name: 'tirion', required: true, ok: false, detail: 'missing', hint: 'install tirion' }]
+      })
+    });
+    assert.equal(code, 1);
+    assert.match(err.join('\n'), /Refusing to start live shift/);
+  } finally {
+    fs.rmSync(workDir, { recursive: true, force: true });
   }
 });

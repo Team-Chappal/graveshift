@@ -23,7 +23,9 @@ Built with **Tirion** (Sonar). Runs on **Omega** (Future AGI). Gated by **SonarQ
 | 6h 34m unattended ledger | [`runs/gs-20261222-060508.jsonl`](runs/gs-20261222-060508.jsonl) |
 | Morning report, live HTML | [GitHub Pages](https://team-chappal.github.io/graveshift/reports/overnight/morning-report.html) |
 | Morning report, source | [`reports/overnight/morning-report.html`](reports/overnight/morning-report.html) |
-| Pull the plug, offline, $0 | `npm run demo:resume` |
+| Offline $0 resume harness | `npm run demo:resume` (simulated exit, $0) |
+| Real SIGKILL / taskkill pull-the-plug | `npm run demo:kill` · [`runs/demo-kill-2026-12-23T17-15-43.jsonl`](runs/demo-kill-2026-12-23T17-15-43.jsonl) |
+| Live local fixture proof (6 planted silencers) | [`runs/gs-livefix-20261223171658.jsonl`](runs/gs-livefix-20261223171658.jsonl) · [`reports/live-fixture/MORNING_REPORT.md`](reports/live-fixture/MORNING_REPORT.md) |
 | Tirion build sessions | [`runs/build/`](runs/build/) |
 
 GitHub `blob` shows HTML source. Use the Pages URL above to open the report as a page.
@@ -115,19 +117,22 @@ Inside the crew, `NOSONAR` is parked unless branch analysis can prove the remova
 
 ## Pull the plug
 
-The 6h shift did not crash. Judges can still prove resume offline, $0 tokens, no API keys:
+The 6h overnight shift did not crash. Two separate harnesses prove recovery offline, $0 tokens, no API keys:
 
 ```powershell
 git clone https://github.com/Team-Chappal/graveshift.git
 cd graveshift
 npm install
 npm test
-npm run demo:resume
+npm run demo:resume   # offline $0 resume harness (simulated exit after 2 ticks)
+npm run demo:kill     # real taskkill /T /F (win32) or SIGKILL (POSIX) while an item is STRIPPED/FIXING
 ```
 
-Expected: `Result: PASS` · `terminalUntouched` · `resumeEventSeen` · `allTerminalAfter` · `zeroRepeatedWork`.
+`demo:kill` asserts: `killedWithHardKill`, `terminalUntouched`, `resumeEventSeen`, `inFlightContinued`, `allTerminalAfter`, and `zeroRepeatedWork`.
 
-Demo report: [`reports/demo/morning-report.html`](reports/demo/morning-report.html)
+Latest `demo:kill` log: [`runs/demo-kill-2026-12-23T17-15-43.jsonl`](runs/demo-kill-2026-12-23T17-15-43.jsonl) (52 events, killed PID 18828 via `taskkill /T /F` while `demo-a-0001` was `STRIPPED`, resumed all 4 pending items cleanly with zero repeated transitions).
+
+Demo reports: [`reports/demo/morning-report.html`](reports/demo/morning-report.html) · [`reports/demo-kill/morning-report.html`](reports/demo-kill/morning-report.html)
 
 ## Install
 
@@ -175,7 +180,7 @@ Live shift failover: Groq → Freepi DeepSeek → Gemini flash → Gemini lite �
 | Piece | Role |
 |---|---|
 | **Tirion** | Primary builder. Headless writer at runtime. Session exports in [`runs/build/`](runs/build/). |
-| **Omega** | Queue, fan-out, `CommandSubagentRunner`, checkpoints, crash recovery. |
+| **Omega** | `src/omega-crew.js`: `createOmega`, named agents (`Scout`, `Autopsy`, `Surgeon`, `Gate`, `Reporter`), `defineCrew`, `defineWorkflow` + `AgentWorkflowRunner`, `FileDurableRunStore`, Windows-safe `@future-agi/omega-memory` (`InMemoryMemoryStore` persisted atomically to `state/omega-memory.json`). `src/surgeon.js`: `CommandSubagentRunner` + `LocalSandbox` (`inheritEnv: false`). |
 | **SonarQube Cloud** | Quality gate on `main`. Automatic Analysis via `.sonarcloud.properties`. |
 | **Discord webhook** | Morning digest to `#morning-report`. |
 | **T3 Code / OpenCode** | Auxiliary after free-tier Tirion quota during the build. Listed because the FAQ asks. |
@@ -202,12 +207,14 @@ For human judges and AI review agents:
 ## Repo map
 
 ```text
-src/                 21 native ESM modules (orchestrator, scout, autopsy, surgeon, gate, TUI, MCP, UI, reporter)
-test/                17 node:test suites (111/111 passing) + 2 fixtures
-demo-target/         offline fixture for npm run demo:resume
-runs/                redacted JSONL, 6h live shift + 3 demo logs + 121 Tirion build artifacts
-reports/overnight/   morning report from the live shift (HTML, MD, JSON)
-reports/demo/        morning report from demo:resume
+src/                 22 native ESM modules (adds omega-crew.js: createOmega, defineCrew, AgentWorkflowRunner, memory)
+test/                18 node:test suites (122/122 passing) + 2 fixtures
+demo-target/         offline fixture for npm run demo:resume and npm run demo:kill
+runs/                redacted JSONL: 6h live shift + demo/demo-kill + local live-fixture + 121 Tirion build artifacts
+reports/overnight/   original 6h mermaid morning report (unchanged: 0 PRs, honest record)
+reports/demo/        morning report from demo:resume (offline $0 harness)
+reports/demo-kill/   morning report from demo:kill (real taskkill/SIGKILL)
+reports/live-fixture/ morning report from 6-silencer local live fixture proof (disclosed)
 docs/                portal, proofs, security, runbook, submission archive, assets
 llms.txt             AI-agent entrypoint & fact index
 ```

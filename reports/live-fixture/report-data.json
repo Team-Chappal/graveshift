@@ -1,0 +1,548 @@
+{
+  "title": "Grave Shift — Local Live Fixture Proof (6 Planted Silencers)",
+  "mode": "live",
+  "shiftId": "gs-livefix-20261223171658",
+  "phase": "ENDED",
+  "generatedAt": "2026-12-23T17:18:25.028Z",
+  "startedAt": "2026-12-23T17:16:58.090Z",
+  "endedAt": "2026-12-23T17:18:24.100Z",
+  "durationMs": 86010,
+  "durationLabel": "1m 26s",
+  "target": {
+    "dir": "C:\\Users\\akash\\AppData\\Local\\Temp\\gs-live-proof-lWxuZR\\target",
+    "repo": "target",
+    "remoteUrl": null,
+    "baseSha": "7ba61fe",
+    "sonarProjectKey": null,
+    "productSonarProjectKey": "Team-Chappal_graveshift"
+  },
+  "sonarGate": "NOT_AVAILABLE",
+  "targetSonarGate": "NOT_AVAILABLE",
+  "productSonarProjectKey": "Team-Chappal_graveshift",
+  "crashedAndResumed": false,
+  "resumeCount": 0,
+  "kpis": {
+    "totalItems": 6,
+    "autopsied": 3,
+    "deadRemoved": 2,
+    "provenFixes": 0,
+    "sonarProvenFixes": 0,
+    "sonarUnverifiedFixes": 0,
+    "prsOpened": 0,
+    "parked": 3,
+    "keptJustified": 1,
+    "deadLetters": 0,
+    "openRemaining": 0,
+    "antiCheatCatches": 0,
+    "spentUsd": 0,
+    "spentLabel": "$0.00",
+    "estimatedSavingsUsd": 0,
+    "savingsLabel": "$0.00"
+  },
+  "needsUser": [
+    {
+      "id": "inbox-gs-a-0002-1",
+      "itemId": "gs-a-0002",
+      "reason": "tirion_failed",
+      "risk": "MEDIUM",
+      "file": "src/failing.js",
+      "line": 1,
+      "snippetRedacted": "git_push",
+      "suggestedAction": "Review item gs-a-0002 (tirion_failed) and resolve manually.",
+      "status": "OPEN"
+    },
+    {
+      "id": "inbox-gs-a2-0003-1",
+      "itemId": "gs-a2-0003",
+      "reason": "sonar_proof_unavailable",
+      "risk": "MEDIUM",
+      "file": "src/sonar.js",
+      "line": 1,
+      "snippetRedacted": "export const s = 3; // NOSONAR",
+      "suggestedAction": "",
+      "status": "OPEN"
+    },
+    {
+      "id": "inbox-gs-c-0005-1",
+      "itemId": "gs-c-0005",
+      "reason": "test_needs_env",
+      "risk": "MEDIUM",
+      "file": "test/env.test.js",
+      "line": 3,
+      "snippetRedacted": "test.skip('needs missing env', () => {",
+      "suggestedAction": "",
+      "status": "OPEN"
+    }
+  ],
+  "provenFixes": [],
+  "provenClean": [
+    {
+      "id": "gs-a-0001",
+      "lane": "A",
+      "file": "src/clean.js",
+      "line": 1,
+      "kind": "ESLINT_DISABLE",
+      "raw": "// eslint-disable-next-line no-var"
+    },
+    {
+      "id": "gs-c-0004",
+      "lane": "C",
+      "file": "test/clean.test.js",
+      "line": 3,
+      "kind": "TEST_SKIP",
+      "raw": "test.skip('math works', () => { assert.equal(2 + 2, 4); });"
+    }
+  ],
+  "keptJustifiedList": [
+    {
+      "id": "gs-a-0006",
+      "lane": "A",
+      "file": "src/justified.js",
+      "line": 1,
+      "kind": "ESLINT_DISABLE",
+      "evidence": "JIRA-123",
+      "raw": "// eslint-disable-next-line no-var -- JIRA-123 legacy interop kept intentionally"
+    }
+  ],
+  "issues": {
+    "timeouts": 0,
+    "exit75Retries": 0,
+    "antiCheatCatches": 0,
+    "quotaPauses": 0,
+    "deadLetters": [],
+    "unstabilizedFlakes": [],
+    "errorCount": 0,
+    "openRemaining": 0
+  },
+  "security": {
+    "protectedPathBlocks": 0,
+    "secretBlocks": 0,
+    "secretFindings": [],
+    "totalRedactions": 0,
+    "receiptsValid": 1,
+    "receiptsInvalid": 0,
+    "windowsConfinementNote": "On Windows (win32), Omega LocalSandbox does not enforce OS-level network or filesystem confinement. Grave Shift enforces inheritEnv:false, fail-on-ask, tirion secrets scan, protected-path deny lists, regex redaction, anti-cheat diff guards, and draft PRs only. Use WSL2 (Linux) or Docker for OS-level isolation."
+  },
+  "quota": {
+    "groq-oss-120b": {
+      "attempts": 0,
+      "successes": 0,
+      "failures": 0,
+      "lastRateLimitAt": "2026-12-23T17:17:09.503Z",
+      "cooldownUntil": "2026-12-23T17:32:09.503Z",
+      "exhaustedUntil": null
+    },
+    "freepi-deepseek": {
+      "attempts": 1,
+      "successes": 1,
+      "failures": 0,
+      "lastRateLimitAt": null,
+      "cooldownUntil": null,
+      "exhaustedUntil": null
+    }
+  },
+  "timeline": [
+    {
+      "ts": "2026-12-23T17:16:59.331Z",
+      "event": "omega.autopsy",
+      "itemId": "gs-a-0001",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-23T17:16:59.334Z",
+      "event": "agent.say",
+      "itemId": "gs-a-0001",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-23T17:17:00.950Z",
+      "event": "tool.call",
+      "itemId": "gs-a-0001",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-23T17:17:00.977Z",
+      "event": "item.transition",
+      "itemId": "gs-a-0001",
+      "from": "QUEUED",
+      "to": "STRIPPED",
+      "summary": "autopsy.strip"
+    },
+    {
+      "ts": "2026-12-23T17:17:01.637Z",
+      "event": "tool.call",
+      "itemId": "gs-a-0001",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-23T17:17:01.644Z",
+      "event": "item.transition",
+      "itemId": "gs-a-0001",
+      "from": "STRIPPED",
+      "to": "PROVEN_CLEAN",
+      "summary": "autopsy.check"
+    },
+    {
+      "ts": "2026-12-23T17:17:01.787Z",
+      "event": "omega.autopsy",
+      "itemId": "gs-a-0002",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-23T17:17:01.790Z",
+      "event": "agent.say",
+      "itemId": "gs-a-0002",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-23T17:17:03.362Z",
+      "event": "tool.call",
+      "itemId": "gs-a-0002",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-23T17:17:03.374Z",
+      "event": "item.transition",
+      "itemId": "gs-a-0002",
+      "from": "QUEUED",
+      "to": "STRIPPED",
+      "summary": "autopsy.strip"
+    },
+    {
+      "ts": "2026-12-23T17:17:04.162Z",
+      "event": "tool.call",
+      "itemId": "gs-a-0002",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-23T17:17:04.171Z",
+      "event": "item.transition",
+      "itemId": "gs-a-0002",
+      "from": "STRIPPED",
+      "to": "PROVEN_FAILING",
+      "summary": "autopsy.check"
+    },
+    {
+      "ts": "2026-12-23T17:17:04.178Z",
+      "event": "omega.handoff",
+      "itemId": "gs-a-0002",
+      "from": null,
+      "to": null,
+      "summary": "> graveshift-live-fixture@1.0.0 lint"
+    },
+    {
+      "ts": "2026-12-23T17:17:04.218Z",
+      "event": "omega.surgeon",
+      "itemId": "gs-a-0002",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-23T17:17:04.227Z",
+      "event": "item.transition",
+      "itemId": "gs-a-0002",
+      "from": "PROVEN_FAILING",
+      "to": "FIXING",
+      "summary": "surgeon.start"
+    },
+    {
+      "ts": "2026-12-23T17:17:04.229Z",
+      "event": "agent.say",
+      "itemId": "gs-a-0002",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-23T17:17:04.230Z",
+      "event": "tirion.launch",
+      "itemId": "gs-a-0002",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-23T17:17:09.497Z",
+      "event": "tirion.call",
+      "itemId": "gs-a-0002",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-23T17:17:09.501Z",
+      "event": "tool.call",
+      "itemId": "gs-a-0002",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-23T17:17:09.506Z",
+      "event": "agent.say",
+      "itemId": "gs-a-0002",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-23T17:17:09.508Z",
+      "event": "tirion.launch",
+      "itemId": "gs-a-0002",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-23T17:18:17.848Z",
+      "event": "tirion.call",
+      "itemId": "gs-a-0002",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-23T17:18:17.851Z",
+      "event": "tool.call",
+      "itemId": "gs-a-0002",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-23T17:18:17.869Z",
+      "event": "omega.handoff",
+      "itemId": "gs-a-0002",
+      "from": null,
+      "to": null,
+      "summary": "sess_f6db97297ad36372"
+    },
+    {
+      "ts": "2026-12-23T17:18:17.877Z",
+      "event": "omega.gate",
+      "itemId": "gs-a-0002",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-23T17:18:17.881Z",
+      "event": "agent.say",
+      "itemId": "gs-a-0002",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-23T17:18:18.420Z",
+      "event": "tool.call",
+      "itemId": "gs-a-0002",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-23T17:18:19.373Z",
+      "event": "tool.call",
+      "itemId": "gs-a-0002",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-23T17:18:19.391Z",
+      "event": "item.transition",
+      "itemId": "gs-a-0002",
+      "from": "FIXING",
+      "to": "GATED",
+      "summary": "guard.gated"
+    },
+    {
+      "ts": "2026-12-23T17:18:19.871Z",
+      "event": "tool.call",
+      "itemId": "gs-a-0002",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-23T17:18:19.873Z",
+      "event": "guard.block",
+      "itemId": "gs-a-0002",
+      "from": null,
+      "to": null,
+      "summary": "tirion_failed"
+    },
+    {
+      "ts": "2026-12-23T17:18:19.881Z",
+      "event": "item.transition",
+      "itemId": "gs-a-0002",
+      "from": "GATED",
+      "to": "RESTORED_NEEDS_USER",
+      "summary": "tirion_failed"
+    },
+    {
+      "ts": "2026-12-23T17:18:19.887Z",
+      "event": "omega.handoff",
+      "itemId": "gs-a-0002",
+      "from": null,
+      "to": null,
+      "summary": "RESTORED_NEEDS_USER"
+    },
+    {
+      "ts": "2026-12-23T17:18:19.940Z",
+      "event": "omega.autopsy",
+      "itemId": "gs-a2-0003",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-23T17:18:19.943Z",
+      "event": "agent.say",
+      "itemId": "gs-a2-0003",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-23T17:18:19.953Z",
+      "event": "item.transition",
+      "itemId": "gs-a2-0003",
+      "from": "QUEUED",
+      "to": "PARKED_NEEDS_USER",
+      "summary": "sonar_proof_unavailable"
+    },
+    {
+      "ts": "2026-12-23T17:18:20.018Z",
+      "event": "omega.autopsy",
+      "itemId": "gs-c-0004",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-23T17:18:20.020Z",
+      "event": "agent.say",
+      "itemId": "gs-c-0004",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-23T17:18:21.524Z",
+      "event": "tool.call",
+      "itemId": "gs-c-0004",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-23T17:18:21.538Z",
+      "event": "item.transition",
+      "itemId": "gs-c-0004",
+      "from": "QUEUED",
+      "to": "STRIPPED",
+      "summary": "autopsy.strip"
+    },
+    {
+      "ts": "2026-12-23T17:18:22.131Z",
+      "event": "tool.call",
+      "itemId": "gs-c-0004",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-23T17:18:22.138Z",
+      "event": "item.transition",
+      "itemId": "gs-c-0004",
+      "from": "STRIPPED",
+      "to": "PROVEN_CLEAN",
+      "summary": "autopsy.check"
+    },
+    {
+      "ts": "2026-12-23T17:18:22.201Z",
+      "event": "omega.autopsy",
+      "itemId": "gs-c-0005",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-23T17:18:22.204Z",
+      "event": "agent.say",
+      "itemId": "gs-c-0005",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-23T17:18:23.852Z",
+      "event": "tool.call",
+      "itemId": "gs-c-0005",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-23T17:18:23.863Z",
+      "event": "item.transition",
+      "itemId": "gs-c-0005",
+      "from": "QUEUED",
+      "to": "STRIPPED",
+      "summary": "autopsy.strip"
+    },
+    {
+      "ts": "2026-12-23T17:18:24.054Z",
+      "event": "tool.call",
+      "itemId": "gs-c-0005",
+      "from": null,
+      "to": null,
+      "summary": ""
+    },
+    {
+      "ts": "2026-12-23T17:18:24.060Z",
+      "event": "item.transition",
+      "itemId": "gs-c-0005",
+      "from": "STRIPPED",
+      "to": "PARKED_NEEDS_USER",
+      "summary": "test_needs_env"
+    },
+    {
+      "ts": "2026-12-23T17:18:24.104Z",
+      "event": "shift.drain",
+      "itemId": null,
+      "from": null,
+      "to": null,
+      "summary": "queue_exhausted"
+    },
+    {
+      "ts": "2026-12-23T17:18:24.106Z",
+      "event": "shift.end",
+      "itemId": null,
+      "from": null,
+      "to": null,
+      "summary": "queue_exhausted"
+    }
+  ],
+  "eventsCount": 62,
+  "eventsFile": "runs/gs-livefix-20261223171658.jsonl"
+}

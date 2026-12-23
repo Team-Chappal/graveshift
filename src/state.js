@@ -31,7 +31,7 @@ export const TRANSITIONS = Object.freeze({
   PROVEN_CLEAN: Object.freeze([]),
   PROVEN_FAILING: Object.freeze(['FIXING', 'DEAD_LETTER']),
   FIXING: Object.freeze(['GATED', 'RESTORED_NEEDS_USER', 'DEAD_LETTER', 'PARKED_NEEDS_USER']),
-  GATED: Object.freeze(['PR_OPENED', 'RESTORED_NEEDS_USER', 'DEAD_LETTER']),
+  GATED: Object.freeze(['PR_OPENED', 'PARKED_NEEDS_USER', 'RESTORED_NEEDS_USER', 'DEAD_LETTER']),
   PR_OPENED: Object.freeze([]),
   KEPT_JUSTIFIED: Object.freeze([]),
   PARKED_NEEDS_USER: Object.freeze([]),
@@ -693,6 +693,7 @@ export class ShiftStore {
     }
     const validReasons = new Set([
       'needs_secret',
+      'needs_secret_baseline',
       'undeclared_env',
       'auth_crypto',
       'protected_path',
@@ -700,6 +701,7 @@ export class ShiftStore {
       'sonar_gate_failed',
       'pr_cap_reached',
       'test_needs_env',
+      'needs_env',
       'tirion_failed',
       'sonar_proof_unavailable'
     ]);

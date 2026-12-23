@@ -334,17 +334,36 @@ export async function worktreeRemove({ slug, cwd = process.cwd(), bin, timeoutMs
   }
 }
 
-export async function secretsScan({ target = '.', cwd = process.cwd(), untracked = false, noExamples = false, bin, timeoutMs = 30000 } = {}) {
-  if (target !== undefined && target !== null) {
-    if (typeof target !== 'string' || target.trim() === '') {
-      throw new TirionError(`Invalid target: ${target}`);
+export async function secretsScan({ target = '.', targets = null, cwd = process.cwd(), untracked = false, noExamples = false, bin, timeoutMs = 30000 } = {}) {
+  let cleanTargets;
+  if (Array.isArray(targets)) {
+    cleanTargets = targets.map((t) => String(t || '').trim()).filter(Boolean);
+    if (cleanTargets.length === 0) {
+      return {
+        ok: true,
+        outcome: 'clean',
+        complete: true,
+        scannedFiles: 0,
+        processedFiles: 0,
+        selectedFiles: 0,
+        incompleteFiles: 0,
+        findings: [],
+        omittedFindings: 0,
+        error: null
+      };
     }
+  } else {
+    if (target !== undefined && target !== null) {
+      if (typeof target !== 'string' || target.trim() === '') {
+        throw new TirionError(`Invalid target: ${target}`);
+      }
+    }
+    cleanTargets = [target || '.'];
   }
-  const cleanTarget = target || '.';
   const cmd = [...resolveBin(bin), 'secrets', 'scan', '--format', 'json', '--no-progress'];
   if (untracked) cmd.push('--untracked');
   if (noExamples) cmd.push('--no-examples');
-  cmd.push('--', cleanTarget);
+  cmd.push('--', ...cleanTargets);
 
   const res = await runProcess(cmd, { cwd, timeoutMs });
   const emptyDefaults = {
