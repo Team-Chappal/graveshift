@@ -360,11 +360,26 @@ export async function secretsScan({ target = '.', targets = null, cwd = process.
     }
     cleanTargets = [target || '.'];
   }
-  const cmd = [...resolveBin(bin), 'secrets', 'scan', '--format', 'json', '--no-progress'];
-  if (untracked) cmd.push('--untracked');
-  if (noExamples) cmd.push('--no-examples');
-  cmd.push('--', ...cleanTargets);
+  const baseArgs = [...resolveBin(bin), 'secrets', 'scan', '--format', 'json', '--no-progress'];
+  if (untracked) baseArgs.push('--untracked');
+  if (noExamples) baseArgs.push('--no-examples');
 
+  // `tirion secrets scan` accepts at most one [PATH]; scan each target in its own
+  // invocation so a multi-target request never silently drops targets.
+  if (cleanTargets.length > 1) {
+    const parts = [];
+    for (const scanTarget of cleanTargets) {
+      const part = await runSecretsScanOne([...baseArgs, '--', scanTarget], { cwd, timeoutMs });
+      if (!part.ok) return part;
+      parts.push(part);
+    }
+    return mergeSecretsScanResults(parts);
+  }
+
+  return runSecretsScanOne([...baseArgs, '--', cleanTargets[0]], { cwd, timeoutMs });
+}
+
+async function runSecretsScanOne(cmd, { cwd, timeoutMs }) {
   const res = await runProcess(cmd, { cwd, timeoutMs });
   const emptyDefaults = {
     ok: false,
@@ -422,6 +437,38 @@ export async function secretsScan({ target = '.', targets = null, cwd = process.
       error: err.message
     };
   }
+}
+
+function mergeSecretsScanResults(parts) {
+  if (parts.length === 1) return parts[0];
+  let scannedFiles = 0;
+  let processedFiles = 0;
+  let selectedFiles = 0;
+  let incompleteFiles = 0;
+  let omittedFindings = 0;
+  let complete = true;
+  const findings = [];
+  for (const part of parts) {
+    scannedFiles += part.scannedFiles;
+    processedFiles += part.processedFiles;
+    selectedFiles += part.selectedFiles;
+    incompleteFiles += part.incompleteFiles;
+    omittedFindings += part.omittedFindings;
+    if (!part.complete) complete = false;
+    findings.push(...part.findings);
+  }
+  return {
+    ok: true,
+    outcome: findings.length > 0 ? 'findings' : 'clean',
+    complete,
+    scannedFiles,
+    processedFiles,
+    selectedFiles,
+    incompleteFiles,
+    findings,
+    omittedFindings,
+    error: null
+  };
 }
 
 export async function savings({ cwd = process.cwd(), scope = 'workspace', bin, timeoutMs = 30000 } = {}) {

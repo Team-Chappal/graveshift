@@ -87,6 +87,20 @@ test('secretsScan parses findings cleanly', async () => {
   assert.equal(res.findings[0].line, 1);
 });
 
+test('secretsScan scans each target in its own invocation', async () => {
+  const res = await secretsScan({
+    targets: ['a.js', 'b.js'],
+    untracked: true,
+    noExamples: true,
+    bin: [process.execPath, fixturePath]
+  });
+  assert.equal(res.ok, true);
+  assert.equal(res.outcome, 'findings');
+  assert.equal(res.findings.length, 2);
+  assert.equal(res.scannedFiles, 6);
+  assert.equal(res.selectedFiles, 6);
+});
+
 test('savings parses coverage and micros', async () => {
   const res = await savings({ scope: 'workspace', bin: [process.execPath, fixturePath] });
   assert.equal(res.ok, true);

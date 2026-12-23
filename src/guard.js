@@ -434,7 +434,7 @@ function buildPrBody({ item, before, after, receipt, tirionResult, sonar }) {
     `- **After check:** \`${after.check?.cmd || 'n/a'}\` (exit \`${after.check?.exitCode ?? 'n/a'}\`)`,
     `- **Diff stat:** ${after.diffStat || 'n/a'}`,
     `- **Flake runs:** ${after.flakeRuns ? `${after.flakeRuns.passes}/${after.flakeRuns.total} passed` : 'n/a'}`,
-    `- **Sonar gate:** \`${sonar.gate || 'NOT_AVAILABLE'}\``,
+    `- **Sonar gate:** pending post-PR verification (draft PR opens before target Sonar is polled)`,
     `- **Tirion session:** \`${tirionResult?.sessionId || 'n/a'}\` (${tirionResult?.lane?.profile || 'n/a'}/${tirionResult?.lane?.model || 'n/a'})`,
     `- **Receipt SHA-256:** \`${receipt.receiptSha256}\``,
     '',
