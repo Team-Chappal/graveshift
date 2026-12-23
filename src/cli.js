@@ -207,6 +207,9 @@ export async function runCli(argv = process.argv.slice(2), io = {}) {
         shiftId: typeof flags['shift-id'] === 'string' ? flags['shift-id'] : null
       });
       stdout(`Generated:\n  HTML: ${res.htmlPath}\n  MD:   ${res.mdPath}`);
+      if (res.discord?.ok) stdout('Discord: posted');
+      else if (res.discord?.skipped) stdout(`Discord: skipped (${res.discord.reason})`);
+      else if (res.discord) stdout(`Discord: failed (${res.discord.status || res.discord.error || 'unknown'})`);
       if (flags.open) {
         openBrowserUrl(res.htmlPath);
       }

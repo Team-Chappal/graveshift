@@ -430,6 +430,7 @@ export async function buildReports({
   sonarGate = 'NOT_AVAILABLE',
   savings = null,
   discordWebhookUrl = process.env.DISCORD_WEBHOOK_URL || '',
+  discordReportUrl = process.env.DISCORD_REPORT_URL || 'https://team-chappal.github.io/graveshift/reports/overnight/morning-report.html',
   fetchImpl = globalThis.fetch
 } = {}) {
   const statePath = path.join(stateDir, 'shift-state.json');
@@ -479,7 +480,7 @@ export async function buildReports({
 
   let discord = { ok: false, skipped: true, reason: 'missing_webhook' };
   if (discordWebhookUrl) {
-    discord = await sendDiscordDigest({ webhookUrl: discordWebhookUrl, data, fetchImpl });
+    discord = await sendDiscordDigest({ webhookUrl: discordWebhookUrl, data, reportUrl: discordReportUrl, fetchImpl });
   }
 
   return { ok: true, htmlPath, mdPath, jsonPath, data, discord };

@@ -21,7 +21,7 @@ Everything you need to set up and use **Grave Shift** through the **Visual CLI**
 git clone https://github.com/Team-Chappal/graveshift.git
 cd graveshift
 npm install
-npm test          # 110 tests passing
+npm test          # 111 tests passing
 npm run doctor    # visual health check (never prints secret values)
 ```
 
@@ -191,6 +191,7 @@ Generated automatically at shift end or anytime via `graveshift report --open`:
 - Companion Markdown summary: **`reports/MORNING_REPORT.md`**
 - Demo runs write separately to **`reports/demo/morning-report.html`** so live reports are never overwritten
 - Includes: KPI strip, **Needs Your Morning Call** inbox, filterable **Proven Fixes** table (by lane A / B / C), receipt SHA-256 verification status, **What Went Wrong & Not Done**, **Sentinel Security Ledger**, honest Windows confinement note, and raw event timeline excerpts.
+- If `DISCORD_WEBHOOK_URL` is set in `.env`, Reporter also posts a Discord digest. Optional `DISCORD_REPORT_URL` is the live HTML link on that embed.
 
 ---
 
