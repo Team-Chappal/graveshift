@@ -1134,7 +1134,7 @@ export async function autopsyItem({ item, targetDir, baseBranch = 'main', shiftI
   if (store) {
     const currentItem = store.getItem(item.id);
     if (currentItem && currentItem.status === 'STRIPPED') {
-      const checkSummary = { cmd: cmdLine, exitCode: check.exitCode, summary: check.summary, stderr: check.stderr };
+      const checkSummary = { cmd: cmdLine, argv: [checkConfig.cmd, ...checkConfig.args], exitCode: check.exitCode, summary: check.summary, stderr: check.stderr };
       if (status === 'PROVEN_CLEAN' || status === 'PROVEN_FAILING') {
         await store.transition(item.id, status, {
           step: 'autopsy.check',

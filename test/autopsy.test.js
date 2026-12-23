@@ -359,6 +359,11 @@ test('autopsyItem lane A real failure, lane C hollow/needs-env, and ShiftStore i
     assert.equal(rHollow.classify.classification, 'PASSING');
     assert.equal(rHollow.check.classification, 'BROKEN');
     assert.equal(store.getItem('gs-c-1').status, 'PROVEN_FAILING');
+    const hollowCheck = store.getItem('gs-c-1').check;
+    assert.ok(Array.isArray(hollowCheck.argv));
+    assert.equal(hollowCheck.argv[0], process.execPath);
+    assert.ok(hollowCheck.argv.includes('--test'));
+    assert.ok(hollowCheck.argv.includes('test/hollow.test.js'));
 
     const rEnv = await autopsyItem({ item: envItem, targetDir: tmp, shiftId: 'gs-test', store, bin: [process.execPath, fakeTirionPath] });
     assert.equal(rEnv.status, 'PARKED_NEEDS_USER');

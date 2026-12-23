@@ -341,6 +341,9 @@ export function verifyReceipt(receipt) {
 function splitCmdString(cmdOrObj) {
   if (!cmdOrObj) return null;
   if (typeof cmdOrObj === 'object' && typeof cmdOrObj.cmd === 'string') {
+    if (Array.isArray(cmdOrObj.argv) && cmdOrObj.argv.length > 0 && cmdOrObj.argv.every((v) => typeof v === 'string')) {
+      return { cmd: cmdOrObj.argv[0], args: cmdOrObj.argv.slice(1) };
+    }
     if (Array.isArray(cmdOrObj.args)) {
       return { cmd: cmdOrObj.cmd, args: cmdOrObj.args };
     }
