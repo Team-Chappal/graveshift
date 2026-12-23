@@ -87,6 +87,13 @@ test('createOmegaCrew wires createOmega, defineCrew, defineWorkflow, AgentWorkfl
     assert.equal(durable.cooldowns['groq-oss-120b'], 1900000000000);
     assert.ok(durable.envFailures.some((e) => e.includes('test_needs_env')));
     assert.ok((durable.run?.checkpoints || []).length >= 1);
+
+    const crewNew = createOmegaCrew({ shiftId: 'gs-om-2', stateDir });
+    await crewNew.open();
+    const durableNew = await crewNew.getDurableState();
+    assert.equal(durableNew.finishedItems.includes('gs-a-0001'), false);
+    assert.equal(durableNew.completedStages.includes('surgeon:gs-a-0001'), false);
+    assert.equal(await crewNew.hasCompletedStage('surgeon:gs-a-0001'), false);
   } finally {
     fs.rmSync(stateDir, { recursive: true, force: true });
   }
