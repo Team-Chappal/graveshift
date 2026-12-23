@@ -151,13 +151,17 @@ export function createOmegaCrew({
     }
   }
 
-  async function rememberFinishedItem(itemId, status) {
-    if (!memHandle || !itemId) return;
+  async function rememberShiftScopedRecord(tag, kind, key, status, extraTags = []) {
+    if (!memHandle || !key || !shiftId) return;
     await memHandle.remember({
-      content: `finished:${shiftId}:${itemId}:${status}`,
-      tags: ['finished', `shift:${shiftId}`, `item:${itemId}`, `status:${status}`],
+      content: `${kind}:${shiftId}:${key}:${status}`,
+      tags: [tag, `shift:${shiftId}`, ...extraTags],
       importance: 0.9
     });
+  }
+
+  async function rememberFinishedItem(itemId, status) {
+    return rememberShiftScopedRecord('finished', 'finished', itemId, status, [`item:${itemId}`, `status:${status}`]);
   }
 
   async function rememberLaneCooldown(laneKey, untilMs) {
@@ -180,30 +184,26 @@ export function createOmegaCrew({
   }
 
   async function rememberCompletedStage(stageKey, status = 'ok') {
-    if (!memHandle || !stageKey) return;
-    await memHandle.remember({
-      content: `stage:${shiftId}:${stageKey}:${status}`,
-      tags: ['completed_stage', `shift:${shiftId}`, `stage:${stageKey}`],
-      importance: 0.9
-    });
+    return rememberShiftScopedRecord('completed_stage', 'stage', stageKey, status, [`stage:${stageKey}`]);
+  }
+
+  async function getShiftScopedIds(tag, kind) {
+    if (!memHandle) return new Set();
+    const recs = await memHandle.listByTag(tag);
+    const out = new Set();
+    const prefix = `${kind}:${shiftId}:`;
+    for (const r of recs) {
+      const content = String(r.content || '');
+      if (!content.startsWith(prefix)) continue;
+      const rest = content.slice(prefix.length);
+      const lastIdx = rest.lastIndexOf(':');
+      if (lastIdx > 0) out.add(rest.slice(0, lastIdx));
+    }
+    return out;
   }
 
   async function getCompletedStages() {
-    if (!memHandle) return new Set();
-    const recs = await memHandle.listByTag('completed_stage');
-    const out = new Set();
-    const prefix = `stage:${shiftId}:`;
-    for (const r of recs) {
-      const content = String(r.content || '');
-      if (content.startsWith(prefix)) {
-        const rest = content.slice(prefix.length);
-        const lastIdx = rest.lastIndexOf(':');
-        if (lastIdx > 0) {
-          out.add(rest.slice(0, lastIdx));
-        }
-      }
-    }
-    return out;
+    return getShiftScopedIds('completed_stage', 'stage');
   }
 
   async function hasCompletedStage(stageKey) {
@@ -212,21 +212,7 @@ export function createOmegaCrew({
   }
 
   async function getFinishedItemIds() {
-    if (!memHandle) return new Set();
-    const recs = await memHandle.listByTag('finished');
-    const out = new Set();
-    const prefix = `finished:${shiftId}:`;
-    for (const r of recs) {
-      const content = String(r.content || '');
-      if (content.startsWith(prefix)) {
-        const rest = content.slice(prefix.length);
-        const lastIdx = rest.lastIndexOf(':');
-        if (lastIdx > 0) {
-          out.add(rest.slice(0, lastIdx));
-        }
-      }
-    }
-    return out;
+    return getShiftScopedIds('finished', 'finished');
   }
 
   async function getLaneCooldowns() {
