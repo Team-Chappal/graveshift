@@ -427,6 +427,47 @@ test('gateItem opens draft PR before polling Sonar, parks sonar_gate_failed / so
     assert.equal(okRes.status, 'PR_OPENED');
     assert.equal(okRes.proven, true);
     assert.equal(okRes.receipt.sonar.gate, 'OK');
+
+    // 4. Configured target Sonar + unavailable client -> fail-closed: PR opens once, parks sonar_proof_unavailable
+    const item4 = await prep('gs-sn-4');
+    let openCalls4 = 0;
+    const configuredRes = await gateItem({
+      item: item4,
+      worktree: { path: stateDir, branch: 'graveshift/gs-sonar/gs-sn-4' },
+      config: {
+        limits: { maxDraftPrs: 10 },
+        target: { baseBranch: 'main' },
+        targetSonar: { hostUrl: 'https://sonarcloud.io', organization: 'team-chappal', projectKey: 'Team-Chappal_target', required: false }
+      },
+      store,
+      baseFindings: [],
+      baseFindingsOk: true,
+      secretsScanImpl: async () => ({ ok: true, findings: [] }),
+      runCommandImpl: mockGit,
+      openDraftPrImpl: async () => {
+        openCalls4++;
+        return { ok: true, number: 104, url: 'https://github.com/org/repo/pull/104' };
+      },
+      sonarClient: {
+        available: false,
+        projectKey: '',
+        getGateStatus: async () => ({ available: false, ok: false, gate: 'NOT_AVAILABLE', url: null })
+      },
+      sonarPollAttempts: 1,
+      sonarPollIntervalMs: 0
+    });
+    assert.equal(openCalls4, 1);
+    assert.equal(configuredRes.ok, false);
+    assert.equal(configuredRes.status, 'PARKED_NEEDS_USER');
+    assert.equal(configuredRes.reason, 'sonar_proof_unavailable');
+    assert.equal(configuredRes.proven, false);
+    assert.equal(configuredRes.pr.url, 'https://github.com/org/repo/pull/104');
+    assert.equal(configuredRes.receipt.sonar.gate, 'NOT_AVAILABLE');
+    const parked4 = store.getItem('gs-sn-4');
+    assert.equal(parked4.status, 'PARKED_NEEDS_USER');
+    assert.equal(parked4.pr.url, 'https://github.com/org/repo/pull/104');
+    const events4 = fs.readFileSync(path.join(runsDir, 'gs-sonar.jsonl'), 'utf8');
+    assert.match(events4, /pr\.open/);
   } finally {
     fs.rmSync(stateDir, { recursive: true, force: true });
     fs.rmSync(runsDir, { recursive: true, force: true });

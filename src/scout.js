@@ -595,7 +595,30 @@ function collectLocalHelpers(codeLines) {
     helpers.get(name).push(body);
   };
 
-  const fnDeclRegex = /(?:^|[^\w$.])(?:async\s+)?function\s*\*?\s*([A-Za-z_$][A-Za-z0-9_$]*)\s*(?:<[^>{]*>)?\s*\(/;
+  // Linear-time declaration match: capture the name only, then scan to `(` by hand
+  // (no backtracking-prone generic-argument group in the pattern itself).
+  const fnDeclRegex = /(?:^|[^\w$.])(?:async[ \t]+)?function[ \t]*\*?[ \t]*([A-Za-z_$][A-Za-z0-9_$]*)/;
+  const isSpaceChar = (ch) => ch === ' ' || ch === '\t' || ch === '\r' || ch === '\f' || ch === '\v';
+  const findFnParenCol = (line, startCol) => {
+    let c = startCol;
+    while (c < line.length && isSpaceChar(line[c])) c++;
+    if (line[c] === '<') {
+      let depth = 0;
+      while (c < line.length) {
+        if (line[c] === '<') depth++;
+        else if (line[c] === '>') {
+          depth--;
+          if (depth === 0) {
+            c++;
+            break;
+          }
+        }
+        c++;
+      }
+      while (c < line.length && isSpaceChar(line[c])) c++;
+    }
+    return line[c] === '(' ? c : -1;
+  };
   const varArrowRegex = /(?:^|[^\w$.])(?:const|let|var)\s+([A-Za-z_$][A-Za-z0-9_$]*)\s*(?::[^=]+)?=\s*(?:async\s+)?(?:function\b|\(|[A-Za-z_$][A-Za-z0-9_$]*\s*=>)/;
 
   for (let r = 0; r < codeLines.length; r++) {
@@ -603,7 +626,7 @@ function collectLocalHelpers(codeLines) {
     const fnMatch = fnDeclRegex.exec(line);
     if (fnMatch) {
       const name = fnMatch[1];
-      const parenCol = line.indexOf('(', fnMatch.index);
+      const parenCol = findFnParenCol(line, fnMatch.index + fnMatch[0].length);
       if (parenCol !== -1) {
         const closeParen = findMatchingChar(codeLines, r, parenCol, '(', ')', 40);
         if (closeParen) {

@@ -318,3 +318,56 @@ test('ShiftOrchestrator heartbeat works cleanly, enforces maxQueueItems cap, and
     }
   }
 });
+
+test('ShiftOrchestrator keepAliveUntilCap sleeps in bounded chunks and emits only real heartbeats until the hour cap', async () => {
+  const targetDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gs-ka-target-'));
+  const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gs-ka-state-'));
+  const runsDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gs-ka-runs-'));
+  const reportsDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gs-ka-rep-'));
+  try {
+    let clock = 1_000_000;
+    const sleeps = [];
+    const orch = new ShiftOrchestrator({
+      config: makeConfig(targetDir),
+      stateDir,
+      runsDir,
+      reportsDir,
+      shiftId: 'gs-ka-1',
+      fresh: true,
+      now: () => clock,
+      sleep: async (ms) => {
+        sleeps.push(ms);
+        clock += ms;
+      },
+      deps: {
+        secretsScan: async () => ({ ok: true, findings: [] }),
+        worktreeList: async () => ({ ok: true, worktrees: [] }),
+        runCommand: async () => ({ ok: true, exitCode: 0, stdout: '', stderr: '' })
+      }
+    });
+    await orch.open();
+    orch.lastHeartbeatMs = clock;
+    const startMs = clock;
+
+    const reason = await orch.keepAliveUntilCap({ startMs, maxDurationMs: 150000, heartbeatMs: 60000 });
+    assert.equal(reason, 'time_limit_reached');
+    assert.equal(clock - startMs, 150000);
+    assert.deepEqual(sleeps, [60000, 60000, 30000]);
+    assert.ok(sleeps.every((ms) => ms <= 60000));
+
+    const logPath = path.join(runsDir, 'gs-ka-1.jsonl');
+    const events = fs.readFileSync(logPath, 'utf8').trim().split('\n').map((line) => JSON.parse(line).event);
+    assert.equal(events.filter((e) => e === 'shift.heartbeat').length, 2);
+    assert.equal(events.some((e) => e === 'item.transition'), false);
+
+    // Abort stops promptly without waiting for the cap.
+    const controller = new AbortController();
+    controller.abort();
+    const abortReason = await orch.keepAliveUntilCap({ startMs: clock, maxDurationMs: 150000, heartbeatMs: 60000, signal: controller.signal });
+    assert.equal(abortReason, 'aborted');
+  } finally {
+    for (const d of [targetDir, stateDir, runsDir, reportsDir]) {
+      fs.rmSync(d, { recursive: true, force: true });
+    }
+  }
+});

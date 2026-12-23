@@ -824,6 +824,18 @@ export class ShiftOrchestrator {
     }
   }
 
+  async keepAliveUntilCap({ startMs, maxDurationMs, heartbeatMs, signal = null }) {
+    for (;;) {
+      if (signal && signal.aborted) return 'aborted';
+      const remainingMs = maxDurationMs - (this.now() - startMs);
+      if (remainingMs <= 0) return 'time_limit_reached';
+      if (this.now() - this.lastHeartbeatMs >= heartbeatMs) {
+        await this.heartbeat();
+      }
+      await this.sleep(Math.min(60000, remainingMs));
+    }
+  }
+
   async heartbeat() {
     const items = this.store.listItems();
     const done = items.filter((i) => TERMINAL_STATES.has(i.status)).length;
@@ -938,6 +950,11 @@ export class ShiftOrchestrator {
       }
 
       if (tickRes.action === 'queue_empty') {
+        if (this.config.shift?.keepAliveUntilCap === true) {
+          // Stay alive until the hour cap emitting only real heartbeats (no fake item work).
+          drainReason = await this.keepAliveUntilCap({ startMs, maxDurationMs, heartbeatMs, signal });
+          break;
+        }
         drainReason = 'queue_exhausted';
         break;
       }

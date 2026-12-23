@@ -705,9 +705,18 @@ export async function gateItem({
 
   // 6. Build initial receipt before opening draft PR
   let sonarStatus = { gate: 'NOT_AVAILABLE', url: null };
+  // A configured target Sonar is fail-closed: wait (and park on NOT_AVAILABLE)
+  // even when the client itself reports unavailable.
+  const targetSonarConfigured = Boolean(
+    typeof config?.targetSonar?.organization === 'string' &&
+    config.targetSonar.organization.trim() &&
+    typeof config?.targetSonar?.projectKey === 'string' &&
+    config.targetSonar.projectKey.trim()
+  );
   const mustWaitSonar = Boolean(
     requireSonarGate === true ||
     (requireSonarGate !== false && config?.targetSonar?.required === true) ||
+    targetSonarConfigured ||
     (sonarClient && sonarClient.available === true)
   );
   const beforeInfo = {

@@ -192,6 +192,17 @@ test('config: additional hardening checks (fractional/Infinity limits, extra key
     for (const entry of FREE_LANE_ALLOWLIST) {
       assert.ok(Object.isFrozen(entry));
     }
+
+    // 5. keepAliveUntilCap must be boolean when present
+    const badKeepAlive = JSON.parse(JSON.stringify(baseValid));
+    badKeepAlive.shift = { ...badKeepAlive.shift, keepAliveUntilCap: 'yes' };
+    await fsPromises.writeFile(path.join(tmpDir, 'graveshift.config.json'), JSON.stringify(badKeepAlive));
+    assert.throws(() => loadConfig({ cwd: tmpDir }), ConfigError);
+
+    const goodKeepAlive = JSON.parse(JSON.stringify(baseValid));
+    goodKeepAlive.shift = { ...goodKeepAlive.shift, keepAliveUntilCap: true };
+    await fsPromises.writeFile(path.join(tmpDir, 'graveshift.config.json'), JSON.stringify(goodKeepAlive));
+    assert.strictEqual(loadConfig({ cwd: tmpDir }).shift.keepAliveUntilCap, true);
   } finally {
     await fsPromises.rm(tmpDir, { recursive: true, force: true });
   }
