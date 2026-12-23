@@ -35,6 +35,7 @@ test('renderHtml and renderMarkdown handle empty state and XSS escaping with zer
   assert.match(html, /No fixes have passed Gate yet/);
   assert.doesNotMatch(html, /https?:\/\/fonts\.googleapis|https?:\/\/cdn\./i);
   assert.match(html, /data-theme="light"/);
+  assert.match(html, /gs-report-theme-v2/);
   assert.doesNotMatch(html, /prefers-color-scheme/);
   assert.match(html, /Windows \(win32\)/);
   assert.match(md, /## Needs Your Morning Call/);

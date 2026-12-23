@@ -53,9 +53,11 @@ Gate refused unproven diffs (quota, 180s Tirion timeouts, mermaid worktrees with
 
 ### Morning report
 
-Light theme is the default. [Open the live HTML](https://raw.githack.com/Team-Chappal/graveshift/main/reports/overnight/morning-report.html) (GitHub `blob` shows source).
+Light theme is the default. GitHub `blob` shows source. Use this live preview (not githack, that one caches the old dark page):
 
-[![Morning report overview, light theme](docs/assets/report.jpg)](https://raw.githack.com/Team-Chappal/graveshift/main/reports/overnight/morning-report.html)
+https://htmlpreview.github.io/?https://github.com/Team-Chappal/graveshift/blob/main/reports/overnight/morning-report.html
+
+[![Morning report overview, light theme](docs/assets/report.jpg)](https://htmlpreview.github.io/?https://github.com/Team-Chappal/graveshift/blob/main/reports/overnight/morning-report.html)
 
 Source: [`reports/overnight/morning-report.html`](reports/overnight/morning-report.html) · [`MORNING_REPORT.md`](reports/overnight/MORNING_REPORT.md)
 

@@ -1502,12 +1502,13 @@
   const root = document.documentElement;
   const esc = (v) => String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 
-  const themeKey = 'gs-report-theme';
+  const themeKey = 'gs-report-theme-v2';
   try {
     const saved = localStorage.getItem(themeKey);
-    if (saved === 'dark' || saved === 'light') root.setAttribute('data-theme', saved);
-    else root.setAttribute('data-theme', 'light');
-  } catch (err) { console.debug('theme read skipped', err); }
+    root.setAttribute('data-theme', saved === 'dark' ? 'dark' : 'light');
+  } catch (err) {
+    root.setAttribute('data-theme', 'light');
+  }
 
   document.getElementById('theme-btn').addEventListener('click', () => {
     const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
