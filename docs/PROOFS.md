@@ -220,6 +220,8 @@ After upgrading `src/scout.js` to follow local assertion helpers, destructured P
 
 The remaining 140 `HOLLOW_TEST` findings are primarily `parser.parse(str);` specs (e.g., `packages/diagram-class/src/v12-specs/classDiagram.spec.ts`) without `expect(...)` calls. The original ledger `runs/gs-20261222-060508.jsonl` was **not** modified.
 
+Shipped in [PR #1](https://github.com/Team-Chappal/graveshift/pull/1).
+
 ---
 
 ## 6. Build Provenance & AI Tooling Disclosure

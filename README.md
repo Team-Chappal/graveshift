@@ -27,6 +27,7 @@ Built with **Tirion** (Sonar). Runs on **Omega** (Future AGI). Gated by **SonarQ
 | Real SIGKILL / taskkill pull-the-plug | `npm run demo:kill` · [`runs/demo-kill-2026-12-23T17-15-43.jsonl`](runs/demo-kill-2026-12-23T17-15-43.jsonl) |
 | Live local fixture proof (6 planted silencers) | [`runs/gs-livefix-20261223171658.jsonl`](runs/gs-livefix-20261223171658.jsonl) · [`reports/live-fixture/MORNING_REPORT.md`](reports/live-fixture/MORNING_REPORT.md) |
 | Tirion build sessions | [`runs/build/`](runs/build/) |
+| Post-audit fixes PR | [#1 — scout accuracy, Omega crew kickoff, secrets compare, Windows atomic write](https://github.com/Team-Chappal/graveshift/pull/1) |
 
 GitHub `blob` shows HTML source. Use the Pages URL above to open the report as a page.
 
