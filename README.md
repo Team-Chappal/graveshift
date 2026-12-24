@@ -21,7 +21,7 @@ Built with **Tirion** (Sonar). Runs on **Omega** (Future AGI). Gated by **SonarQ
 | Demo video, 2:54, unlisted | [youtu.be/45uYs1mSb_Y](https://youtu.be/45uYs1mSb_Y) |
 | SonarQube Cloud, gate on `main` | [Passed](https://sonarcloud.io/dashboard?id=Team-Chappal_graveshift) |
 | 6h 34m unattended ledger (original qualification log) | [`runs/gs-20261222-060508.jsonl`](runs/gs-20261222-060508.jsonl) |
-| Fresh live target shift (`gs-20261223-202131`, 6.5h cap, **in progress**) | [`runs/gs-20261223-202131.jsonl`](runs/gs-20261223-202131.jsonl) · [`live console`](runs/live-6h-console.txt) |
+| Fresh live target shift (`gs-20261223-202131`, 6.5h cap, **incomplete — terminated early**) | [`runs/gs-20261223-202131.jsonl`](runs/gs-20261223-202131.jsonl) |
 | Real gated draft PRs on public target repo (unmerged) | [#1](https://github.com/Team-Chappal/graveshift-target/pull/1) · [#2](https://github.com/Team-Chappal/graveshift-target/pull/2) · [#3](https://github.com/Team-Chappal/graveshift-target/pull/3) |
 | Morning report, live HTML | [GitHub Pages](https://team-chappal.github.io/graveshift/reports/overnight/morning-report.html) |
 | Morning report, source | [`reports/overnight/morning-report.html`](reports/overnight/morning-report.html) |
@@ -57,20 +57,27 @@ Grave Shift clocks in on a target folder and works the queue until the hour cap 
 
 <sub>Editable source: [`docs/assets/grave-shift-architecture.excalidraw`](docs/assets/grave-shift-architecture.excalidraw)</sub>
 
-## Live target run (in progress)
+## Live target run (terminated early — incomplete)
 
 A real, controlled public target repo was created to exercise the full loop end to end: [Team-Chappal/graveshift-target](https://github.com/Team-Chappal/graveshift-target) (seed `6f7b02f`, 4 queued silencers + 1 justified `eslint-disable`). The local live config (`graveshift.live.json`, not committed) points at it and sets `targetSonar` (`Team-Chappal_graveshift-target`, `required: true`), `keepAliveUntilCap: true`, `hours: 6.5`, `minHours: 6`.
 
 | | |
 |---|---|
-| Active shift | `gs-20261223-202131` |
+| Shift | `gs-20261223-202131` |
 | Started (UTC) | `2026-12-23T20:21:31Z` |
 | Planned cap | `6.5h` (`minHours: 6`) → `2026-12-24T02:51:31Z` |
-| Target | `Team-Chappal/graveshift-target` at `6f7b02f` |
+| Last ledger event | `shift.heartbeat` at `2026-12-23T20:42:10.437Z` (`elapsedMs: 1,238,745`) |
+| Observed ledger span | **20m 38.6s**, 92 events, 4 heartbeats (through `20:42:10Z`) — **no `shift.end`** |
+| Outcome | **Incomplete — terminated early.** State remained `phase: "RUNNING"` / `endedAt: null`; PID `19996` was gone at `2026-12-24T08:27+05:30`. The 6-hour minimum and 6.5-hour keepalive cap were not reached. No final morning report was generated. |
+| Final counters in last heartbeat | `done:5, queued:0, active:0, prs:2, parked:2, deadLetter:0, spentUsd:0` |
+| Target | `Team-Chappal/graveshift-target` at `6f7b02f` (untouched) |
 | Ledger | [`runs/gs-20261223-202131.jsonl`](runs/gs-20261223-202131.jsonl) |
-| Draft PRs opened so far | [#2](https://github.com/Team-Chappal/graveshift-target/pull/2) (`gs-a-0001`, Tirion `sess_66dfb906cc446a38`), [#3](https://github.com/Team-Chappal/graveshift-target/pull/3) (`gs-b-0003`, Tirion `sess_e915a99c91216ebd`) — both unmerged drafts, target Sonar PR gate `OK` |
+| Draft PRs opened | [#2](https://github.com/Team-Chappal/graveshift-target/pull/2) (`gs-a-0001`, Tirion `sess_66dfb906cc446a38`), [#3](https://github.com/Team-Chappal/graveshift-target/pull/3) (`gs-b-0003`, Tirion `sess_e915a99c91216ebd`) — both unmerged drafts, target Sonar PR gate `OK` |
 | Parked | `gs-a2-0002` (`sonar_proof_unavailable` — target `main` gate is `NONE`); `gs-c-0004` (`tirion_failed` — Surgeon fixed `sess_1ca8578c7d6c4172`, but Gate re-check split `C:\Program Files\nodejs\node.exe` at the space and exited 127; fixed in product PR [#5](https://github.com/Team-Chappal/graveshift/pull/5)) |
-| Status | **Still running at doc update.** Final duration, keepalive heartbeats, counters, and remaining items are to be read from the finished ledger and `reports/MORNING_REPORT.md`; not claimed early |
+| Kept justified | `gs-a-0005` (`src/ansi.js:2`) |
+| Receipts | `gs-a-0001` → `3c140f62…` valid; `gs-b-0003` → `51033f20…` valid; both match ledger `pr.open` hashes |
+
+Because this run ended early, it does **not** satisfy a fresh ≥6-hour live target shift and has no final morning report. The original 6h 34m 21s mermaid shift (`gs-20261222-060508`) remains the only ≥6-hour log, archived unchanged; the full forensic breakdown is in [`docs/PROOFS.md`](docs/PROOFS.md).
 
 The earlier 13m40s live smoke shift `gs-20261223-191852` ([ledger](runs/gs-20261223-191852.jsonl)) opened target draft PR [#1](https://github.com/Team-Chappal/graveshift-target/pull/1) and surfaced three real bugs fixed through headless Tirion + product PRs [#2](https://github.com/Team-Chappal/graveshift/pull/2), [#3](https://github.com/Team-Chappal/graveshift/pull/3), [#4](https://github.com/Team-Chappal/graveshift/pull/4): regex Sonar S8786, multi-file `tirion secrets scan` arguments, and Omega memory leaking finished items across shifts. The fresh live shift then surfaced the Gate re-check bug on spaced Windows executable paths (`gs-c-0004`), fixed through headless Tirion in PR [#5](https://github.com/Team-Chappal/graveshift/pull/5). Product `main` (`0ee3e73`) Sonar is now `OK` with 0 open issues (`11,534` ncloc, `1.1%` duplication, new-code duplication `0.7%` vs `≤3%` gate).
 

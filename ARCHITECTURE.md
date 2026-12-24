@@ -4,7 +4,7 @@
 
 - **Repository:** https://github.com/Team-Chappal/graveshift (MIT)
 - **Hackathon:** WeMakeDevs **Night Shift** (Dec 17–23, 2026)
-- **Status:** Shipped, verified (`127/127` tests passing, SonarQube Cloud `main` gate **Passed** for product repo at `0ee3e73` with `0` issues, `6h 34m 21s` live mermaid shift archived unchanged, `demo:kill` real hard-kill recovery verified, 6-silencer local live fixture proof archived; post-audit fixes in [PR #1](https://github.com/Team-Chappal/graveshift/pull/1) through [PR #5](https://github.com/Team-Chappal/graveshift/pull/5)). A fresh live target shift on `Team-Chappal/graveshift-target` (`gs-20261223-202131`) is still in progress at this doc update; final status must be read from its ledger/report.
+- **Status:** Shipped, verified (`127/127` tests passing, SonarQube Cloud `main` gate **Passed** for product repo at code revision `0ee3e73` with `0` issues, `6h 34m 21s` live mermaid shift archived unchanged, `demo:kill` real hard-kill recovery verified, 6-silencer local live fixture proof archived; post-audit fixes in [PR #1](https://github.com/Team-Chappal/graveshift/pull/1) through [PR #5](https://github.com/Team-Chappal/graveshift/pull/5)). The fresh live target shift `gs-20261223-202131` is **incomplete**: it terminated early after its last heartbeat at `2026-12-23T20:42:10.437Z` (~20m 38.6s, 92 events, no `shift.end`), so it did not reach 6h or generate a final report.
 - **Local checkout:** `C:\Rishabh\Hackathons\nightshift` (historical folder name; remote is `graveshift`).
 - **Visual diagram:** [`docs/assets/architecture.png`](docs/assets/architecture.png) · editable Excalidraw v2 source: [`docs/assets/grave-shift-architecture.excalidraw`](docs/assets/grave-shift-architecture.excalidraw)
 - **Audit dossier & exact numbers:** [`docs/PROOFS.md`](docs/PROOFS.md) · **Security model:** [`docs/SECURITY.md`](docs/SECURITY.md) · **Operations:** [`docs/RUNBOOK.md`](docs/RUNBOOK.md)
@@ -180,7 +180,7 @@ graveshift/
 ├── demo-target/                 ← Zero-token offline crash-recovery fixture
 ├── runs/
 │   ├── gs-20261222-060508.jsonl ← 6h 34m 21s live overnight ledger (2,575 events, unchanged)
-│   ├── gs-20261223-202131.jsonl ← live target shift ledger (in progress at doc update)
+│   ├── gs-20261223-202131.jsonl ← live target shift ledger (incomplete; terminated early, no shift.end)
 │   ├── demo-*.jsonl             ← Offline demo:resume logs
 │   ├── demo-kill-*.jsonl        ← Real taskkill/SIGKILL demo:kill log (52 events)
 │   ├── gs-livefix-*.jsonl       ← Local 6-silencer live fixture proof (62 events, disclosed)

@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "itemId": "gs-b-0003",
+  "shiftId": "gs-20261223-202131",
+  "targetSha": "6f7b02f",
+  "before": {
+    "file": "src/pricing.ts",
+    "line": 2,
+    "silencer": "return (raw as any) * 2;",
+    "check": {
+      "cmd": "npm.cmd run typecheck",
+      "exitCode": 2,
+      "stderrSha256": null
+    }
+  },
+  "after": {
+    "diffSha256": "2fd860247db6e2d7bfe2c6a0c7beb3ff4a8765441840ca18c66c6ea8ebb08b58",
+    "diffStat": "1 file changed, 1 insertion(+), 1 deletion(-)",
+    "check": {
+      "cmd": "npm.cmd run typecheck",
+      "exitCode": 0
+    },
+    "tests": null,
+    "flakeRuns": null
+  },
+  "tirion": {
+    "sessionId": "sess_e915a99c91216ebd",
+    "profile": "freepi",
+    "model": "deepseek-v4.1-flash",
+    "exitCode": 0,
+    "usage": {
+      "provider": null,
+      "model": null,
+      "configuredModel": null,
+      "inputTokens": 262353,
+      "outputTokens": 4626,
+      "cachedInputTokens": 0,
+      "referenceCostUsd": 0,
+      "referenceCostUsdMicros": 0,
+      "usdOrigin": "local_estimate",
+      "pricedProviderCalls": 12,
+      "providerRequestAttempts": 12,
+      "modelSteps": 0
+    },
+    "durationMs": 67641
+  },
+  "sonar": {
+    "gate": "OK",
+    "url": "https://sonarcloud.io/dashboard?id=Team-Chappal_graveshift-target&pullRequest=3"
+  },
+  "guard": {
+    "secrets": "clean",
+    "antiCheat": "pass",
+    "protectedPaths": "pass"
+  },
+  "createdAt": "2026-12-23T20:25:27.962Z",
+  "receiptSha256": "51033f2017ef6358486e737fb094f829efa93b296c10d82a03e75010d16d4242"
+}
